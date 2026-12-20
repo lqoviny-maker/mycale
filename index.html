@@ -2349,17 +2349,20 @@ if ('serviceWorker' in navigator) {
 
     const workMins = Math.max(0, totalMins - breakMins);
 
-    let nightMins = 0;
-    for (let m = sMin; m < eMin; m++) {
-      const mod = m % 1440;
-      if (mod >= 1320 || mod < 300) nightMins++;
-    }
-    const adjNightMins = totalMins > 0 ? Math.min(workMins, Math.round(nightMins * (workMins / totalMins))) : 0;
+    const inR = (mod, f, t) => { f *= 60; t *= 60; return f <= t ? (mod >= f && mod < t) : (mod >= f || mod < t); };
     const baseRate = Number(job.hourlyRate || 0);
+    const allowAmt = Number(job.allowAmt || 0), aF = Number(job.allowFrom ?? 17), aT = Number(job.allowTo ?? 22);
+    const nF = Number(job.nightFrom ?? 22), nT = Number(job.nightTo ?? 5);
     const nightRate = Number(job.nightBonusRate ?? 25) / 100;
     const transport = Number(job.transport || 0);
-
-    const wage = Math.round((workMins / 60) * baseRate + (adjNightMins / 60) * baseRate * nightRate);
+    // 1分ごとに「総時給（基本＋時間帯手当）」を決め、深夜帯は総時給×割増率を上乗せ
+    let pay = 0;
+    for (let m = sMin; m < eMin; m++) {
+      const mod = m % 1440;
+      const rate = baseRate + (allowAmt && inR(mod, aF, aT) ? allowAmt : 0);
+      pay += rate / 60 * (inR(mod, nF, nT) ? 1 + nightRate : 1);
+    }
+    const wage = Math.round(totalMins > 0 ? pay * (workMins / totalMins) : 0);
     return { totalMins, breakMins, workHours: workMins / 60, wage, transport, total: wage + transport };
   }
 
@@ -2511,8 +2514,9 @@ if ('serviceWorker' in navigator) {
           </div>
           <div class="task-meta">
             <span>時給 ${yen(j.hourlyRate)}</span>
-            <span>深夜+${j.nightBonusRate ?? 25}%</span>
-            <span>交通費 ${yen(j.transport)}</span>
+            ${j.allowAmt ? `<span>手当+${j.allowAmt}円（${j.allowFrom ?? 17}〜${j.allowTo ?? 22}時）</span>` : ''}
+            <span>深夜 ${j.nightFrom ?? 22}〜${j.nightTo ?? 5}時 +${j.nightBonusRate ?? 25}%</span>
+            <span>交通費支給 ${yen(j.transport)}/勤務</span>
             <span>${ruleLabels[j.breakRule || 'legal']}</span>
             <span>${closeLabel} / ${payLabel}</span>
           </div>
@@ -2559,15 +2563,28 @@ if ('serviceWorker' in navigator) {
           <option value="none" ${j && j.breakRule === 'none' ? 'selected' : ''}>休憩を自動で引かない</option>
         </select>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">深夜割増率（%）</label>
-          <input type="number" id="jobNight" class="form-control" value="${j ? (j.nightBonusRate ?? 25) : 25}">
+      <div class="form-group">
+        <label class="form-label">時間帯手当（任意）</label>
+        <div class="form-row">
+          <input type="number" id="jobAllowAmt" class="form-control" placeholder="円/時" value="${j ? (j.allowAmt || 0) : 0}">
+          <input type="number" id="jobAllowFrom" class="form-control" min="0" max="24" value="${j ? (j.allowFrom ?? 17) : 17}">
+          <input type="number" id="jobAllowTo" class="form-control" min="0" max="24" value="${j ? (j.allowTo ?? 22) : 22}">
         </div>
-        <div class="form-group">
-          <label class="form-label">1勤務あたり交通費（円）</label>
-          <input type="number" id="jobTrans" class="form-control" value="${j ? (j.transport || 0) : 0}">
+        <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5">左から「1時間あたりの手当（円）」「開始時」「終了時」。例：50円・17〜22時なら17時〜22時の勤務に時給+50円。なければ0。</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">深夜手当</label>
+        <div class="form-row">
+          <input type="number" id="jobNight" class="form-control" placeholder="%" value="${j ? (j.nightBonusRate ?? 25) : 25}">
+          <input type="number" id="jobNightFrom" class="form-control" min="0" max="24" value="${j ? (j.nightFrom ?? 22) : 22}">
+          <input type="number" id="jobNightTo" class="form-control" min="0" max="24" value="${j ? (j.nightTo ?? 5) : 5}">
         </div>
+        <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5">左から「割増率（%）」「開始時」「終了時」。深夜の時間帯は、その時点の総時給（基本時給＋手当）に割増率を上乗せします。法律の最低は22〜5時で25%。</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">1勤務あたりの支給交通費（円）</label>
+        <input type="number" id="jobTrans" class="form-control" value="${j ? (j.transport || 0) : 0}">
+        <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5">勤務先から<strong>支給される</strong>金額です。自分が払う実費ではありません。支給なしなら0。</div>
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -2578,11 +2595,12 @@ if ('serviceWorker' in navigator) {
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">任意締め日（例：15）</label>
+          <label class="form-label">任意締め日</label>
           <input type="number" id="jobCloseDay" class="form-control" min="1" max="28" value="${j ? (j.closingDay || 15) : 15}">
         </div>
       </div>
-      <div class="form-row">
+      <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5">締め日：1回分の給料にまとめる区切りの日。「15日締め」なら前月16日〜当月15日の勤務が1回分です。任意締め日は「任意の締め日」を選んだときだけ使います。</div>
+      <div class="form-row" style="margin-top:10px">
         <div class="form-group">
           <label class="form-label">支給月</label>
           <select id="jobPayTiming" class="form-control">
@@ -2591,13 +2609,25 @@ if ('serviceWorker' in navigator) {
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">支給日（例：25）</label>
+          <label class="form-label">支給日</label>
           <input type="number" id="jobPayDay" class="form-control" min="1" max="31" value="${j ? (j.payDay || 25) : 25}">
         </div>
       </div>
+      <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5">支給月：締めた分がいつ振り込まれるか。当月払い＝締め日と同じ月、翌月払い＝その次の月。</div>
+      <div id="jobHelp" style="background:var(--primary-light);border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.6"></div>
       <button class="btn btn-primary btn-block" id="saveJobBtn">保存する</button>
     `;
     openModal(j ? '勤務先を編集' : '勤務先を追加', html);
+    const upd = () => {
+      const g = id => document.getElementById(id);
+      const t = { closingType: g('jobCloseType').value, closingDay: Number(g('jobCloseDay').value || 15), payTiming: g('jobPayTiming').value };
+      const pd = g('jobPayDay').value || 25;
+      const a = getPayYearMonth('2027-01-10', t), b = getPayYearMonth('2027-01-20', t);
+      const cl = t.closingType === 'custom' ? t.closingDay + '日締め' : '月末締め';
+      g('jobHelp').innerHTML = `<strong>${cl}・${t.payTiming === 'next' ? '翌月' : '当月'}${pd}日払い</strong><br>例）1/10の勤務 → ${a.month}/${pd}に支給<br>例）1/20の勤務 → ${b.month}/${pd}に支給`;
+    };
+    ['jobCloseType', 'jobCloseDay', 'jobPayTiming', 'jobPayDay'].forEach(id => { const e = document.getElementById(id); e.addEventListener('input', upd); e.addEventListener('change', upd); });
+    upd();
     document.getElementById('saveJobBtn').addEventListener('click', () => {
       const name = document.getElementById('jobName').value.trim();
       if (!name) { alert('勤務先名を入力してください'); return; }
@@ -2607,6 +2637,11 @@ if ('serviceWorker' in navigator) {
         hourlyRate: Number(document.getElementById('jobRate').value || 0),
         breakRule: document.getElementById('jobBreakRule').value,
         nightBonusRate: Number(document.getElementById('jobNight').value || 25),
+        nightFrom: Number(document.getElementById('jobNightFrom').value || 22),
+        nightTo: Number(document.getElementById('jobNightTo').value || 5),
+        allowAmt: Number(document.getElementById('jobAllowAmt').value || 0),
+        allowFrom: Number(document.getElementById('jobAllowFrom').value || 17),
+        allowTo: Number(document.getElementById('jobAllowTo').value || 22),
         transport: Number(document.getElementById('jobTrans').value || 0),
         closingType: document.getElementById('jobCloseType').value,
         closingDay: Number(document.getElementById('jobCloseDay').value || 15),
