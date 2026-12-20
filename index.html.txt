@@ -1,0 +1,2979 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="マイカレ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon">
+<title>マイカレ - 大学生オールインワン管理</title>
+<style>
+  :root {
+    --primary: #3b82f6;
+    --primary-light: #eff6ff;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #1f2937;
+    --text-sub: #6b7280;
+    --border: #e5e7eb;
+    --danger: #ef4444;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --header-h: 56px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-top: calc(var(--header-h) + var(--safe-top));
+    padding-bottom: calc(24px + var(--safe-bottom));
+    overscroll-behavior-y: none;
+  }
+
+  /* Header */
+  .app-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--header-h) + var(--safe-top));
+    padding-top: var(--safe-top);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 12px;
+    padding-right: 12px;
+    z-index: 100;
+  }
+
+  .header-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    font-size: 20px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .header-btn:active { background: var(--bg); }
+
+  .header-center {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .app-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .page-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  /* Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    max-width: 82vw;
+    background: var(--card);
+    z-index: 201;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    padding-top: calc(16px + var(--safe-top));
+    padding-bottom: calc(16px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.12);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-header {
+    padding: 12px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .drawer-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 10px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border: none;
+    background: transparent;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    margin-bottom: 4px;
+  }
+  .nav-item.active {
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+  .nav-item-custom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-del-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 14px;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+  .drawer-footer {
+    padding: 12px 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  .btn-add-page {
+    width: 100%;
+    padding: 11px;
+    border: 1.5px dashed var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards & Buttons */
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .btn-block { width: 100%; }
+
+  /* Forms (16px prevents iOS auto-zoom) */
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+  }
+  .form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Color Palette */
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .color-dot {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 10px;
+    border: 3px solid transparent;
+    cursor: pointer;
+    position: relative;
+  }
+  .color-dot.selected {
+    border-color: #111827;
+    transform: scale(1.06);
+  }
+
+  /* Reminder Banner */
+  .reminder-banner {
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .reminder-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #c2410c;
+    margin-bottom: 6px;
+  }
+  .reminder-item {
+    font-size: 13px;
+    color: #7c2d12;
+    padding: 4px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-top: 1px dashed #fed7aa;
+  }
+  .reminder-overdue {
+    color: #dc2626;
+    font-weight: 800;
+  }
+
+  /* Calendar */
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .cal-month-title {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .cal-weekdays div:first-child { color: #ef4444; }
+  .cal-weekdays div:last-child { color: #3b82f6; }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .cal-cell {
+    background: #fff;
+    min-height: 76px;
+    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .cal-cell.other-month { background: #f9fafb; opacity: 0.55; }
+  .cal-cell.selected {
+    box-shadow: inset 0 0 0 2px var(--primary);
+    background: var(--primary-light);
+  }
+  .cal-day-num {
+    font-size: 11px;
+    font-weight: 700;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin: 0 auto 2px;
+  }
+  .cal-cell.sun .cal-day-num { color: #ef4444; }
+  .cal-cell.sat .cal-day-num { color: #3b82f6; }
+  .cal-cell.today .cal-day-num {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .cal-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cal-badge {
+    font-size: 9px;
+    font-weight: 700;
+    color: #fff;
+    padding: 1px 3px;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+  }
+  .cal-badge.done {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+
+  /* Task List */
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-item:last-child { border-bottom: none; }
+  .check-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: #fff;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    color: #fff;
+    margin-top: 2px;
+  }
+  .check-circle.checked {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .task-body { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 14px;
+    font-weight: 700;
+    word-break: break-word;
+  }
+  .task-title.done {
+    text-decoration: line-through;
+    opacity: 0.5;
+  }
+  .task-meta {
+    font-size: 11px;
+    color: var(--text-sub);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 3px;
+  }
+  .tag-pill {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* Timetable */
+  .tt-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .tt-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #fff;
+  }
+  .tt-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    min-width: 340px;
+  }
+  .tt-table th {
+    background: #f9fafb;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 2px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .tt-table th:first-child { width: 48px; }
+  .tt-table td {
+    height: 76px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    vertical-align: top;
+    padding: 2px;
+    cursor: pointer;
+  }
+  .tt-time-cell {
+    background: #f9fafb;
+    text-align: center;
+    vertical-align: middle !important;
+    cursor: default !important;
+  }
+  .tt-period-num { font-size: 14px; font-weight: 800; }
+  .tt-period-time { font-size: 9px; color: var(--text-sub); }
+  .tt-class-card {
+    height: 100%;
+    border-radius: 8px;
+    padding: 4px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    position: relative;
+  }
+  .tt-class-name {
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tt-class-room {
+    font-size: 9px;
+    opacity: 0.92;
+    background: rgba(0,0,0,0.18);
+    border-radius: 4px;
+    padding: 1px 4px;
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tt-warn-badge {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    align-self: flex-end;
+    line-height: 1.2;
+  }
+  .tt-warn-caution { background: #fef3c7; color: #92400e; }
+  .tt-warn-danger { background: #fee2e2; color: #991b1b; }
+
+  /* Attendance 15 grid */
+  .att-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .att-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 2px;
+    text-align: center;
+    background: #f9fafb;
+    cursor: pointer;
+  }
+  .att-num { font-size: 10px; color: var(--text-sub); font-weight: 700; }
+  .att-mark { font-size: 18px; font-weight: 800; line-height: 1.3; }
+  .att-date { font-size: 9px; color: var(--text-sub); }
+  .att-present { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .att-absent { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+  .att-late { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .att-cancel { background: #e5e7eb; border-color: #d1d5db; color: #4b5563; }
+  .att-other-p { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+  .att-other-a { background: #ffedd5; border-color: #fdba74; color: #9a3412; }
+  .att-exclude { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+
+  .att-alert-box {
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .att-alert-caution { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+  .att-alert-danger { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+
+  /* Salary & Walls */
+  .months-12-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .mini-stat {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .mini-stat.highlight-ym {
+    background: var(--primary-light);
+    border-color: var(--primary);
+  }
+  .mini-stat-label { font-size: 11px; color: var(--text-sub); font-weight: 700; }
+  .mini-stat-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+  .big-income {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--primary);
+    text-align: center;
+  }
+  .income-breakdown {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+  }
+  .wall-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .wall-item:last-child { border-bottom: none; }
+  .wall-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+  .progress-bg {
+    height: 10px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+  .wall-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 3px;
+    gap: 6px;
+  }
+  .over-danger { color: var(--danger); font-weight: 800; }
+  .wall-basis-tag {
+    display: inline-block;
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    color: #374151;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  .preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .chip {
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  /* Links 2-col */
+  .links-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .link-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 92px;
+    position: relative;
+    color: var(--text);
+  }
+  .link-card-title { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+  .link-card-url {
+    font-size: 10px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .link-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  /* Modal (90dvh for iOS toolbar safety) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 300;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    background: var(--card);
+    width: 100%;
+    max-width: 560px;
+    max-height: 90dvh;
+    border-radius: 20px 20px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: var(--safe-bottom);
+  }
+  .modal-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 16px; font-weight: 800; }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: var(--bg);
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .modal-body {
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  /* Passcode Lock */
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--card);
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+  .lock-screen.open { display: flex; }
+  .pin-dots {
+    display: flex;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .pin-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--primary);
+  }
+  .pin-dot.filled { background: var(--primary); }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 72px);
+    gap: 16px;
+  }
+  .key-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #f9fafb;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .key-btn:active { background: var(--primary-light); }
+
+  /* Tabs inside detail modal */
+  .sub-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .sub-tab {
+    flex: 1;
+    padding: 7px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    cursor: pointer;
+  }
+  .sub-tab.active {
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .text-muted { color: var(--text-sub); font-size: 12px; }
+  .empty-state {
+    text-align: center;
+    padding: 24px 12px;
+    color: var(--text-sub);
+    font-size: 13px;
+  }
+  .badge-status {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+  .badge-active { background: #dcfce7; color: #166534; }
+  .badge-retired { background: #e5e7eb; color: #4b5563; }
+
+  /* Settings Page (Summary + 2x2 Bento Tiles + Switchable Panel) */
+  .settings-summary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  }
+  .summary-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .summary-title {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .summary-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .bento-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .bento-tile {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .bento-tile.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+  .bento-tile-emoji {
+    font-size: 26px;
+    line-height: 1;
+  }
+  .bento-tile-title {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .bento-tile-val {
+    font-size: 12px;
+    color: var(--text-sub);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .bento-panel-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  }
+  .bento-panel {
+    display: none;
+  }
+  .bento-panel.active {
+    display: block;
+  }
+  .bento-panel-title {
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .bento-panel-desc {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+  .bento-actions-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- Lock Screen -->
+<div id="lockScreen" class="lock-screen">
+  <div style="font-size: 40px;">🔒</div>
+  <h2 style="margin-top: 8px; font-weight: 800;">マイカレ</h2>
+  <p class="text-muted" id="lockMsg">パスコードを入力してください</p>
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot"></div>
+    <div class="pin-dot"></div>
+    <div class="pin-dot"></div>
+    <div class="pin-dot"></div>
+  </div>
+  <div class="keypad" id="keypad">
+    <button class="key-btn" data-key="1">1</button>
+    <button class="key-btn" data-key="2">2</button>
+    <button class="key-btn" data-key="3">3</button>
+    <button class="key-btn" data-key="4">4</button>
+    <button class="key-btn" data-key="5">5</button>
+    <button class="key-btn" data-key="6">6</button>
+    <button class="key-btn" data-key="7">7</button>
+    <button class="key-btn" data-key="8">8</button>
+    <button class="key-btn" data-key="9">9</button>
+    <button class="key-btn" style="visibility:hidden;"></button>
+    <button class="key-btn" data-key="0">0</button>
+    <button class="key-btn" data-key="del" style="font-size:18px;">⌫</button>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="app-header">
+  <button class="header-btn" id="menuBtn" aria-label="メニュー">☰</button>
+  <div class="header-center">
+    <span class="app-title">マイカレ</span>
+    <span class="page-badge" id="currentPageBadge">カレンダー</span>
+  </div>
+  <button class="header-btn" id="settingsBtn" aria-label="設定">⚙️</button>
+</header>
+
+<!-- Drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title">マイカレ</span>
+    <button class="modal-close" id="closeDrawerBtn">✕</button>
+  </div>
+  <nav class="drawer-nav" id="drawerNav"></nav>
+  <div class="drawer-footer">
+    <button class="btn-add-page" id="addCustomPageBtn">＋ 新しい目次ページを追加</button>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="container">
+
+  <!-- PAGE 1: Calendar & ToDo -->
+  <section id="page-calendar" class="page active">
+    <div id="reminderBanner" class="reminder-banner" style="display:none;"></div>
+
+    <div class="card" style="padding: 10px;">
+      <div class="cal-header">
+        <button class="btn btn-secondary btn-sm" id="calPrevBtn">◀</button>
+        <div class="cal-month-title" id="calMonthTitle"></div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn btn-secondary btn-sm" id="calTodayBtn">今日</button>
+          <button class="btn btn-secondary btn-sm" id="calNextBtn">▶</button>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn btn-primary btn-block" id="openAddEventBtn">＋ 予定・ToDo・シフトを追加</button>
+        <button class="btn btn-secondary btn-sm" id="exportIcsBtn" style="white-space:nowrap;">.ics出力</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span id="selectedDateTitle">選択日の予定</span>
+        <span class="text-muted" id="selectedDateCount">0件</span>
+      </div>
+      <div id="selectedDateList"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: Timetable -->
+  <section id="page-timetable" class="page">
+    <div class="tt-controls">
+      <button class="btn btn-secondary btn-sm" id="toggleSatBtn">土曜: 非表示</button>
+      <button class="btn btn-secondary btn-sm" id="toggle6thBtn">6限: 非表示</button>
+      <button class="btn btn-secondary btn-sm" id="editPeriodTimesBtn">時限時刻を編集</button>
+    </div>
+    <div class="tt-wrap">
+      <table class="tt-table" id="ttTable"></table>
+    </div>
+    <p class="text-muted" style="margin-top:8px; text-align:center;">空きコマをタップで登録／登録済みコマをタップで出欠・メモ管理</p>
+  </section>
+
+  <!-- PAGE 3: Part-time Job & Tax Walls -->
+  <section id="page-salary" class="page">
+    <div class="card">
+      <div class="card-title">
+        <span>年間見込み収入（1〜12月）</span>
+        <select id="salaryYearSelect" class="form-control" style="width:auto; padding:4px 8px; font-size:14px;"></select>
+      </div>
+      <div class="big-income" id="annualTotalIncome">¥0</div>
+      <div class="income-breakdown" id="annualBreakdown">給与 ¥0 ＋ 交通費 ¥0</div>
+      <div class="months-12-grid" id="allMonthsGrid"></div>
+    </div>
+
+    <!-- Year-dependent Walls -->
+    <div class="card">
+      <div class="card-title">
+        <span id="wallTitle"></span>
+        <button class="btn btn-secondary btn-sm" id="toggleWallConfigBtn">表示設定</button>
+      </div>
+      <p class="text-muted" style="margin-bottom:8px;">
+        ※税金系は<strong>交通費を除く給与（1〜12月の暦年）</strong>、社会保険(130万・150万)は本来<strong>今後1年間の見込み収入（交通費含む）</strong>で判定されます。この画面は暦年合計での目安としてご確認ください。
+      </p>
+      <div class="preset-chips" id="wallPresets">
+        <button class="chip" data-preset="student1922">大学生19〜22歳(扶養内)</button>
+        <button class="chip" data-preset="general">一般扶養内(19〜22歳外)</button>
+        <button class="chip" data-preset="workingStudent">勤労学生控除</button>
+        <button class="chip" data-preset="none">扶養外</button>
+      </div>
+      <div id="wallCheckboxArea" style="display:none; background:#f9fafb; padding:10px; border-radius:10px; margin-bottom:10px; font-size:12px;"></div>
+      <div id="wallsDisplayList"></div>
+    </div>
+
+    <!-- Jobs -->
+    <div class="card">
+      <div class="card-title">
+        <span>勤務先管理（複数・退職済保持）</span>
+        <button class="btn btn-primary btn-sm" id="openAddJobBtn">＋ 勤務先</button>
+      </div>
+      <div id="jobsList"></div>
+    </div>
+
+    <!-- Manual Past Income -->
+    <div class="card">
+      <div class="card-title">
+        <span>過去月給料の手入力</span>
+        <button class="btn btn-secondary btn-sm" id="openAddManualIncomeBtn">＋ 手入力</button>
+      </div>
+      <div id="manualIncomeList"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: Shopping & Prep Memo -->
+  <section id="page-shopping" class="page">
+    <div class="card">
+      <div class="card-title">準備・買い物メモを追加</div>
+      <div class="form-group">
+        <input type="text" id="shopTitleInput" class="form-control" placeholder="買うもの・用意するもの">
+      </div>
+      <div class="form-row">
+        <input type="date" id="shopDateInput" class="form-control">
+        <button class="btn btn-primary" id="addShopBtn">追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">リスト</div>
+      <div id="shopList"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 5: Dokkyo Links -->
+  <section id="page-links" class="page">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:14px; font-weight:800;">獨協大学 クイックリンク</span>
+      <button class="btn btn-primary btn-sm" id="openAddLinkBtn">＋ リンク追加</button>
+    </div>
+    <p class="text-muted" style="margin-bottom:8px;">※URL変更時は各カードの「編集」から修正できます。</p>
+    <div class="links-grid" id="linksGrid"></div>
+  </section>
+
+  <!-- Dynamic Custom Checklist Page -->
+  <section id="page-custom" class="page">
+    <div class="card">
+      <div class="card-title" id="customPageAddTitle">項目を追加</div>
+      <div class="form-group">
+        <input type="text" id="customItemTitleInput" class="form-control" placeholder="タスク・メモを入力">
+      </div>
+      <div class="form-row">
+        <input type="date" id="customItemDateInput" class="form-control">
+        <button class="btn btn-primary" id="addCustomItemBtn">追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" id="customPageListTitle">チェックリスト</div>
+      <div id="customItemsList"></div>
+    </div>
+  </section>
+
+  <!-- Settings Page (Summary + 2x2 Bento Tiles + Switchable Panel) -->
+  <section id="page-settings" class="page">
+    <!-- サマリーカード -->
+    <div class="settings-summary">
+      <div class="summary-icon">マ</div>
+      <div style="min-width:0;">
+        <div class="summary-title">現在のマイカレ設定</div>
+        <div class="summary-sub" id="settingsSummarySub">ブルー / 通知3日前 / ロックOFF</div>
+      </div>
+    </div>
+
+    <!-- 2×2 Bento 選択タイル -->
+    <div class="bento-tiles" id="settingsTiles">
+      <button type="button" class="bento-tile active" data-setting-tab="color">
+        <span class="bento-tile-emoji">🎨</span>
+        <div>
+          <div class="bento-tile-title">テーマカラー</div>
+          <div class="bento-tile-val" id="tileColorVal">ブルー</div>
+        </div>
+      </button>
+
+      <button type="button" class="bento-tile" data-setting-tab="notify">
+        <span class="bento-tile-emoji">🔔</span>
+        <div>
+          <div class="bento-tile-title">事前通知</div>
+          <div class="bento-tile-val" id="tileNotifyVal">3日前から</div>
+        </div>
+      </button>
+
+      <button type="button" class="bento-tile" data-setting-tab="lock">
+        <span class="bento-tile-emoji">🔒</span>
+        <div>
+          <div class="bento-tile-title">ロック</div>
+          <div class="bento-tile-val" id="tileLockVal">未設定</div>
+        </div>
+      </button>
+
+      <button type="button" class="bento-tile" data-setting-tab="backup">
+        <span class="bento-tile-emoji">📦</span>
+        <div>
+          <div class="bento-tile-title">データ移行</div>
+          <div class="bento-tile-val">JSON形式</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- 下の切り替え操作パネル -->
+    <div class="bento-panel-card">
+      <!-- Panel 1: テーマカラー -->
+      <div class="bento-panel active" id="panel-color">
+        <div class="bento-panel-title">🎨 テーマカラーを選択</div>
+        <div class="color-grid" id="themeColorGrid"></div>
+      </div>
+
+      <!-- Panel 2: 事前通知 -->
+      <div class="bento-panel" id="panel-notify">
+        <div class="bento-panel-title">🔔 事前リマインダー通知バナー</div>
+        <p class="bento-panel-desc">何日前の予定・目標日から表示するかを選択できます（14日前までの期限切れも表示／バイトは除く）。</p>
+        <select id="reminderDaysSelect" class="form-control"></select>
+      </div>
+
+      <!-- Panel 3: ロック -->
+      <div class="bento-panel" id="panel-lock">
+        <div class="bento-panel-title">🔒 起動時パスコードロック</div>
+        <div id="passcodeStatusText" class="bento-panel-desc" style="font-weight:700; color:var(--text);">現在：未設定</div>
+        <p class="bento-panel-desc">※4桁の簡易的な目隠し機能としてご利用ください（総当たり対策にはなりません）。</p>
+        <div class="bento-actions-row">
+          <button type="button" class="btn btn-primary btn-sm" id="setPasscodeBtn" style="flex:1;">設定 / 変更</button>
+          <button type="button" class="btn btn-danger btn-sm" id="clearPasscodeBtn" style="flex:1;">解除する</button>
+        </div>
+      </div>
+
+      <!-- Panel 4: データ移行 -->
+      <div class="bento-panel" id="panel-backup">
+        <div class="bento-panel-title">📦 機種変更・データ移行（JSON）</div>
+        <p class="bento-panel-desc">全データをJSON文字列としてコピー・復元できます（パスコードは移行データに含めません）。</p>
+        <div class="bento-actions-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-primary btn-sm" id="copyBackupBtn" style="flex:1;">バックアップをコピー</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="generateBackupBtn" style="flex:1;">テキスト欄に出力</button>
+        </div>
+        <textarea id="backupTextarea" class="form-control" rows="4" placeholder="ここにバックアップJSONを貼り付けて「復元」を押してください"></textarea>
+        <button type="button" class="btn btn-danger btn-sm btn-block" style="margin-top:8px;" id="restoreBackupBtn">貼り付けたデータから復元する</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Universal Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">タイトル</span>
+      <button class="modal-close" id="modalCloseBtn">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// Generate PNG apple-touch-icon for iOS
+(() => {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 180;
+    const x = c.getContext('2d');
+    x.fillStyle = '#3b82f6';
+    x.fillRect(0, 0, 180, 180);
+    x.fillStyle = '#fff';
+    x.fillRect(30, 44, 120, 106);
+    x.fillStyle = '#1d4ed8';
+    x.fillRect(30, 44, 120, 32);
+    x.fillStyle = '#1f2937';
+    x.font = '900 44px sans-serif';
+    x.textAlign = 'center';
+    x.fillText('マイ', 90, 128);
+    const link = document.querySelector('link[rel=apple-touch-icon]');
+    if (link) link.href = c.toDataURL('image/png');
+  } catch (e) {}
+})();
+
+// Register Service Worker for offline PWA support (only on https/localhost)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+(() => {
+  const STORAGE_KEY = 'mycale_dokkyo_v2';
+
+  const COLORS = [
+    { name: 'レッド(バイト)', short: 'レッド', hex: '#ef4444' },
+    { name: 'パープル(部活)', short: 'パープル', hex: '#8b5cf6' },
+    { name: 'オレンジ(提出期限)', short: 'オレンジ', hex: '#f97316' },
+    { name: 'グリーン(勉強)', short: 'グリーン', hex: '#10b981' },
+    { name: 'ブルー(遊び)', short: 'ブルー', hex: '#3b82f6' },
+    { name: 'ピンク', short: 'ピンク', hex: '#ec4899' },
+    { name: 'イエロー', short: 'イエロー', hex: '#eab308' },
+    { name: 'ティール', short: 'ティール', hex: '#14b8a6' },
+    { name: 'インディゴ', short: 'インディゴ', hex: '#6366f1' },
+    { name: 'シアン', short: 'シアン', hex: '#06b6d4' },
+    { name: 'ローズ', short: 'ローズ', hex: '#f43f5e' },
+    { name: 'スレート', short: 'スレート', hex: '#64748b' }
+  ];
+
+  const DEFAULT_PERIOD_TIMES = {
+    1: '09:00〜',
+    2: '10:50〜',
+    3: '13:20〜',
+    4: '15:10〜',
+    5: '17:00〜',
+    6: '18:50〜'
+  };
+
+  const WALL_DATA_CHECKED = '2026-12-20';
+  function wallDefsForYear(year) {
+    const y = Number(year);
+    if (y < 2025 || y > 2027) return null; // 未確認の年
+    const n = y >= 2026; // 2026・2027年分は同一制度
+    const d = [
+      { id:'res',    amount:n?1190000:1100000, basis:'tax', desc:'住民税が非課税になる目安（自治体で差あり）' },
+      { id:'w130',   amount:1300000,           basis:'si',  desc:'社会保険の扶養上限（交通費含む）' },
+      { id:'dep',    amount:n?1360000:1230000, basis:'tax', desc:'親の扶養控除の上限（19〜22歳以外）' },
+      { id:'w150',   amount:1500000,           basis:'si',  desc:'19〜22歳の社会保険の扶養上限（交通費含む）' },
+      { id:'spc',    amount:n?1590000:1500000, basis:'tax', desc:'19〜22歳：親の控除63万円が満額の上限' },
+      { id:'work',   amount:n?1630000:1500000, basis:'tax', desc:'勤労学生控除を使える上限' },
+      { id:'tax',    amount:n?1780000:1600000, basis:'tax', desc:'本人の所得税がかかり始める年収' },
+      { id:'spcEnd', amount:n?1970000:1880000, basis:'tax', desc:'19〜22歳：親の控除がゼロになる年収' }
+    ];
+    if (n) d.push({ id:'spouse', amount:1690000, basis:'tax', desc:'配偶者特別控除が満額の上限（配偶者向け）' });
+    const tagMap = { w130:'社保', w150:'社保', spc:'親控除', work:'勤労学生' };
+    return d.map(w => {
+      const tag = tagMap[w.id];
+      return { ...w, label: `${w.amount / 10000}万円の壁${tag ? `（${tag}）` : ''}` };
+    });
+  }
+  const WALL_PRESETS = {
+    student1922: ['res','w150','spc','tax','spcEnd'],
+    general: ['res','w130','dep','tax'],
+    workingStudent: ['res','w150','work','tax'],
+    none: ['res','tax']
+  };
+  const OLD_WALL_IDS = { w119:'res', w130:'w130', w136:'dep', w150:'w150', w159:'spc', w163:'work', w178:'tax', w197:'spcEnd' };
+  const migrateWalls = ids => [...new Set((ids || []).map(i => OLD_WALL_IDS[i] || i).filter(i => i !== 'w103'))];
+
+  const DEFAULT_LINKS = [
+    { id: 'l1', title: 'manaba', url: 'https://manaba.dokkyo.ac.jp/' },
+    { id: 'l2', title: 'PorTaⅡ（学生ポートフォリオ）', url: 'https://porta2.dokkyo.ac.jp/' },
+    { id: 'l3', title: '獨協大学 公式サイト', url: 'https://www.dokkyo.ac.jp/' },
+    { id: 'l4', title: '獨協大学 図書館', url: 'https://www.dokkyo.ac.jp/library/' },
+    { id: 'l5', title: '学年暦・行事予定', url: 'https://www.dokkyo.ac.jp/campuslife/calendar/' },
+    { id: 'l6', title: 'Webシラバス・授業検索', url: 'https://www.dokkyo.ac.jp/class/syllabus/' },
+    { id: 'l7', title: 'キャンパスマップ・アクセス', url: 'https://www.dokkyo.ac.jp/access/' },
+    { id: 'l8', title: 'キャリア・就職支援', url: 'https://www.dokkyo.ac.jp/career/' }
+  ];
+
+  const ATT_TYPES = {
+    present: { label: '出席（○）', mark: '○', cls: 'att-present' },
+    absent:  { label: '欠席（✕）', mark: '✕', cls: 'att-absent' },
+    late:    { label: '遅刻（L）', mark: 'L', cls: 'att-late' },
+    cancel:  { label: '休講（休）', mark: '休', cls: 'att-cancel' },
+    other_p: { label: 'その他（出席扱い）（◎）', mark: '◎', cls: 'att-other-p' },
+    other_a: { label: 'その他（欠席扱い）（△）', mark: '△', cls: 'att-other-a' },
+    exclude: { label: 'その他（算出除外）（除）', mark: '除', cls: 'att-exclude' }
+  };
+
+  function todayStr() { return fmtDate(new Date()); }
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function uid() {
+    return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, s => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[s]));
+  }
+  function yen(n) {
+    return '¥' + Math.round(n || 0).toLocaleString('ja-JP');
+  }
+  function isValidUrl(url) {
+    return /^https?:\/\/.+/i.test(String(url || '').trim());
+  }
+
+  async function hashPasscode(pin, forceFb = false) {
+    const salt = 'mycale_salt_v2_';
+    const text = salt + pin;
+    if (!forceFb && window.crypto && crypto.subtle) {
+      const buf = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) {
+      h = ((h << 5) + h) + text.charCodeAt(i);
+      h = h & h;
+    }
+    return 'fb_' + Math.abs(h).toString(16);
+  }
+
+  function defaultState() {
+    return {
+      settings: {
+        themeColor: '#3b82f6',
+        reminderDays: 3,
+        passcodeHash: '',
+        showSat: false,
+        show6th: false,
+        periodTimes: { ...DEFAULT_PERIOD_TIMES },
+        wallPreset: 'student1922',
+        selectedWalls: [...WALL_PRESETS.student1922]
+      },
+      events: [],
+      timetable: {},
+      jobs: [],
+      manualIncomes: [],
+      shopping: [],
+      links: [...DEFAULT_LINKS],
+      customPages: []
+    };
+  }
+
+  let state = loadState();
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mycale_dokkyo_v1');
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+
+      if (parsed.settings && 'passcode' in parsed.settings) {
+        delete parsed.settings.passcode;
+      }
+
+      const jobs = Array.isArray(parsed.jobs)
+        ? parsed.jobs.map(j => ({ ...j, breakRule: j.breakRule || 'legal' }))
+        : [];
+
+      const selectedWalls = (parsed.settings && Array.isArray(parsed.settings.selectedWalls))
+        ? migrateWalls(parsed.settings.selectedWalls)
+        : [...base.settings.selectedWalls];
+
+      return {
+        ...base,
+        ...parsed,
+        jobs,
+        settings: {
+          ...base.settings,
+          ...(parsed.settings || {}),
+          selectedWalls,
+          periodTimes: { ...DEFAULT_PERIOD_TIMES, ...((parsed.settings && parsed.settings.periodTimes) || {}) }
+        }
+      };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      alert('保存に失敗しました。ストレージ容量を確認し、設定からバックアップを取ってください。');
+    }
+  }
+
+  // Navigation State
+  let currentPage = 'calendar';
+  let currentCustomPageId = null;
+  let currentSettingTab = 'color';
+  let calYear = new Date().getFullYear();
+  let calMonth = new Date().getMonth();
+  let selectedDate = todayStr();
+  let salaryYear = new Date().getFullYear();
+
+  function applyTheme() {
+    const c = state.settings.themeColor || '#3b82f6';
+    document.documentElement.style.setProperty('--primary', c);
+    document.documentElement.style.setProperty('--primary-light', c + '1a');
+  }
+
+  // Passcode Lock
+  let pinInput = '';
+  function initLock() {
+    if (!state.settings.passcodeHash) return;
+    document.getElementById('lockScreen').classList.add('open');
+    pinInput = '';
+    updatePinDots();
+  }
+  function updatePinDots() {
+    document.querySelectorAll('#pinDots .pin-dot').forEach((d, i) => d.classList.toggle('filled', i < pinInput.length));
+  }
+  document.getElementById('keypad').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const key = btn.dataset.key;
+    if (!key) return;
+    if (key === 'del') pinInput = pinInput.slice(0, -1);
+    else if (pinInput.length < 4) pinInput += key;
+    updatePinDots();
+    if (pinInput.length === 4) {
+      const savedHash = state.settings.passcodeHash || '';
+      const h = await hashPasscode(pinInput, savedHash.startsWith('fb_'));
+      if (h === savedHash) {
+        document.getElementById('lockScreen').classList.remove('open');
+      } else {
+        document.getElementById('lockMsg').textContent = 'パスコードが違います';
+        pinInput = '';
+        setTimeout(() => {
+          updatePinDots();
+          document.getElementById('lockMsg').textContent = 'パスコードを入力してください';
+        }, 500);
+      }
+    }
+  });
+
+  // Drawer & Navigation
+  const drawer = document.getElementById('drawer');
+  const drawerBackdrop = document.getElementById('drawerBackdrop');
+  function openDrawer() { drawer.classList.add('open'); drawerBackdrop.classList.add('open'); renderDrawer(); }
+  function closeDrawer() { drawer.classList.remove('open'); drawerBackdrop.classList.remove('open'); }
+  document.getElementById('menuBtn').addEventListener('click', openDrawer);
+  document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+  drawerBackdrop.addEventListener('click', closeDrawer);
+
+  function navigateTo(page, customId = null) {
+    currentPage = page;
+    currentCustomPageId = customId;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(`page-${page}`).classList.add('active');
+
+    const badges = {
+      calendar: 'カレンダー',
+      timetable: '時間割',
+      salary: 'バイト・年収の壁',
+      shopping: '準備・買い物',
+      links: '獨協大学リンク',
+      settings: '設定'
+    };
+    let badgeText = badges[page] || 'マイカレ';
+    if (page === 'custom') {
+      const cp = state.customPages.find(x => x.id === customId);
+      badgeText = cp ? cp.name : 'リスト';
+    }
+    document.getElementById('currentPageBadge').textContent = badgeText;
+    closeDrawer();
+    renderCurrentPage();
+  }
+
+  document.getElementById('settingsBtn').addEventListener('click', () => navigateTo('settings'));
+
+  function renderDrawer() {
+    const nav = document.getElementById('drawerNav');
+    const fixed = [
+      { id: 'calendar', label: '📅 カレンダー・ToDo' },
+      { id: 'timetable', label: '🎓 大学の時間割' },
+      { id: 'salary', label: '💴 バイト管理・年収の壁' },
+      { id: 'shopping', label: '📝 準備・買い物メモ' },
+      { id: 'links', label: '🏫 獨協大学リンク' }
+    ];
+    let html = fixed.map(item => `
+      <button class="nav-item ${currentPage === item.id ? 'active' : ''}" data-nav="${item.id}">
+        ${item.label}
+      </button>
+    `).join('');
+
+    if (state.customPages.length) {
+      html += `<div style="font-size:11px; color:var(--text-sub); padding:10px 14px 4px; font-weight:700;">追加ページ</div>`;
+      html += state.customPages.map(cp => `
+        <div class="nav-item-custom">
+          <button class="nav-item ${currentPage === 'custom' && currentCustomPageId === cp.id ? 'active' : ''}" data-custom="${cp.id}" style="flex:1;">
+            📌 ${esc(cp.name)}
+          </button>
+          <button class="nav-del-btn" data-del-custom="${cp.id}" title="削除">✕</button>
+        </div>
+      `).join('');
+    }
+    nav.innerHTML = html;
+
+    nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => navigateTo(b.dataset.nav)));
+    nav.querySelectorAll('[data-custom]').forEach(b => b.addEventListener('click', () => navigateTo('custom', b.dataset.custom)));
+    nav.querySelectorAll('[data-del-custom]').forEach(b => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!confirm('この目次ページを削除しますか？')) return;
+        const id = b.dataset.delCustom;
+        state.customPages = state.customPages.filter(x => x.id !== id);
+        saveState();
+        if (currentPage === 'custom' && currentCustomPageId === id) navigateTo('calendar');
+        else renderDrawer();
+      });
+    });
+  }
+
+  document.getElementById('addCustomPageBtn').addEventListener('click', () => {
+    const name = prompt('新しい目次ページの名前を入力してください（例：持ち物リスト、テスト範囲）');
+    if (!name || !name.trim()) return;
+    const newPage = { id: uid(), name: name.trim(), items: [] };
+    state.customPages.push(newPage);
+    saveState();
+    navigateTo('custom', newPage.id);
+  });
+
+  // Modal helpers
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  function openModal(title, html) {
+    modalTitle.textContent = title;
+    modalBody.innerHTML = html;
+    modalBackdrop.classList.add('open');
+  }
+  function closeModal() {
+    modalBackdrop.classList.remove('open');
+    modalBody.innerHTML = '';
+  }
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+  function renderCurrentPage() {
+    if (currentPage === 'calendar') renderCalendarPage();
+    else if (currentPage === 'timetable') renderTimetable();
+    else if (currentPage === 'salary') renderSalaryPage();
+    else if (currentPage === 'shopping') renderShopping();
+    else if (currentPage === 'links') renderLinks();
+    else if (currentPage === 'custom') renderCustomPage();
+    else if (currentPage === 'settings') renderSettings();
+  }
+
+  // =========================
+  // FEATURE 1: CALENDAR
+  // =========================
+  function renderCalendarPage() {
+    renderReminders();
+    document.getElementById('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
+    const grid = document.getElementById('calGrid');
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const prevDays = new Date(calYear, calMonth, 0).getDate();
+    const tStr = todayStr();
+
+    const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+    let html = '';
+
+    for (let i = 0; i < totalCells; i++) {
+      let dObj;
+      let isOther = false;
+      if (i < firstDay) {
+        dObj = new Date(calYear, calMonth - 1, prevDays - firstDay + 1 + i);
+        isOther = true;
+      } else if (i >= firstDay + daysInMonth) {
+        dObj = new Date(calYear, calMonth + 1, i - firstDay - daysInMonth + 1);
+        isOther = true;
+      } else {
+        dObj = new Date(calYear, calMonth, i - firstDay + 1);
+      }
+      const dStr = fmtDate(dObj);
+      const dow = dObj.getDay();
+      const cls = [
+        'cal-cell',
+        isOther ? 'other-month' : '',
+        dStr === tStr ? 'today' : '',
+        dStr === selectedDate ? 'selected' : '',
+        dow === 0 ? 'sun' : '',
+        dow === 6 ? 'sat' : ''
+      ].join(' ');
+
+      const items = getEventsForDate(dStr);
+      const badges = items.slice(0, 3).map(it => {
+        const prefix = it.isTarget ? '🎯' : '';
+        return `<div class="cal-badge ${it.ev.done ? 'done' : ''}" style="background:${it.ev.color};">${prefix}${esc(it.ev.title)}</div>`;
+      }).join('');
+      const more = items.length > 3 ? `<div style="font-size:8px;color:var(--text-sub);text-align:center;">+${items.length - 3}件</div>` : '';
+
+      html += `<div class="${cls}" data-date="${dStr}">
+        <div class="cal-day-num">${dObj.getDate()}</div>
+        <div class="cal-badges">${badges}${more}</div>
+      </div>`;
+    }
+    grid.innerHTML = html;
+    grid.querySelectorAll('.cal-cell').forEach(cell => {
+      cell.addEventListener('click', () => {
+        selectedDate = cell.dataset.date;
+        renderCalendarPage();
+      });
+    });
+
+    renderSelectedDateList();
+  }
+
+  function getEventsForDate(dStr) {
+    const res = [];
+    state.events.forEach(ev => {
+      if (ev.date === dStr) res.push({ ev, isTarget: false });
+      if (ev.targetDate && ev.targetDate === dStr && ev.targetDate !== ev.date) {
+        res.push({ ev, isTarget: true });
+      }
+    });
+    res.sort((a, b) => (a.ev.startTime || '99:99').localeCompare(b.ev.startTime || '99:99'));
+    return res;
+  }
+
+  function renderReminders() {
+    const banner = document.getElementById('reminderBanner');
+    const daysLimit = Number(state.settings.reminderDays ?? 3);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    const alerts = [];
+
+    Object.values(state.timetable || {}).forEach(cls => {
+      if (!cls || !cls.name) return;
+      const st = calcAttendanceStats(cls.attendance, cls.maxAbsences);
+      if (st.level === 'danger') {
+        alerts.push({ title: `【欠席上限】${cls.name}`, date: `欠${st.absentCount}/${st.limit}`, diff: -99, type: '🚨授業', isClassWarn: true, isDanger: true });
+      } else if (st.level === 'caution') {
+        alerts.push({ title: `【あと1回】${cls.name}`, date: `欠${st.absentCount}/${st.limit}`, diff: -98, type: '⚠️授業', isClassWarn: true, isDanger: false });
+      }
+    });
+
+    state.events.forEach(ev => {
+      if (ev.done) return;
+      [
+        { d: ev.date, type: '締切/予定' },
+        ...(ev.targetDate && ev.targetDate !== ev.date ? [{ d: ev.targetDate, type: '🎯目標' }] : [])
+      ].forEach(check => {
+        const dt = new Date(check.d + 'T00:00:00');
+        const diff = Math.round((dt - now) / 86400000);
+        if (diff > daysLimit || diff < -14) return;
+        if (ev.jobId && diff < 0) return;
+        alerts.push({ title: ev.title, date: check.d, diff, type: check.type, isClassWarn: false, isDanger: diff < 0 });
+      });
+    });
+
+    alerts.sort((a, b) => a.diff - b.diff);
+    if (!alerts.length) {
+      banner.style.display = 'none';
+      return;
+    }
+    banner.style.display = 'block';
+    banner.innerHTML = `<div class="reminder-title">⏰ 欠席警告・期限切れ・${daysLimit}日以内の未完了タスク（${alerts.length}件）</div>` +
+      alerts.slice(0, 8).map(a => {
+        const label = a.isClassWarn
+          ? a.date
+          : (a.diff < 0 ? `期限切れ(${Math.abs(a.diff)}日) (${a.date.slice(5)})` : (a.diff === 0 ? `今日 (${a.date.slice(5)})` : `あと${a.diff}日 (${a.date.slice(5)})`));
+        return `<div class="reminder-item ${a.isDanger ? 'reminder-overdue' : ''}">
+          <span>${esc(a.type)}: <strong>${esc(a.title)}</strong></span>
+          <span style="white-space:nowrap;">${esc(label)}</span>
+        </div>`;
+      }).join('');
+  }
+
+  function renderSelectedDateList() {
+    document.getElementById('selectedDateTitle').textContent = `${selectedDate} の予定・ToDo`;
+    const list = document.getElementById('selectedDateList');
+    const items = getEventsForDate(selectedDate);
+    document.getElementById('selectedDateCount').textContent = `${items.length}件`;
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-state">この日の予定はありません</div>`;
+      return;
+    }
+    list.innerHTML = items.map(it => {
+      const ev = it.ev;
+      const timeStr = ev.startTime ? (ev.endTime ? `${ev.startTime}〜${ev.endTime}` : `${ev.startTime}`) : '終日';
+      const job = ev.jobId ? state.jobs.find(j => j.id === ev.jobId) : null;
+      let shiftInfo = '';
+      if (job && ev.startTime && ev.endTime) {
+        const calc = calcShiftPay(ev.startTime, ev.endTime, job);
+        const brk = calc.breakMins > 0 ? `(休憩${calc.breakMins}分引)` : '';
+        shiftInfo = `・実働${calc.workHours.toFixed(2).replace(/\.00$/, '')}h${brk} / ${yen(calc.total)}`;
+      }
+      return `<div class="task-item">
+        <button class="check-circle ${ev.done ? 'checked' : ''}" data-toggle-ev="${ev.id}">${ev.done ? '✓' : ''}</button>
+        <div class="task-body" data-edit-ev="${ev.id}" style="cursor:pointer;">
+          <div class="task-title ${ev.done ? 'done' : ''}">
+            ${it.isTarget ? '🎯[目標] ' : ''}${esc(ev.title)}
+          </div>
+          <div class="task-meta">
+            <span class="tag-pill" style="background:${ev.color};">${esc(ev.category || '予定')}</span>
+            <span>${timeStr}</span>
+            ${ev.targetDate && !it.isTarget ? `<span>🎯目標:${ev.targetDate.slice(5)}</span>` : ''}
+            ${it.isTarget ? `<span>締切:${ev.date.slice(5)}</span>` : ''}
+            ${shiftInfo ? `<span style="color:#ef4444;font-weight:700;">${shiftInfo}</span>` : ''}
+          </div>
+        </div>
+        <button class="nav-del-btn" data-del-ev="${ev.id}">🗑</button>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-toggle-ev]').forEach(b => {
+      b.addEventListener('click', () => {
+        const ev = state.events.find(x => x.id === b.dataset.toggleEv);
+        if (ev) { ev.done = !ev.done; saveState(); renderCalendarPage(); }
+      });
+    });
+    list.querySelectorAll('[data-edit-ev]').forEach(b => b.addEventListener('click', () => openEventModal(b.dataset.editEv)));
+    list.querySelectorAll('[data-del-ev]').forEach(b => {
+      b.addEventListener('click', () => {
+        if (!confirm('この予定を削除しますか？')) return;
+        state.events = state.events.filter(x => x.id !== b.dataset.delEv);
+        saveState();
+        renderCalendarPage();
+      });
+    });
+  }
+
+  document.getElementById('calPrevBtn').addEventListener('click', () => {
+    calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendarPage();
+  });
+  document.getElementById('calNextBtn').addEventListener('click', () => {
+    calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendarPage();
+  });
+  document.getElementById('calTodayBtn').addEventListener('click', () => {
+    const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); selectedDate = todayStr(); renderCalendarPage();
+  });
+  document.getElementById('openAddEventBtn').addEventListener('click', () => openEventModal(null));
+
+  function openEventModal(editId) {
+    const ev = editId ? state.events.find(x => x.id === editId) : null;
+    const selColor = ev ? ev.color : '#3b82f6';
+    const jobOptions = `<option value="">勤務先なし（通常予定）</option>` +
+      state.jobs.map(j => `<option value="${j.id}" ${ev && ev.jobId === j.id ? 'selected' : ''}>${esc(j.name)}${j.status === 'retired' ? '(退職済)' : ''}</option>`).join('');
+
+    const html = `
+      <div class="form-group">
+        <label class="form-label">タイトル</label>
+        <input type="text" id="evTitle" class="form-control" value="${ev ? esc(ev.title) : ''}" placeholder="例：バイト、英語レポート提出">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">メイン日付（締切日・予定日）</label>
+          <input type="date" id="evDate" class="form-control" value="${ev ? ev.date : selectedDate}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">完了目標日（🎯計画日・任意）</label>
+          <input type="date" id="evTargetDate" class="form-control" value="${ev ? (ev.targetDate || '') : ''}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">開始時間（任意）</label>
+          <input type="time" id="evStart" class="form-control" value="${ev ? (ev.startTime || '') : ''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">終了時間（任意）</label>
+          <input type="time" id="evEnd" class="form-control" value="${ev ? (ev.endTime || '') : ''}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">カテゴリ</label>
+          <select id="evCategory" class="form-control">
+            ${['バイト','部活','提出期限','勉強','遊び','その他'].map(c => `<option value="${c}" ${ev && ev.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">バイト勤務先連携</label>
+          <select id="evJobId" class="form-control">${jobOptions}</select>
+        </div>
+      </div>
+      ${!ev ? `
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">連続日数で一括登録</label>
+          <input type="number" id="evRepeatDays" class="form-control" value="1" min="1" max="31">
+        </div>
+        <div class="form-group">
+          <label class="form-label">複数日追加(カンマ区切り)</label>
+          <input type="text" id="evExtraDates" class="form-control" placeholder="2026-12-25,2026-12-27">
+        </div>
+      </div>` : ''}
+      <div class="form-group">
+        <label class="form-label">カラー（12色）</label>
+        <div class="color-grid" id="evColorGrid">
+          ${COLORS.map(c => `<button type="button" class="color-dot ${c.hex === selColor ? 'selected' : ''}" data-color="${c.hex}" style="background:${c.hex};" title="${c.name}"></button>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="saveEvBtn">${ev ? '更新する' : '登録する'}</button>
+    `;
+
+    openModal(ev ? '予定を編集' : '予定・ToDo・シフトを追加', html);
+
+    let chosenColor = selColor;
+    const catSel = document.getElementById('evCategory');
+    catSel.addEventListener('change', () => {
+      if (catSel.value === 'バイト') setEvColor('#ef4444');
+      else if (catSel.value === '部活') setEvColor('#8b5cf6');
+      else if (catSel.value === '提出期限') setEvColor('#f97316');
+      else if (catSel.value === '勉強') setEvColor('#10b981');
+      else if (catSel.value === '遊び') setEvColor('#3b82f6');
+    });
+    function setEvColor(hex) {
+      chosenColor = hex;
+      document.querySelectorAll('#evColorGrid .color-dot').forEach(d => d.classList.toggle('selected', d.dataset.color === hex));
+    }
+    document.querySelectorAll('#evColorGrid .color-dot').forEach(d => d.addEventListener('click', () => setEvColor(d.dataset.color)));
+
+    document.getElementById('saveEvBtn').addEventListener('click', () => {
+      const title = document.getElementById('evTitle').value.trim();
+      const baseDate = document.getElementById('evDate').value;
+      if (!title || !baseDate) { alert('タイトルと日付を入力してください'); return; }
+      const targetDate = document.getElementById('evTargetDate').value;
+      const startTime = document.getElementById('evStart').value;
+      const endTime = document.getElementById('evEnd').value;
+      const category = document.getElementById('evCategory').value;
+      const jobId = document.getElementById('evJobId').value;
+
+      if (category === 'バイト' && !jobId) {
+        if (!confirm('勤務先が未選択のため、給料計算には反映されません。このまま保存しますか？')) return;
+      }
+
+      if (ev) {
+        Object.assign(ev, { title, date: baseDate, targetDate, startTime, endTime, category, jobId, color: chosenColor });
+      } else {
+        const dates = new Set([baseDate]);
+        const repeat = Math.max(1, Math.min(31, Number(document.getElementById('evRepeatDays').value || 1)));
+        const d0 = new Date(baseDate + 'T00:00:00');
+        for (let i = 1; i < repeat; i++) {
+          const dn = new Date(d0);
+          dn.setDate(d0.getDate() + i);
+          dates.add(fmtDate(dn));
+        }
+        (document.getElementById('evExtraDates').value || '').split(',').forEach(s => {
+          const tr = s.trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(tr)) dates.add(tr);
+        });
+        dates.forEach(dt => {
+          state.events.push({
+            id: uid(), title, date: dt, targetDate, startTime, endTime,
+            category, jobId, color: chosenColor, done: false
+          });
+        });
+      }
+      saveState();
+      closeModal();
+      renderCalendarPage();
+    });
+  }
+
+  // .ics Export
+  function escapeIcsText(s) {
+    return String(s || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
+  }
+  function makeDtstamp() {
+    const n = new Date();
+    return n.getUTCFullYear() +
+      String(n.getUTCMonth() + 1).padStart(2, '0') +
+      String(n.getUTCDate()).padStart(2, '0') + 'T' +
+      String(n.getUTCHours()).padStart(2, '0') +
+      String(n.getUTCMinutes()).padStart(2, '0') +
+      String(n.getUTCSeconds()).padStart(2, '0') + 'Z';
+  }
+  document.getElementById('exportIcsBtn').addEventListener('click', () => {
+    const dtstamp = makeDtstamp();
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//MyCale//JP',
+      'CALSCALE:GREGORIAN'
+    ];
+    state.events.forEach(ev => {
+      const ds = ev.date.replace(/-/g, '');
+      lines.push('BEGIN:VEVENT');
+      lines.push(`UID:${ev.id}@mycale`);
+      lines.push(`DTSTAMP:${dtstamp}`);
+      lines.push(`SUMMARY:${escapeIcsText(ev.title)}`);
+      if (ev.startTime) {
+        const st = ev.startTime.replace(':', '') + '00';
+        const et = (ev.endTime ? ev.endTime.replace(':', '') : ev.startTime.replace(':', '')) + '00';
+        let endDs = ds;
+        if (ev.endTime && ev.endTime <= ev.startTime) {
+          const n = new Date(ev.date + 'T00:00:00');
+          n.setDate(n.getDate() + 1);
+          endDs = fmtDate(n).replace(/-/g, '');
+        }
+        lines.push(`DTSTART:${ds}T${st}`);
+        lines.push(`DTEND:${endDs}T${et}`);
+      } else {
+        const nextD = new Date(ev.date + 'T00:00:00');
+        nextD.setDate(nextD.getDate() + 1);
+        const nds = fmtDate(nextD).replace(/-/g, '');
+        lines.push(`DTSTART;VALUE=DATE:${ds}`);
+        lines.push(`DTEND;VALUE=DATE:${nds}`);
+      }
+      lines.push('END:VEVENT');
+    });
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mycale_schedule.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  // =========================
+  // FEATURE 2: TIMETABLE
+  // =========================
+  document.getElementById('toggleSatBtn').addEventListener('click', () => {
+    state.settings.showSat = !state.settings.showSat; saveState(); renderTimetable();
+  });
+  document.getElementById('toggle6thBtn').addEventListener('click', () => {
+    state.settings.show6th = !state.settings.show6th; saveState(); renderTimetable();
+  });
+  document.getElementById('editPeriodTimesBtn').addEventListener('click', () => {
+    const pt = state.settings.periodTimes || DEFAULT_PERIOD_TIMES;
+    const html = [1,2,3,4,5,6].map(p => `
+      <div class="form-group">
+        <label class="form-label">${p}限の開始時刻表示</label>
+        <input type="text" id="pt_${p}" class="form-control" value="${esc(pt[p] || DEFAULT_PERIOD_TIMES[p])}">
+      </div>
+    `).join('') + `<button class="btn btn-primary btn-block" id="savePtBtn">保存する</button>`;
+    openModal('時限の時刻を編集', html);
+    document.getElementById('savePtBtn').addEventListener('click', () => {
+      state.settings.periodTimes = {};
+      for (let p = 1; p <= 6; p++) {
+        state.settings.periodTimes[p] = document.getElementById(`pt_${p}`).value.trim() || DEFAULT_PERIOD_TIMES[p];
+      }
+      saveState();
+      closeModal();
+      renderTimetable();
+    });
+  });
+
+  function renderTimetable() {
+    document.getElementById('toggleSatBtn').textContent = `土曜: ${state.settings.showSat ? '表示中' : '非表示'}`;
+    document.getElementById('toggle6thBtn').textContent = `6限: ${state.settings.show6th ? '表示中' : '非表示'}`;
+    const pt = state.settings.periodTimes || DEFAULT_PERIOD_TIMES;
+
+    const days = state.settings.showSat ? [1,2,3,4,5,6] : [1,2,3,4,5];
+    const dayNames = {1:'月',2:'火',3:'水',4:'木',5:'金',6:'土'};
+    const maxP = state.settings.show6th ? 6 : 5;
+
+    let html = `<thead><tr><th></th>${days.map(d => `<th>${dayNames[d]}</th>`).join('')}</tr></thead><tbody>`;
+    for (let p = 1; p <= maxP; p++) {
+      html += `<tr><td class="tt-time-cell"><div class="tt-period-num">${p}</div><div class="tt-period-time">${esc(pt[p] || '')}</div></td>`;
+      days.forEach(d => {
+        const key = `${d}_${p}`;
+        const cls = state.timetable[key];
+        if (cls) {
+          const stats = calcAttendanceStats(cls.attendance, cls.maxAbsences);
+          let warnBadge = '';
+          if (stats.level === 'danger') {
+            warnBadge = `<div class="tt-warn-badge tt-warn-danger">🚨欠${stats.absentCount}</div>`;
+          } else if (stats.level === 'caution') {
+            warnBadge = `<div class="tt-warn-badge tt-warn-caution">⚠️欠${stats.absentCount}</div>`;
+          }
+          html += `<td data-tt-key="${key}">
+            <div class="tt-class-card" style="background:${cls.color || '#3b82f6'};">
+              <div class="tt-class-name">${esc(cls.name)}</div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:2px;">
+                ${cls.room ? `<div class="tt-class-room">${esc(cls.room)}</div>` : '<span></span>'}
+                ${warnBadge}
+              </div>
+            </div>
+          </td>`;
+        } else {
+          html += `<td data-tt-key="${key}"></td>`;
+        }
+      });
+      html += `</tr>`;
+    }
+    html += `</tbody>`;
+    const table = document.getElementById('ttTable');
+    table.innerHTML = html;
+    table.querySelectorAll('[data-tt-key]').forEach(td => {
+      td.addEventListener('click', () => {
+        const key = td.dataset.ttKey;
+        if (state.timetable[key]) openClassDetailModal(key);
+        else openEditClassModal(key);
+      });
+    });
+  }
+
+  function openEditClassModal(key) {
+    const existing = state.timetable[key];
+    const selColor = existing ? existing.color : '#3b82f6';
+    const maxAbs = existing && existing.maxAbsences ? existing.maxAbsences : 5;
+    const [d, p] = key.split('_');
+    const dayNames = {1:'月',2:'火',3:'水',4:'木',5:'金',6:'土'};
+    const html = `
+      <div class="form-group">
+        <label class="form-label">講義名</label>
+        <input type="text" id="clsName" class="form-control" value="${existing ? esc(existing.name) : ''}" placeholder="例：情報リテラシー">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">担当教員</label>
+          <input type="text" id="clsTeacher" class="form-control" value="${existing ? esc(existing.teacher) : ''}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">教室</label>
+          <input type="text" id="clsRoom" class="form-control" value="${existing ? esc(existing.room) : ''}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">欠席警告の基準（上限回数・初期値5回＝15回の1/3）</label>
+        <input type="number" id="clsMaxAbs" class="form-control" min="1" max="15" value="${maxAbs}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">カードカラー（12色）</label>
+        <div class="color-grid" id="clsColorGrid">
+          ${COLORS.map(c => `<button type="button" class="color-dot ${c.hex === selColor ? 'selected' : ''}" data-color="${c.hex}" style="background:${c.hex};"></button>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="saveClsBtn">${existing ? '更新する' : '登録する'}</button>
+    `;
+    openModal(`${dayNames[d]}曜 ${p}限 の授業`, html);
+
+    let chosen = selColor;
+    document.querySelectorAll('#clsColorGrid .color-dot').forEach(b => {
+      b.addEventListener('click', () => {
+        chosen = b.dataset.color;
+        document.querySelectorAll('#clsColorGrid .color-dot').forEach(x => x.classList.toggle('selected', x.dataset.color === chosen));
+      });
+    });
+
+    document.getElementById('saveClsBtn').addEventListener('click', () => {
+      const name = document.getElementById('clsName').value.trim();
+      if (!name) { alert('講義名を入力してください'); return; }
+      const teacher = document.getElementById('clsTeacher').value.trim();
+      const room = document.getElementById('clsRoom').value.trim();
+      const maxAbsences = Math.max(1, Math.min(15, Number(document.getElementById('clsMaxAbs').value || 5)));
+      if (existing) Object.assign(existing, { name, teacher, room, color: chosen, maxAbsences });
+      else state.timetable[key] = { name, teacher, room, color: chosen, maxAbsences, attendance: {}, todos: [], memos: [] };
+      saveState();
+      closeModal();
+      renderTimetable();
+    });
+  }
+
+  function calcAttendanceStats(attMap, maxAbsences = 5) {
+    let presentCount = 0;
+    let absentCount = 0;
+    let denom = 0;
+    const limit = Math.max(1, Number(maxAbsences || 5));
+
+    Object.values(attMap || {}).forEach(rec => {
+      if (!rec || !rec.status) return;
+      if (['present', 'late', 'other_p'].includes(rec.status)) {
+        presentCount++;
+        denom++;
+      } else if (['absent', 'other_a'].includes(rec.status)) {
+        absentCount++;
+        denom++;
+      }
+    });
+    const rate = denom > 0 ? Math.round((presentCount / denom) * 1000) / 10 : 0;
+    let level = 'ok';
+    if (absentCount >= limit) level = 'danger';
+    else if (limit > 1 && absentCount === limit - 1) level = 'caution';
+
+    return { presentCount, absentCount, denom, rate, limit, level };
+  }
+
+  function openClassDetailModal(key, activeTab = 'att') {
+    const cls = state.timetable[key];
+    if (!cls) return;
+    if (!cls.attendance) cls.attendance = {};
+    if (!cls.todos) cls.todos = [];
+    if (!cls.memos) cls.memos = [];
+
+    const [d, p] = key.split('_');
+    const pt = state.settings.periodTimes || DEFAULT_PERIOD_TIMES;
+    const dayNames = {1:'月',2:'火',3:'水',4:'木',5:'金',6:'土'};
+    const stats = calcAttendanceStats(cls.attendance, cls.maxAbsences);
+
+    let alertHtml = '';
+    if (stats.level === 'danger') {
+      alertHtml = `<div class="att-alert-box att-alert-danger">🚨 欠席が上限（${stats.limit}回）に達しています（現在 ${stats.absentCount}回）</div>`;
+    } else if (stats.level === 'caution') {
+      alertHtml = `<div class="att-alert-box att-alert-caution">⚠️ あと1回の欠席で上限（${stats.limit}回）に到達します（現在 ${stats.absentCount}回）</div>`;
+    }
+
+    let tabHtml = '';
+    if (activeTab === 'att') {
+      let boxes = '';
+      for (let i = 1; i <= 15; i++) {
+        const rec = cls.attendance[i];
+        const info = rec && ATT_TYPES[rec.status] ? ATT_TYPES[rec.status] : null;
+        boxes += `<div class="att-box ${info ? info.cls : ''}" data-att-num="${i}">
+          <div class="att-num">第${i}回</div>
+          <div class="att-mark">${info ? info.mark : '・'}</div>
+          <div class="att-date">${rec && rec.date ? rec.date.slice(5) : '&nbsp;'}</div>
+        </div>`;
+      }
+      tabHtml = `
+        ${alertHtml}
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#f9fafb; padding:10px; border-radius:10px;">
+          <div>
+            <div class="text-muted">出席 / 対象（欠席 ${stats.absentCount} / 上限 ${stats.limit}）</div>
+            <div style="font-size:16px; font-weight:800;">${stats.presentCount} / ${stats.denom} 回</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="text-muted">出席率</div>
+            <div style="font-size:22px; font-weight:900; color:var(--primary);">${stats.rate}%</div>
+          </div>
+        </div>
+        <div class="att-grid">${boxes}</div>
+        <p class="text-muted" style="margin-top:8px;">※休講・その他(算出除外)・未記録は分母から除外されます</p>
+      `;
+    } else if (activeTab === 'todo') {
+      tabHtml = `
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <input type="text" id="clsTodoInput" class="form-control" placeholder="課題やテキスト購入など">
+          <button class="btn btn-primary btn-sm" id="addClsTodoBtn" style="white-space:nowrap;">追加</button>
+        </div>
+        ${cls.todos.length ? cls.todos.map(t => `
+          <div class="task-item">
+            <button class="check-circle ${t.done ? 'checked' : ''}" data-t-toggle="${t.id}">${t.done ? '✓' : ''}</button>
+            <div class="task-body"><div class="task-title ${t.done ? 'done' : ''}">${esc(t.text)}</div></div>
+            <button class="nav-del-btn" data-t-del="${t.id}">🗑</button>
+          </div>`).join('') : '<div class="empty-state">授業TODOはありません</div>'}
+      `;
+    } else if (activeTab === 'memo') {
+      tabHtml = `
+        <div class="form-group">
+          <textarea id="clsMemoInput" class="form-control" rows="2" placeholder="シラバス評価基準やテスト情報など"></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm btn-block" id="addClsMemoBtn" style="margin-bottom:10px;">メモを保存</button>
+        ${cls.memos.length ? cls.memos.map(m => `
+          <div style="background:#f9fafb; border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-sub); margin-bottom:4px;">
+              <span>${m.date}</span>
+              <button class="nav-del-btn" data-m-del="${m.id}" style="padding:0;">削除</button>
+            </div>
+            <div style="font-size:13px; white-space:pre-wrap;">${esc(m.text)}</div>
+          </div>`).join('') : '<div class="empty-state">授業メモはありません</div>'}
+      `;
+    }
+
+    const html = `
+      <div style="background:${cls.color || '#3b82f6'}; color:#fff; border-radius:12px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:17px; font-weight:800;">${esc(cls.name)}</div>
+        <div style="font-size:12px; opacity:0.95;">${dayNames[d]}曜 ${p}限（${esc(pt[p] || '')}）</div>
+        <div style="font-size:12px; opacity:0.9; margin-top:4px;">担当：${esc(cls.teacher || '未設定')} ／ 教室：${esc(cls.room || '未設定')}</div>
+      </div>
+      <div class="sub-tabs">
+        <button class="sub-tab ${activeTab === 'att' ? 'active' : ''}" data-tab="att">出欠(15回)</button>
+        <button class="sub-tab ${activeTab === 'todo' ? 'active' : ''}" data-tab="todo">授業TODO</button>
+        <button class="sub-tab ${activeTab === 'memo' ? 'active' : ''}" data-tab="memo">授業メモ</button>
+      </div>
+      ${tabHtml}
+      <div style="display:flex; gap:8px; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <button class="btn btn-secondary btn-sm" id="editClsInfoBtn" style="flex:1;">授業情報を編集</button>
+        <button class="btn btn-danger btn-sm" id="delClsBtn" style="flex:1;">この授業を削除</button>
+      </div>
+    `;
+
+    openModal('授業詳細', html);
+
+    modalBody.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => openClassDetailModal(key, b.dataset.tab)));
+    document.getElementById('editClsInfoBtn').addEventListener('click', () => openEditClassModal(key));
+    document.getElementById('delClsBtn').addEventListener('click', () => {
+      if (!confirm('この授業と出欠記録を削除しますか？')) return;
+      delete state.timetable[key];
+      saveState();
+      closeModal();
+      renderTimetable();
+    });
+
+    if (activeTab === 'att') {
+      modalBody.querySelectorAll('[data-att-num]').forEach(box => box.addEventListener('click', () => openAttPickerModal(key, Number(box.dataset.attNum))));
+    } else if (activeTab === 'todo') {
+      document.getElementById('addClsTodoBtn').addEventListener('click', () => {
+        const text = document.getElementById('clsTodoInput').value.trim();
+        if (!text) return;
+        cls.todos.unshift({ id: uid(), text, done: false });
+        saveState();
+        openClassDetailModal(key, 'todo');
+      });
+      modalBody.querySelectorAll('[data-t-toggle]').forEach(b => b.addEventListener('click', () => {
+        const t = cls.todos.find(x => x.id === b.dataset.tToggle);
+        if (t) { t.done = !t.done; saveState(); openClassDetailModal(key, 'todo'); }
+      }));
+      modalBody.querySelectorAll('[data-t-del]').forEach(b => b.addEventListener('click', () => {
+        cls.todos = cls.todos.filter(x => x.id !== b.dataset.tDel);
+        saveState();
+        openClassDetailModal(key, 'todo');
+      }));
+    } else if (activeTab === 'memo') {
+      document.getElementById('addClsMemoBtn').addEventListener('click', () => {
+        const text = document.getElementById('clsMemoInput').value.trim();
+        if (!text) return;
+        cls.memos.unshift({ id: uid(), text, date: todayStr() });
+        saveState();
+        openClassDetailModal(key, 'memo');
+      });
+      modalBody.querySelectorAll('[data-m-del]').forEach(b => b.addEventListener('click', () => {
+        cls.memos = cls.memos.filter(x => x.id !== b.dataset.mDel);
+        saveState();
+        openClassDetailModal(key, 'memo');
+      }));
+    }
+  }
+
+  function openAttPickerModal(key, num) {
+    const cls = state.timetable[key];
+    const rec = cls.attendance[num] || { date: todayStr(), status: '' };
+    const html = `
+      <div class="form-group">
+        <label class="form-label">授業日</label>
+        <input type="date" id="attDateInput" class="form-control" value="${rec.date || todayStr()}">
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${Object.entries(ATT_TYPES).map(([st, info]) => `
+          <button class="btn btn-secondary btn-block ${info.cls}" data-set-att="${st}" style="justify-content:flex-start;">
+            ${info.label}
+          </button>
+        `).join('')}
+        <button class="btn btn-danger btn-block" data-set-att="clear">記録を消す（削除・リセット）</button>
+      </div>
+    `;
+    openModal(`第${num}回 の出欠を記録`, html);
+    modalBody.querySelectorAll('[data-set-att]').forEach(b => b.addEventListener('click', () => {
+      const st = b.dataset.setAtt;
+      const dt = document.getElementById('attDateInput').value;
+      if (st === 'clear') delete cls.attendance[num];
+      else cls.attendance[num] = { status: st, date: dt };
+      saveState();
+      renderTimetable();
+      openClassDetailModal(key, 'att');
+    }));
+  }
+
+  // =========================
+  // FEATURE 3: SALARY & WALLS
+  // =========================
+  function calcShiftPay(startStr, endStr, job) {
+    const [sh, sm] = startStr.split(':').map(Number);
+    const [eh, em] = endStr.split(':').map(Number);
+    let sMin = sh * 60 + sm;
+    let eMin = eh * 60 + em;
+    if (eMin <= sMin) eMin += 1440;
+    const totalMins = eMin - sMin;
+
+    const rule = job.breakRule || 'legal';
+    let breakMins = 0;
+    if (rule === 'legal') {
+      if (totalMins > 480) breakMins = 60;
+      else if (totalMins > 360) breakMins = 45;
+    } else if (rule === '6h60') {
+      if (totalMins >= 360) breakMins = 60;
+    }
+
+    const workMins = Math.max(0, totalMins - breakMins);
+
+    let nightMins = 0;
+    for (let m = sMin; m < eMin; m++) {
+      const mod = m % 1440;
+      if (mod >= 1320 || mod < 300) nightMins++;
+    }
+    const adjNightMins = totalMins > 0 ? Math.min(workMins, Math.round(nightMins * (workMins / totalMins))) : 0;
+    const baseRate = Number(job.hourlyRate || 0);
+    const nightRate = Number(job.nightBonusRate ?? 25) / 100;
+    const transport = Number(job.transport || 0);
+
+    const wage = Math.round((workMins / 60) * baseRate + (adjNightMins / 60) * baseRate * nightRate);
+    return { totalMins, breakMins, workHours: workMins / 60, wage, transport, total: wage + transport };
+  }
+
+  function getPayYearMonth(dateStr, job) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    let targetY = y;
+    let targetM = m;
+    const closing = job.closingType === 'custom' ? Number(job.closingDay || 15) : 31;
+    if (job.closingType === 'custom' && d > closing) {
+      targetM += 1;
+      if (targetM > 12) { targetM = 1; targetY += 1; }
+    }
+    if (job.payTiming === 'next') {
+      targetM += 1;
+      if (targetM > 12) { targetM = 1; targetY += 1; }
+    }
+    return { year: targetY, month: targetM };
+  }
+
+  function renderSalaryPage() {
+    document.getElementById('wallTitle').textContent = `${salaryYear}年分「年収の壁」チェック`;
+
+    const yearSel = document.getElementById('salaryYearSelect');
+    const curY = new Date().getFullYear();
+    yearSel.innerHTML = [curY - 1, curY, curY + 1].map(y => `<option value="${y}" ${y === salaryYear ? 'selected' : ''}>${y}年</option>`).join('');
+    yearSel.onchange = () => { salaryYear = Number(yearSel.value); renderSalaryPage(); };
+
+    const wagesByM = Array(13).fill(0);
+    const transByM = Array(13).fill(0);
+
+    state.events.forEach(ev => {
+      if (!ev.jobId || !ev.startTime || !ev.endTime) return;
+      const job = state.jobs.find(j => j.id === ev.jobId);
+      if (!job) return;
+      const ym = getPayYearMonth(ev.date, job);
+      if (ym.year === salaryYear) {
+        const pay = calcShiftPay(ev.startTime, ev.endTime, job);
+        wagesByM[ym.month] += pay.wage;
+        transByM[ym.month] += pay.transport;
+      }
+    });
+    state.manualIncomes.forEach(mi => {
+      if (Number(mi.year) === salaryYear) {
+        wagesByM[Number(mi.month)] += Number(mi.amount || 0);
+      }
+    });
+
+    const totalWage = wagesByM.slice(1).reduce((a, b) => a + b, 0);
+    const totalTrans = transByM.slice(1).reduce((a, b) => a + b, 0);
+    const totalAll = totalWage + totalTrans;
+
+    document.getElementById('annualTotalIncome').textContent = yen(totalAll);
+    document.getElementById('annualBreakdown').textContent = `給与(税判定) ${yen(totalWage)} ＋ 交通費 ${yen(totalTrans)}`;
+
+    const allGrid = document.getElementById('allMonthsGrid');
+    allGrid.innerHTML = [1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+      const sum = wagesByM[m] + transByM[m];
+      const hi = m >= 10 ? 'highlight-ym' : '';
+      return `<div class="mini-stat ${hi}">
+        <div class="mini-stat-label">${m}月分</div>
+        <div class="mini-stat-val">${yen(sum)}</div>
+      </div>`;
+    }).join('');
+
+    document.querySelectorAll('#wallPresets .chip').forEach(ch => {
+      ch.classList.toggle('active', ch.dataset.preset === state.settings.wallPreset);
+      ch.onclick = () => {
+        const p = ch.dataset.preset;
+        state.settings.wallPreset = p;
+        state.settings.selectedWalls = [...WALL_PRESETS[p]];
+        saveState();
+        renderSalaryPage();
+      };
+    });
+
+    const cbArea = document.getElementById('wallCheckboxArea');
+    cbArea.innerHTML = (wallDefsForYear(salaryYear) || []).map(w => `
+      <label style="display:flex; align-items:center; gap:6px; margin-bottom:4px; cursor:pointer;">
+        <input type="checkbox" data-wall-cb="${w.id}" ${state.settings.selectedWalls.includes(w.id) ? 'checked' : ''}>
+        <span><strong>${w.label}</strong>（${w.desc}）</span>
+      </label>
+    `).join('');
+    cbArea.querySelectorAll('[data-wall-cb]').forEach(cb => {
+      cb.onchange = () => {
+        const id = cb.dataset.wallCb;
+        const set = new Set(state.settings.selectedWalls);
+        if (cb.checked) set.add(id); else set.delete(id);
+        state.settings.selectedWalls = Array.from(set);
+        saveState();
+        renderWallsOnly(totalWage, totalAll);
+      };
+    });
+
+    renderWallsOnly(totalWage, totalAll);
+    renderJobsList();
+    renderManualIncomeList();
+  }
+
+  function renderWallsOnly(totalWage, totalAll) {
+    const list = document.getElementById('wallsDisplayList');
+    const defs = wallDefsForYear(salaryYear);
+    if (!defs) {
+      list.innerHTML = '<div class="empty-state">この年の制度は未確認です。国税庁などでご確認ください</div>';
+      return;
+    }
+    const selected = defs.filter(w => state.settings.selectedWalls.includes(w.id));
+    if (!selected.length) {
+      list.innerHTML = `<div class="empty-state">表示する壁を選択してください</div>`;
+      return;
+    }
+    list.innerHTML = selected.map(w => {
+      const targetVal = w.basis === 'si' ? totalAll : totalWage;
+      const basisTag = w.basis === 'si' ? '交通費込' : '給与のみ';
+      const remain = w.amount - targetVal;
+      const pct = Math.min(100, Math.round((targetVal / w.amount) * 100));
+      const isOver = remain < 0;
+      const color = isOver ? '#ef4444' : (pct >= 85 ? '#f59e0b' : 'var(--primary)');
+      return `<div class="wall-item">
+        <div class="wall-top">
+          <span>${w.label}<span class="wall-basis-tag">${basisTag}</span></span>
+          <span class="${isOver ? 'over-danger' : ''}">${isOver ? `${yen(Math.abs(remain))} 超過` : `残り ${yen(remain)}`}</span>
+        </div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${pct}%; background:${color};"></div></div>
+        <div class="wall-sub"><span>${w.desc}</span><span>${pct}%</span></div>
+      </div>`;
+    }).join('') + `<p class="text-muted" style="margin-top:8px;">※金額は${WALL_DATA_CHECKED}時点の目安です。最新情報は国税庁・お住まいの自治体・健康保険組合等でご確認ください。</p>`;
+  }
+
+  document.getElementById('toggleWallConfigBtn').addEventListener('click', () => {
+    const a = document.getElementById('wallCheckboxArea');
+    a.style.display = a.style.display === 'none' ? 'block' : 'none';
+  });
+
+  function renderJobsList() {
+    const el = document.getElementById('jobsList');
+    if (!state.jobs.length) {
+      el.innerHTML = `<div class="empty-state">勤務先が未登録です</div>`;
+      return;
+    }
+    const ruleLabels = { legal: '法定休憩(6h超45/8h超60)', '6h60': '6h以上60分引', none: '休憩なし' };
+    el.innerHTML = state.jobs.map(j => {
+      const closeLabel = j.closingType === 'custom' ? `${j.closingDay}日締め` : '月末締め';
+      const payLabel = `${j.payTiming === 'next' ? '翌月' : '当月'}${j.payDay || 25}日払い`;
+      return `<div class="task-item">
+        <div class="task-body" data-edit-job="${j.id}" style="cursor:pointer;">
+          <div class="task-title">
+            ${esc(j.name)}
+            <span class="badge-status ${j.status === 'active' ? 'badge-active' : 'badge-retired'}">${j.status === 'active' ? '在籍中' : '退職済み'}</span>
+          </div>
+          <div class="task-meta">
+            <span>時給 ${yen(j.hourlyRate)}</span>
+            <span>深夜+${j.nightBonusRate ?? 25}%</span>
+            <span>交通費 ${yen(j.transport)}</span>
+            <span>${ruleLabels[j.breakRule || 'legal']}</span>
+            <span>${closeLabel} / ${payLabel}</span>
+          </div>
+        </div>
+        <button class="nav-del-btn" data-del-job="${j.id}">🗑</button>
+      </div>`;
+    }).join('');
+
+    el.querySelectorAll('[data-edit-job]').forEach(b => b.addEventListener('click', () => openJobModal(b.dataset.editJob)));
+    el.querySelectorAll('[data-del-job]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm('勤務先を削除しますか？（過去分の合算を残す場合は「退職済み」への変更がおすすめです）')) return;
+      state.jobs = state.jobs.filter(x => x.id !== b.dataset.delJob);
+      saveState();
+      renderSalaryPage();
+    }));
+  }
+
+  document.getElementById('openAddJobBtn').addEventListener('click', () => openJobModal(null));
+  function openJobModal(editId) {
+    const j = editId ? state.jobs.find(x => x.id === editId) : null;
+    const html = `
+      <div class="form-group">
+        <label class="form-label">勤務先名</label>
+        <input type="text" id="jobName" class="form-control" value="${j ? esc(j.name) : ''}" placeholder="例：カフェ、塾講師">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ステータス</label>
+          <select id="jobStatus" class="form-control">
+            <option value="active" ${!j || j.status === 'active' ? 'selected' : ''}>在籍中</option>
+            <option value="retired" ${j && j.status === 'retired' ? 'selected' : ''}>退職済み</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">基本時給（円）</label>
+          <input type="number" id="jobRate" class="form-control" value="${j ? j.hourlyRate : 1200}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">休憩時間の自動控除ルール</label>
+        <select id="jobBreakRule" class="form-control">
+          <option value="legal" ${!j || (j.breakRule || 'legal') === 'legal' ? 'selected' : ''}>法定基準（6時間超で45分・8時間超で60分）</option>
+          <option value="6h60" ${j && j.breakRule === '6h60' ? 'selected' : ''}>6時間以上で一律60分</option>
+          <option value="none" ${j && j.breakRule === 'none' ? 'selected' : ''}>休憩を自動で引かない</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">深夜割増率（%）</label>
+          <input type="number" id="jobNight" class="form-control" value="${j ? (j.nightBonusRate ?? 25) : 25}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">1勤務あたり交通費（円）</label>
+          <input type="number" id="jobTrans" class="form-control" value="${j ? (j.transport || 0) : 0}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">締め日ルール</label>
+          <select id="jobCloseType" class="form-control">
+            <option value="eom" ${!j || j.closingType === 'eom' ? 'selected' : ''}>毎月末日締め</option>
+            <option value="custom" ${j && j.closingType === 'custom' ? 'selected' : ''}>任意の締め日</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">任意締め日（例：15）</label>
+          <input type="number" id="jobCloseDay" class="form-control" min="1" max="28" value="${j ? (j.closingDay || 15) : 15}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">支給月</label>
+          <select id="jobPayTiming" class="form-control">
+            <option value="next" ${!j || j.payTiming === 'next' ? 'selected' : ''}>翌月払い</option>
+            <option value="same" ${j && j.payTiming === 'same' ? 'selected' : ''}>当月払い</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">支給日（例：25）</label>
+          <input type="number" id="jobPayDay" class="form-control" min="1" max="31" value="${j ? (j.payDay || 25) : 25}">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="saveJobBtn">保存する</button>
+    `;
+    openModal(j ? '勤務先を編集' : '勤務先を追加', html);
+    document.getElementById('saveJobBtn').addEventListener('click', () => {
+      const name = document.getElementById('jobName').value.trim();
+      if (!name) { alert('勤務先名を入力してください'); return; }
+      const data = {
+        name,
+        status: document.getElementById('jobStatus').value,
+        hourlyRate: Number(document.getElementById('jobRate').value || 0),
+        breakRule: document.getElementById('jobBreakRule').value,
+        nightBonusRate: Number(document.getElementById('jobNight').value || 25),
+        transport: Number(document.getElementById('jobTrans').value || 0),
+        closingType: document.getElementById('jobCloseType').value,
+        closingDay: Number(document.getElementById('jobCloseDay').value || 15),
+        payTiming: document.getElementById('jobPayTiming').value,
+        payDay: Number(document.getElementById('jobPayDay').value || 25)
+      };
+      if (j) Object.assign(j, data);
+      else state.jobs.push({ id: uid(), ...data });
+      saveState();
+      closeModal();
+      renderSalaryPage();
+    });
+  }
+
+  function renderManualIncomeList() {
+    const el = document.getElementById('manualIncomeList');
+    const items = state.manualIncomes.filter(mi => Number(mi.year) === salaryYear);
+    if (!items.length) {
+      el.innerHTML = `<div class="empty-state">手入力データはありません</div>`;
+      return;
+    }
+    el.innerHTML = items.map(mi => `
+      <div class="task-item">
+        <div class="task-body">
+          <div class="task-title">${mi.month}月分：${yen(mi.amount)}</div>
+          <div class="task-meta">${esc(mi.memo || '手入力（給与として加算）')}</div>
+        </div>
+        <button class="nav-del-btn" data-del-mi="${mi.id}">🗑</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-del-mi]').forEach(b => b.addEventListener('click', () => {
+      state.manualIncomes = state.manualIncomes.filter(x => x.id !== b.dataset.delMi);
+      saveState();
+      renderSalaryPage();
+    }));
+  }
+
+  document.getElementById('openAddManualIncomeBtn').addEventListener('click', () => {
+    const html = `
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">年</label>
+          <input type="number" id="miYear" class="form-control" value="${salaryYear}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">月</label>
+          <input type="number" id="miMonth" class="form-control" min="1" max="12" value="${new Date().getMonth() + 1}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">支給金額（円）</label>
+        <input type="number" id="miAmount" class="form-control" placeholder="例：65000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">メモ（任意）</label>
+        <input type="text" id="miMemo" class="form-control" placeholder="例：前のバイトの分">
+      </div>
+      <button class="btn btn-primary btn-block" id="saveMiBtn">追加する</button>
+    `;
+    openModal('過去月給料を手入力', html);
+    document.getElementById('saveMiBtn').addEventListener('click', () => {
+      const amount = Number(document.getElementById('miAmount').value || 0);
+      if (!amount) { alert('金額を入力してください'); return; }
+      state.manualIncomes.push({
+        id: uid(),
+        year: Number(document.getElementById('miYear').value),
+        month: Number(document.getElementById('miMonth').value),
+        amount,
+        memo: document.getElementById('miMemo').value.trim()
+      });
+      saveState();
+      closeModal();
+      renderSalaryPage();
+    });
+  });
+
+  // =========================
+  // FEATURE 4: SHOPPING
+  // =========================
+  document.getElementById('addShopBtn').addEventListener('click', () => {
+    const title = document.getElementById('shopTitleInput').value.trim();
+    if (!title) return;
+    const date = document.getElementById('shopDateInput').value;
+    state.shopping.unshift({ id: uid(), title, date, done: false });
+    document.getElementById('shopTitleInput').value = '';
+    saveState();
+    renderShopping();
+  });
+
+  function renderShopping() {
+    const el = document.getElementById('shopList');
+    if (!state.shopping.length) {
+      el.innerHTML = `<div class="empty-state">メモはありません</div>`;
+      return;
+    }
+    el.innerHTML = state.shopping.map(it => `
+      <div class="task-item">
+        <button class="check-circle ${it.done ? 'checked' : ''}" data-s-toggle="${it.id}">${it.done ? '✓' : ''}</button>
+        <div class="task-body">
+          <div class="task-title ${it.done ? 'done' : ''}">${esc(it.title)}</div>
+          ${it.date ? `<div class="task-meta">期限：${it.date}</div>` : ''}
+        </div>
+        <button class="nav-del-btn" data-s-del="${it.id}">🗑</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-s-toggle]').forEach(b => b.addEventListener('click', () => {
+      const it = state.shopping.find(x => x.id === b.dataset.sToggle);
+      if (it) { it.done = !it.done; saveState(); renderShopping(); }
+    }));
+    el.querySelectorAll('[data-s-del]').forEach(b => b.addEventListener('click', () => {
+      state.shopping = state.shopping.filter(x => x.id !== b.dataset.sDel);
+      saveState();
+      renderShopping();
+    }));
+  }
+
+  // =========================
+  // FEATURE 5: DOKKYO LINKS (URL validated)
+  // =========================
+  function renderLinks() {
+    const grid = document.getElementById('linksGrid');
+    grid.innerHTML = state.links.map(l => {
+      const safeHref = isValidUrl(l.url) ? esc(l.url) : '#';
+      return `<div class="link-card">
+        <a href="${safeHref}" target="_blank" rel="noopener" style="text-decoration:none; color:inherit; flex:1;">
+          <div class="link-card-title">${esc(l.title)}</div>
+          <div class="link-card-url">${esc(l.url)}</div>
+        </a>
+        <div class="link-card-actions">
+          <button class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:11px;" data-edit-link="${l.id}">編集</button>
+          <button class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" data-del-link="${l.id}">削除</button>
+        </div>
+      </div>`;
+    }).join('');
+    grid.querySelectorAll('[data-edit-link]').forEach(b => b.addEventListener('click', () => openLinkModal(b.dataset.editLink)));
+    grid.querySelectorAll('[data-del-link]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm('リンクを削除しますか？')) return;
+      state.links = state.links.filter(x => x.id !== b.dataset.delLink);
+      saveState();
+      renderLinks();
+    }));
+  }
+  document.getElementById('openAddLinkBtn').addEventListener('click', () => openLinkModal(null));
+  function openLinkModal(editId) {
+    const l = editId ? state.links.find(x => x.id === editId) : null;
+    const html = `
+      <div class="form-group">
+        <label class="form-label">タイトル</label>
+        <input type="text" id="lnkTitle" class="form-control" value="${l ? esc(l.title) : ''}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL（https:// または http://）</label>
+        <input type="url" id="lnkUrl" class="form-control" value="${l ? esc(l.url) : 'https://'}">
+      </div>
+      <button class="btn btn-primary btn-block" id="saveLnkBtn">保存する</button>
+    `;
+    openModal(l ? 'リンクを編集' : 'リンクを追加', html);
+    document.getElementById('saveLnkBtn').addEventListener('click', () => {
+      const title = document.getElementById('lnkTitle').value.trim();
+      const url = document.getElementById('lnkUrl').value.trim();
+      if (!title || !isValidUrl(url)) {
+        alert('タイトルと有効なURL（https:// または http://）を入力してください');
+        return;
+      }
+      if (l) { l.title = title; l.url = url; }
+      else state.links.push({ id: uid(), title, url });
+      saveState();
+      closeModal();
+      renderLinks();
+    });
+  }
+
+  // =========================
+  // CUSTOM CHECKLIST PAGE
+  // =========================
+  document.getElementById('addCustomItemBtn').addEventListener('click', () => {
+    const cp = state.customPages.find(x => x.id === currentCustomPageId);
+    if (!cp) return;
+    const title = document.getElementById('customItemTitleInput').value.trim();
+    if (!title) return;
+    const date = document.getElementById('customItemDateInput').value;
+    cp.items.unshift({ id: uid(), title, date, done: false });
+    document.getElementById('customItemTitleInput').value = '';
+    saveState();
+    renderCustomPage();
+  });
+
+  function renderCustomPage() {
+    const cp = state.customPages.find(x => x.id === currentCustomPageId);
+    if (!cp) { navigateTo('calendar'); return; }
+    document.getElementById('customPageAddTitle').textContent = `「${cp.name}」に追加`;
+    document.getElementById('customPageListTitle').textContent = cp.name;
+    const el = document.getElementById('customItemsList');
+    if (!cp.items.length) {
+      el.innerHTML = `<div class="empty-state">項目がありません</div>`;
+      return;
+    }
+    el.innerHTML = cp.items.map(it => `
+      <div class="task-item">
+        <button class="check-circle ${it.done ? 'checked' : ''}" data-c-toggle="${it.id}">${it.done ? '✓' : ''}</button>
+        <div class="task-body">
+          <div class="task-title ${it.done ? 'done' : ''}">${esc(it.title)}</div>
+          ${it.date ? `<div class="task-meta">期限：${it.date}</div>` : ''}
+        </div>
+        <button class="nav-del-btn" data-c-del="${it.id}">🗑</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-c-toggle]').forEach(b => b.addEventListener('click', () => {
+      const it = cp.items.find(x => x.id === b.dataset.cToggle);
+      if (it) { it.done = !it.done; saveState(); renderCustomPage(); }
+    }));
+    el.querySelectorAll('[data-c-del]').forEach(b => b.addEventListener('click', () => {
+      cp.items = cp.items.filter(x => x.id !== b.dataset.cDel);
+      saveState();
+      renderCustomPage();
+    }));
+  }
+
+  // =========================
+  // FEATURE 6: SETTINGS (Summary + 2x2 Bento Tiles + Switchable Panel)
+  // =========================
+  function updateSettingsTabUI() {
+    document.querySelectorAll('#settingsTiles .bento-tile').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.settingTab === currentSettingTab);
+    });
+    document.querySelectorAll('#page-settings .bento-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.id === `panel-${currentSettingTab}`);
+    });
+  }
+
+  document.getElementById('settingsTiles').addEventListener('click', (e) => {
+    const tile = e.target.closest('.bento-tile');
+    if (!tile) return;
+    currentSettingTab = tile.dataset.settingTab;
+    updateSettingsTabUI();
+  });
+
+  function renderSettings() {
+    const curHex = state.settings.themeColor || '#3b82f6';
+    const curColorObj = COLORS.find(c => c.hex.toLowerCase() === curHex.toLowerCase());
+    const colorName = curColorObj ? curColorObj.short : 'カスタム';
+    const days = Number(state.settings.reminderDays ?? 3);
+    const hasLock = Boolean(state.settings.passcodeHash);
+
+    document.getElementById('settingsSummarySub').textContent = `${colorName} / 通知${days}日前 / ロック${hasLock ? 'ON' : 'OFF'}`;
+    document.getElementById('tileColorVal').textContent = colorName;
+    document.getElementById('tileNotifyVal').textContent = `${days}日前から`;
+    document.getElementById('tileLockVal').textContent = hasLock ? '設定済み' : '未設定';
+    document.getElementById('passcodeStatusText').textContent = hasLock ? '現在：設定済み（4桁ロック有効）' : '現在：未設定';
+
+    const grid = document.getElementById('themeColorGrid');
+    grid.innerHTML = COLORS.map(c => `
+      <button type="button" class="color-dot ${curHex.toLowerCase() === c.hex.toLowerCase() ? 'selected' : ''}" data-theme="${c.hex}" style="background:${c.hex};" title="${c.name}" aria-label="${c.name}"></button>
+    `).join('');
+    grid.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
+      state.settings.themeColor = b.dataset.theme;
+      saveState();
+      applyTheme();
+      renderSettings();
+    }));
+
+    const rSel = document.getElementById('reminderDaysSelect');
+    rSel.innerHTML = Array.from({ length: 14 }, (_, i) => i + 1).map(n => `
+      <option value="${n}" ${days === n ? 'selected' : ''}>${n}日前から通知バナーを表示</option>
+    `).join('');
+    rSel.onchange = () => {
+      state.settings.reminderDays = Number(rSel.value);
+      saveState();
+      renderSettings();
+    };
+
+    updateSettingsTabUI();
+  }
+
+  document.getElementById('setPasscodeBtn').addEventListener('click', async () => {
+    const pin = prompt('新しい4桁の数字パスコードを入力してください');
+    if (pin === null) return;
+    if (!/^\d{4}$/.test(pin)) { alert('4桁の数字を入力してください'); return; }
+    state.settings.passcodeHash = await hashPasscode(pin, false);
+    saveState();
+    renderSettings();
+    alert('パスコードを設定しました');
+  });
+  document.getElementById('clearPasscodeBtn').addEventListener('click', () => {
+    if (!state.settings.passcodeHash) return;
+    if (!confirm('パスコードロックを解除しますか？')) return;
+    state.settings.passcodeHash = '';
+    saveState();
+    renderSettings();
+  });
+
+  function buildBackupJson() {
+    const copy = JSON.parse(JSON.stringify(state));
+    if (copy.settings) {
+      copy.settings.passcodeHash = '';
+      delete copy.settings.passcode;
+    }
+    return JSON.stringify(copy);
+  }
+
+  document.getElementById('generateBackupBtn').addEventListener('click', () => {
+    document.getElementById('backupTextarea').value = buildBackupJson();
+  });
+  document.getElementById('copyBackupBtn').addEventListener('click', async () => {
+    const json = buildBackupJson();
+    document.getElementById('backupTextarea').value = json;
+    try {
+      await navigator.clipboard.writeText(json);
+      alert('バックアップJSONをクリップボードにコピーしました！');
+    } catch {
+      alert('テキスト欄に出力しました。手動で選択してコピーしてください。');
+    }
+  });
+  document.getElementById('restoreBackupBtn').addEventListener('click', () => {
+    const raw = document.getElementById('backupTextarea').value.trim();
+    if (!raw) { alert('JSONデータを貼り付けてください'); return; }
+    if (!confirm('現在のデータを上書きして復元しますか？')) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed !== 'object' || !parsed) throw new Error();
+      const arrs = ['events', 'jobs', 'manualIncomes', 'shopping', 'links', 'customPages'];
+      if (arrs.some(k => parsed[k] !== undefined && !Array.isArray(parsed[k]))) throw new Error();
+      if (parsed.settings && parsed.settings.selectedWalls !== undefined && !Array.isArray(parsed.settings.selectedWalls)) {
+        throw new Error();
+      }
+      if (parsed.timetable !== undefined && (typeof parsed.timetable !== 'object' || parsed.timetable === null || Array.isArray(parsed.timetable))) {
+        throw new Error();
+      }
+
+      if (parsed.settings && 'passcode' in parsed.settings) {
+        delete parsed.settings.passcode;
+      }
+
+      const base = defaultState();
+      const currentPassHash = state.settings.passcodeHash;
+      const jobs = Array.isArray(parsed.jobs)
+        ? parsed.jobs.map(j => ({ ...j, breakRule: j.breakRule || 'legal' }))
+        : [];
+
+      state = {
+        ...base,
+        ...parsed,
+        jobs,
+        settings: {
+          ...base.settings,
+          ...(parsed.settings || {}),
+          selectedWalls: (parsed.settings && Array.isArray(parsed.settings.selectedWalls))
+            ? migrateWalls(parsed.settings.selectedWalls)
+            : [...base.settings.selectedWalls],
+          passcodeHash: (parsed.settings && parsed.settings.passcodeHash) || currentPassHash || '',
+          periodTimes: { ...DEFAULT_PERIOD_TIMES, ...((parsed.settings && parsed.settings.periodTimes) || {}) }
+        }
+      };
+      saveState();
+      applyTheme();
+      alert('データを復元しました！');
+      navigateTo('calendar');
+    } catch {
+      alert('JSONの形式が正しくありません。');
+    }
+  });
+
+  // Init
+  applyTheme();
+  initLock();
+  renderCurrentPage();
+})();
+</script>
+</body>
+</html>
