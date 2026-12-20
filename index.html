@@ -2482,7 +2482,7 @@ if ('serviceWorker' in navigator) {
 
     const yearSel = document.getElementById('salaryYearSelect');
     const curY = new Date().getFullYear();
-    yearSel.innerHTML = [curY - 1, curY, curY + 1].map(y => `<option value="${y}" ${y === salaryYear ? 'selected' : ''}>${y}年</option>`).join('');
+    yearSel.innerHTML = Array.from({ length: 52 }, (_, i) => curY - 1 + i).map(y => `<option value="${y}" ${y === salaryYear ? 'selected' : ''}>${y}年</option>`).join('');
     yearSel.onchange = () => { salaryYear = Number(yearSel.value); renderSalaryPage(); };
 
     const wagesByM = Array(13).fill(0);
