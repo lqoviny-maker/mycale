@@ -953,6 +953,18 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+
+  .mp{border:1px solid var(--border);border-radius:12px;padding:8px}
+  .mp-head,.hr-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .mp-head button,.hr-nav button,.hr-tabs button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:4px 12px;font-size:14px}
+  .mp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+  .mp-w{font-size:11px;color:var(--text-sub)}.mp-d{padding:9px 0;border-radius:8px;font-size:14px}
+  .mp-d.mp-on{background:var(--primary);color:#fff}.mp-d.mp-base{background:var(--primary-light);color:var(--primary);font-weight:700}
+  .mp-info{font-size:12px;color:var(--text-sub);margin-top:6px;line-height:1.5}
+  .hr-tabs{display:flex;gap:4px}.hr-tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .hr-bar{height:10px;border-radius:5px;background:var(--border);overflow:hidden;margin:4px 0 10px}.hr-bar>div{height:100%;background:var(--primary)}
+  .hr-bar>div.w{background:#f59e0b}.hr-bar>div.o{background:#ef4444}
+  .hr-lim .row{display:flex;justify-content:space-between;font-size:13px;gap:8px}.hr-over{color:#ef4444}
 </style>
 </head>
 <body>
@@ -1066,6 +1078,8 @@
       <div class="income-breakdown" id="annualBreakdown">給与 ¥0 ＋ 交通費 ¥0</div>
       <div class="months-12-grid" id="allMonthsGrid"></div>
     </div>
+
+    <div class="card" id="hoursCard"></div>
 
     <!-- Year-dependent Walls -->
     <div class="card">
@@ -1812,6 +1826,36 @@ if ('serviceWorker' in navigator) {
   });
   document.getElementById('openAddEventBtn').addEventListener('click', () => openEventModal(null));
 
+  function initMultiPicker() {
+    const box = document.getElementById('evMulti'), hid = document.getElementById('evExtraDates');
+    if (!box || !hid) return;
+    const baseEl = document.getElementById('evDate');
+    const sel = new Set();
+    const b0 = new Date((baseEl.value || selectedDate) + 'T00:00:00');
+    let cy = b0.getFullYear(), cm = b0.getMonth();
+    const draw = () => {
+      const f = new Date(cy, cm, 1).getDay(), n = new Date(cy, cm + 1, 0).getDate(), bd = baseEl.value;
+      let h = `<div class="mp-head"><button type="button" data-mp="-1">◀</button><b>${cy}年${cm + 1}月</b><button type="button" data-mp="1">▶</button></div><div class="mp-grid">`
+        + ['日','月','火','水','木','金','土'].map(d => `<div class="mp-w">${d}</div>`).join('') + '<div></div>'.repeat(f);
+      for (let d = 1; d <= n; d++) {
+        const k = fmtDate(new Date(cy, cm, d));
+        h += `<div class="mp-d ${k === bd ? 'mp-base' : sel.has(k) ? 'mp-on' : ''}" data-k="${k}">${d}</div>`;
+      }
+      const list = [...sel].sort().map(k => Number(k.slice(5, 7)) + '/' + Number(k.slice(8))).join('、');
+      h += `</div><div class="mp-info">${sel.size ? '追加する日：' + list : '追加したい日をタップ（もう一度タップで解除）。上の日付は自動で含まれます。'}</div>`;
+      box.innerHTML = h;
+      hid.value = [...sel].join(',');
+    };
+    box.addEventListener('click', e => {
+      const mp = e.target.closest('[data-mp]');
+      if (mp) { cm += Number(mp.dataset.mp); if (cm < 0) { cm = 11; cy--; } if (cm > 11) { cm = 0; cy++; } draw(); return; }
+      const dk = e.target.closest('[data-k]');
+      if (dk && dk.dataset.k !== baseEl.value) { sel.has(dk.dataset.k) ? sel.delete(dk.dataset.k) : sel.add(dk.dataset.k); draw(); }
+    });
+    baseEl.addEventListener('change', () => { sel.delete(baseEl.value); draw(); });
+    draw();
+  }
+
   function openEventModal(editId) {
     const ev = editId ? state.events.find(x => x.id === editId) : null;
     const selColor = ev ? ev.color : '#3b82f6';
@@ -1861,10 +1905,11 @@ if ('serviceWorker' in navigator) {
           <label class="form-label">連続日数で一括登録</label>
           <input type="number" id="evRepeatDays" class="form-control" value="1" min="1" max="31">
         </div>
-        <div class="form-group">
-          <label class="form-label">複数日追加(カンマ区切り)</label>
-          <input type="text" id="evExtraDates" class="form-control" placeholder="2026-12-25,2026-12-27">
-        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">複数日を選んで追加</label>
+        <input type="hidden" id="evExtraDates">
+        <div id="evMulti" class="mp"></div>
       </div>` : ''}
       <div class="form-group">
         <label class="form-label">カラー（12色）</label>
@@ -1876,6 +1921,7 @@ if ('serviceWorker' in navigator) {
     `;
 
     openModal(ev ? '予定を編集' : '予定・ToDo・シフトを追加', html);
+    initMultiPicker();
 
     let chosenColor = selColor;
     const catSel = document.getElementById('evCategory');
@@ -2382,6 +2428,55 @@ if ('serviceWorker' in navigator) {
     return { year: targetY, month: targetM };
   }
 
+  let hrMode = 'w', hrOff = 0;
+  function renderHoursCard(totalAll) {
+    const el = document.getElementById('hoursCard');
+    if (!el) return;
+    const fmtH = h => { const m = Math.round(Math.abs(h) * 60); return Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : ''); };
+    const now = new Date();
+    let a, b, label, days;
+    if (hrMode === 'w') {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + hrOff * 7), dow = (d.getDay() + 6) % 7;
+      a = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
+      b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
+      days = 7; label = `${a.getMonth() + 1}/${a.getDate()}〜${b.getMonth() + 1}/${b.getDate()}（月〜日）`;
+    } else {
+      a = new Date(now.getFullYear(), now.getMonth() + hrOff, 1);
+      b = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+      days = b.getDate(); label = `${a.getFullYear()}年${a.getMonth() + 1}月`;
+    }
+    const A = fmtDate(a), B = fmtDate(b);
+    let tot = 0, n = 0, yH = 0, yW = 0;
+    const byDay = {};
+    state.events.forEach(ev => {
+      if (!ev.jobId || !ev.startTime || !ev.endTime) return;
+      const job = state.jobs.find(j => j.id === ev.jobId);
+      if (!job) return;
+      const p = calcShiftPay(ev.startTime, ev.endTime, job);
+      if (ev.date >= A && ev.date <= B) { tot += p.workHours; n++; byDay[ev.date] = (byDay[ev.date] || 0) + p.workHours; }
+      if (ev.date.startsWith(String(salaryYear))) { yH += p.workHours; yW += p.wage + p.transport; }
+    });
+    const over = Object.values(byDay).filter(h => h > 8).length;
+    const lims = [['社会保険の加入条件の目安（週20時間）', 20 * days / 7], ['労基法の法定上限（週40時間）', 40 * days / 7]];
+    const bars = lims.map(([t, v]) => {
+      const r = tot / v * 100;
+      return `<div class="hr-lim"><div class="row"><span>${t}</span><b class="${r >= 100 ? 'hr-over' : ''}">${r >= 100 ? '超過 ' + fmtH(tot - v) : 'あと ' + fmtH(v - tot)}</b></div><div class="sub" style="font-size:12px;color:var(--text-sub)">上限 ${fmtH(v)}</div><div class="hr-bar"><div class="${r >= 100 ? 'o' : r >= 80 ? 'w' : ''}" style="width:${Math.min(100, r)}%"></div></div></div>`;
+    }).join('');
+    const left = 1300000 - totalAll;
+    const remain = yH > 0 ? `<div class="income-breakdown">${salaryYear}年の130万円（社会保険の扶養）まで、平均時給（約${yen(yW / yH)}）で計算すると${left > 0 ? 'あと約' + fmtH(left / (yW / yH)) : '<b class="hr-over">すでに超えています</b>'}</div>` : '';
+    el.innerHTML = `<div class="card-title"><span>労働時間</span><div class="hr-tabs"><button data-hm="w" class="${hrMode === 'w' ? 'on' : ''}">週</button><button data-hm="m" class="${hrMode === 'm' ? 'on' : ''}">月</button></div></div>
+      <div class="hr-nav"><button data-ho="-1">◀</button><b>${label}</b><button data-ho="1">▶</button></div>
+      <div class="big-income">${fmtH(tot)}</div>
+      <div class="income-breakdown">${n}回のシフト${over ? `／1日8時間超の日が${over}日（8時間超は25%割増の対象）` : ''}</div>
+      ${bars}${remain}
+      <div class="income-breakdown">※休憩を引いた実働時間です。週20時間は、昼間学生は対象外になることが多い目安です。</div>`;
+    el.onclick = e => {
+      const m = e.target.closest('[data-hm]'), o = e.target.closest('[data-ho]');
+      if (m) { hrMode = m.dataset.hm; hrOff = 0; renderHoursCard(totalAll); }
+      else if (o) { hrOff += Number(o.dataset.ho); renderHoursCard(totalAll); }
+    };
+  }
+
   function renderSalaryPage() {
     document.getElementById('wallTitle').textContent = `${salaryYear}年分「年収の壁」チェック`;
 
@@ -2457,6 +2552,7 @@ if ('serviceWorker' in navigator) {
     });
 
     renderWallsOnly(totalWage, totalAll);
+    renderHoursCard(totalAll);
     renderJobsList();
     renderManualIncomeList();
   }
