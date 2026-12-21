@@ -1421,7 +1421,7 @@
     </div>
   </section>
 
-  <!-- PAGE 5: Dokkyo Links -->
+  <!-- PAGE 5: Links -->
   <section id="page-links" class="page">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <span style="font-size:14px; font-weight:800;">クイックリンク集</span>
@@ -1790,17 +1790,6 @@ if ('serviceWorker' in navigator) {
   };
   const OLD_WALL_IDS = { w119:'res', w130:'w130', w136:'dep', w150:'w150', w159:'spc', w163:'work', w178:'tax', w197:'spcEnd' };
   const migrateWalls = ids => [...new Set((ids || []).map(i => OLD_WALL_IDS[i] || i).filter(i => i !== 'w103'))];
-
-  const DEFAULT_LINKS = [
-    { id: 'l1', title: 'manaba', url: 'https://manaba.dokkyo.ac.jp/' },
-    { id: 'l2', title: 'PorTaⅡ（学生ポートフォリオ）', url: 'https://porta2.dokkyo.ac.jp/' },
-    { id: 'l3', title: '獨協大学 公式サイト', url: 'https://www.dokkyo.ac.jp/' },
-    { id: 'l4', title: '獨協大学 図書館', url: 'https://www.dokkyo.ac.jp/library/' },
-    { id: 'l5', title: '学年暦・行事予定', url: 'https://www.dokkyo.ac.jp/campuslife/calendar/' },
-    { id: 'l6', title: 'Webシラバス・授業検索', url: 'https://www.dokkyo.ac.jp/class/syllabus/' },
-    { id: 'l7', title: 'キャンパスマップ・アクセス', url: 'https://www.dokkyo.ac.jp/access/' },
-    { id: 'l8', title: 'キャリア・就職支援', url: 'https://www.dokkyo.ac.jp/career/' }
-  ];
 
   const ATT_TYPES = {
     present: { label: '出席（○）', mark: '○', cls: 'att-present' },
@@ -3779,7 +3768,7 @@ if ('serviceWorker' in navigator) {
   }
 
   // =========================
-  // FEATURE 5: DOKKYO LINKS (URL validated)
+  // FEATURE 5: LINKS (URL validated)
   // =========================
   function renderLinks() {
     const grid = document.getElementById('linksGrid');
@@ -4827,15 +4816,18 @@ if ('serviceWorker' in navigator) {
   }
   async function crFileIn(file) {
     let d; try { d = JSON.parse(await file.text()); if (d.type !== 'mykale-credits' || !Array.isArray(d.credits.groups)) throw 0; } catch (e) { toast('卒業要件の設定ファイルではないようです'); return; }
+    const lk = (Array.isArray(d.links) ? d.links : []).filter(l => l && l.title && /^https?:\/\//i.test(l.url)).map(l => ({ title: String(l.title), url: String(l.url) }));
     const n = d.credits, has = crData().groups.length;
     openModal('この設定を読み込みますか？', `<div class="sm-day" style="margin:0 0 12px;line-height:1.8"><b>${esc(d.name || '')}</b><br>卒業に必要な単位：${num(n.total)}単位<br>${n.groups.map(g => `${g.kind ? `［${esc(g.kind)}］` : ''}${esc(g.name)} ${num(g.need)}単位`).join('<br>')}${d.source ? `<br><small>もとの資料：${esc(d.source)}</small>` : ''}</div>
       ${d.vac || d.breaks ? '<label class="tp-flip"><input type="checkbox" id="cfV" checked> 長期休暇と休業日も入れる</label>' : ''}${d.periodTimes ? `<label class="tp-flip"><input type="checkbox" id="cfP" checked> 授業時間も合わせる（${Object.entries(d.periodTimes).slice(0, 3).map(([k, v]) => `${k}限 ${esc(v)}`).join('、')}…）</label>` : ''}
       ${d.catalog ? `<label class="tp-flip"><input type="checkbox" id="cfC" checked> 授業の一覧（講師・教室）も入れる：${esc(d.catalog.title || '')}</label>` : ''}
+      ${lk.length ? `<label class="tp-flip"><input type="checkbox" id="cfL" checked> 大学のリンク集も入れる（${lk.length}件・同じリンクは重ねません）</label>` : ''}
       <p class="te-p" style="margin:8px 0 12px">${has ? '今の卒業要件は置きかわります。' : ''}入れてある科目と成績は残ります。</p><button class="btn btn-primary btn-block" id="cfGo">読み込む</button><button class="btn btn-secondary btn-block" id="cfNo" style="margin-top:8px">やめる</button>`);
     gid('cfNo').onclick = closeModal; gid('cfGo').onclick = () => {
       const c = crData(), s = state.settings, tk = c.takes, old = c.grades, gs = Array.isArray(n.grades) && n.grades.length ? clone(n.grades) : old; tk.forEach(t => { const o = old.find(g => g.id === t.grade); if (o && !gs.some(g => g.id === o.id)) gs.push(o); });
       if (gid('cfV') && gid('cfV').checked) { s.vac = { ...(s.vac || {}), ...clone(d.vac || {}) }; s.breaks = (s.breaks || []).filter(b => !(d.breaks || []).some(x => x.name === b.name && x.from === b.from)).concat(clone(d.breaks || [])); } if (gid('cfP') && gid('cfP').checked) s.periodTimes = { ...DEFAULT_PERIOD_TIMES, ...(s.periodTimes || {}), ...d.periodTimes };
       if (gid('cfC') && gid('cfC').checked) state.catalog = { title: String(d.catalog.title || ''), courses: (d.catalog.courses || []).filter(x => x && x.n && /^[1-6]_[1-6]$/.test(x.d)), rooms: d.catalog.rooms || [] };
+      if (gid('cfL') && gid('cfL').checked) lk.forEach(l => { if (!state.links.some(x => x.url === l.url)) state.links.push({ id: uid(), ...l }); });
       state.credits = { ...clone(n), grades: gs, limits: Array.isArray(n.limits) ? clone(n.limits) : [], takes: tk, set: true }; crClassify(); saveState(); closeModal(); navigateTo('credits'); window.scrollTo(0, 0); toast('卒業要件を読み込みました'); };
   }
   function vwCredits() {
@@ -4992,18 +4984,18 @@ if ('serviceWorker' in navigator) {
   const MENU_ITEMS = [['routine', '✅ 毎日やること'], ['timetable', '🎓 時間割'], ['credits', '📘 単位・卒業要件'], ['salary', '💴 バイト・給料'], ['shopping', '📝 準備・買い物メモ'], ['links', '🔗 リンク集'], ['commute', '🚃 移動'], ['view', '📤 閲覧・保存']];
   const utype = () => USER_TYPES[state.settings.userType] ? state.settings.userType : 'univ';
   function menuLabel(id, def) { const t = utype(); if (id === 'timetable') return t === 'univ' ? def : '🎓 時間割'; if (id === 'salary' && t === 'work') return '💴 シフト・給料'; if (id === 'commute') { const c = cmPage(); return '🚃 ' + (c ? c.name : '移動・通学'); } return def; }
-  function setUserType(t, first, dk) {
+  function setUserType(t, first) {
     const s = state.settings; s.userType = t; const off = new Set(s.menuOff || []); if (t === 'work') off.add('timetable'); else off.delete('timetable'); if (t === 'work' || t === 'high') off.add('credits'); else off.delete('credits'); s.menuOff = [...off];
     const c = cmPage(); if (c && ['移動・通学', '移動・通勤', '電車・通学'].includes(c.name)) c.name = t === 'work' ? '移動・通勤' : '移動・通学';
-    if (first) { s.wallPreset = USER_TYPES[t][2]; s.selectedWalls = [...WALL_PRESETS[s.wallPreset]]; if (dk) DEFAULT_LINKS.forEach(l => { if (!state.links.some(x => x.url === l.url)) state.links.push({ ...l }); }); } saveState();
+    if (first) { s.wallPreset = USER_TYPES[t][2]; s.selectedWalls = [...WALL_PRESETS[s.wallPreset]]; } saveState();
   }
   const typeBtns = cur => `<div class="ut">${Object.entries(USER_TYPES).map(([k, v]) => `<button type="button" data-ut="${k}" class="${cur === k ? 'on' : ''}"><i>${v[0]}</i>${v[1]}</button>`).join('')}</div>`;
   function openSetup(first) {
-    let t = state.settings.userType || '', dk = false;
-    const draw = () => { gid('stRoot').innerHTML = `<p class="te-p" style="margin:0 0 10px">あてはまるものを選ぶと、メニューや年収の壁がそれに合わせて変わります。あとから設定で変えられます。</p>${typeBtns(t)}${t === 'univ' && first ? `<label class="tp-flip"><input type="checkbox" id="stDk" ${dk ? 'checked' : ''}> 獨協大学のリンク集を入れる</label>` : ''}${t && first ? `<p class="te-p" style="margin:8px 0 0">年収の壁は「${{ student1922: '19〜22歳の学生', general: '19〜22歳以外の扶養内', none: '扶養に入らない人' }[USER_TYPES[t][2]]}」向けにします。年齢などが違うときは、バイトの画面で変えられます。</p>` : ''}<button class="btn btn-primary btn-block" data-go ${t ? '' : 'disabled'} style="margin-top:12px">${first ? 'はじめる' : '保存する'}</button>${first ? '<label class="btn btn-secondary btn-block tp-pick" style="margin-top:8px">📁 バックアップからもどす<input type="file" id="stFile"></label>' : ''}`; };
+    let t = state.settings.userType || '';
+    const draw = () => { gid('stRoot').innerHTML = `<p class="te-p" style="margin:0 0 10px">あてはまるものを選ぶと、メニューや年収の壁がそれに合わせて変わります。あとから設定で変えられます。</p>${typeBtns(t)}${t && first ? `<p class="te-p" style="margin:8px 0 0">年収の壁は「${{ student1922: '19〜22歳の学生', general: '19〜22歳以外の扶養内', none: '扶養に入らない人' }[USER_TYPES[t][2]]}」向けにします。年齢などが違うときは、バイトの画面で変えられます。</p>` : ''}<button class="btn btn-primary btn-block" data-go ${t ? '' : 'disabled'} style="margin-top:12px">${first ? 'はじめる' : '保存する'}</button>${first ? '<label class="btn btn-secondary btn-block tp-pick" style="margin-top:8px">📁 バックアップからもどす<input type="file" id="stFile"></label>' : ''}`; };
     openModal(first ? 'マイカレへようこそ' : '使う人のタイプ', '<div id="stRoot"></div>'); draw(); const R = gid('stRoot');
-    R.onchange = e => { if (e.target.id === 'stDk') dk = e.target.checked; else if (e.target.id === 'stFile' && e.target.files[0]) pickBackup(e.target.files[0]); };
-    R.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ut) { t = b.dataset.ut; draw(); } else if ('go' in b.dataset && t) { setUserType(t, first, dk && t === 'univ'); closeModal(); navigateTo('home'); toast('設定しました'); } };
+    R.onchange = e => { if (e.target.id === 'stFile' && e.target.files[0]) pickBackup(e.target.files[0]); };
+    R.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ut) { t = b.dataset.ut; draw(); } else if ('go' in b.dataset && t) { setUserType(t, first); closeModal(); navigateTo('home'); toast('設定しました'); } };
   }
   function drawMenuPanel() {
     const el = gid('menuPanel'); if (!el) return; el.innerHTML = typeBtns(state.settings.userType || '') + `<div class="te-h">メニューに出すもの</div><p class="te-p">使わないものは隠せます。データは消えません。「今日」「カレンダー」はいつも出ます。</p>${MENU_ITEMS.map(([k, l]) => `<label class="vo"><span class="vo-i">${icon(k)}${noMark(l)}</span><span class="jv-sw"><input type="checkbox" data-mn="${k}" ${menuOn(k) ? 'checked' : ''}><span></span></span></label>`).join('')}`;
