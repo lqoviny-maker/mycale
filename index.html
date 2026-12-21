@@ -1124,6 +1124,8 @@
   .inc-m{display:flex;justify-content:space-between;background:var(--soft,#f3f4f6);border-radius:10px;padding:7px 12px;margin-top:12px;font-size:14px}.inc-p{border-bottom:1px solid var(--border)}.inc-r{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--text);padding:11px 4px;text-align:left;font-size:14.5px}.inc-r>span:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}.inc-r>span:last-of-type{text-align:right;flex:none}.inc-r small,.inc-s small{display:block;font-size:12px;color:var(--text-sub);line-height:1.5}.inc-r small.ok{color:#15803d}html[data-skin="night"] .inc-r small.ok{color:#86efac}.inc-r em{font-style:normal;font-size:10px;color:var(--text-sub)}
   .inc-d{background:var(--soft,#f3f4f6);border-radius:12px;padding:4px 12px 12px;margin-bottom:12px}.inc-s{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}.inc-f{display:flex;justify-content:space-between;padding-top:9px;font-size:14px}.inc-f.sub{padding-top:1px;font-size:12px;color:var(--text-sub)}.inc-b{margin-top:12px;display:grid;gap:8px}.inc-b label{font-size:13px;font-weight:700}.inc-b input{margin-top:4px}.inc-n{background:var(--primary-light);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:13px;line-height:1.65}
   .oi-n{background:var(--soft,#f3f4f6);border-radius:10px;padding:9px 11px;margin-top:8px;font-size:13px;line-height:1.65}.oi-e{border:1px solid var(--border);border-radius:12px;padding:9px 12px;margin-bottom:8px}.oi-e>b{color:var(--primary);font-size:14px;margin-right:8px}.oi-e>span{font-weight:700}.oi-h .oi-e p{margin:3px 0 0;color:var(--text)}.oi-e small{color:var(--text-sub)}
+  .drawer.ed{width:min(370px,96vw);max-width:none}.dr-ed{border:1px solid var(--border);background:var(--card);color:var(--primary);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700}.dr-ed.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .dr-p{font-size:13px;color:var(--text-sub);line-height:1.6;margin:2px 4px 10px}.dr-r{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border);font-size:15px;font-weight:600}.dr-r>span{flex:1;min-width:0;overflow-wrap:anywhere}.dr-r.off>span,.dr-r.off .ic{opacity:.4}.dr-m{flex:none;width:34px;height:36px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:9px;font-size:11px}.dr-m:disabled{opacity:.25}.dr-k{flex:none;width:50px;font-size:10.5px;color:var(--text-sub);text-align:center;line-height:1.3}.dr-x{display:block;margin:14px auto 4px;border:0;background:none;color:var(--text-sub);font-size:13px;text-decoration:underline}.dr-h{display:block;width:100%;border:0;background:none;color:var(--text-sub);font-size:13px;padding:10px 14px;text-align:left}
   /* 時間割の淡い色・色の選択 */
   .tt-table td{height:104px;padding:2px}.tt-table th.now{background:var(--primary-light);color:var(--primary)}.tt-class-card,.tt-soft{background:rgba(var(--c),var(--a));color:var(--text)}.tt-class-card{border-radius:12px;padding:6px 5px 5px;gap:3px}.tt-class-name{font-size:11px;font-weight:700;line-height:1.3;-webkit-line-clamp:3;overflow-wrap:anywhere}
   .tt-pills{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.tt-pills>div{font-size:9.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:1px 6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;opacity:1;background:var(--card);border:1px solid transparent;color:var(--text)}.tt-pills .tt-att{font-size:9px;padding:1px 3px;letter-spacing:-.03em;color:#15803d;border-color:#22c55e}.tt-pills .tt-warn-caution{color:#b45309;border-color:#f59e0b}.tt-pills .tt-warn-danger{color:#dc2626;border-color:#ef4444}
@@ -1283,7 +1285,7 @@
 <aside class="drawer" id="drawer">
   <div class="drawer-header">
     <span class="drawer-title">マイカレ</span>
-    <button class="modal-close" id="closeDrawerBtn">✕</button>
+    <span style="display:flex;align-items:center;gap:8px"><button type="button" class="dr-ed" id="drawerEditBtn">並べかえ・表示</button><button class="modal-close" id="closeDrawerBtn" aria-label="閉じる">✕</button></span>
   </div>
   <nav class="drawer-nav" id="drawerNav"></nav>
   <div class="drawer-footer">
@@ -2002,7 +2004,7 @@ if ('serviceWorker' in navigator) {
   const drawer = document.getElementById('drawer');
   const drawerBackdrop = document.getElementById('drawerBackdrop');
   function openDrawer() { drawer.classList.add('open'); drawerBackdrop.classList.add('open'); renderDrawer(); }
-  function closeDrawer() { drawer.classList.remove('open'); drawerBackdrop.classList.remove('open'); }
+  function closeDrawer() { if (drawerEdit) { drawerEdit = false; } drawer.classList.remove('open'); drawerBackdrop.classList.remove('open'); }
   document.getElementById('menuBtn').addEventListener('click', openDrawer);
   document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
   drawerBackdrop.addEventListener('click', closeDrawer);
@@ -2081,25 +2083,30 @@ if ('serviceWorker' in navigator) {
     if (!cmP.fixed) { cmP.fixed = true; saveState(); }
     if (cmP.name === '電車・通学') { cmP.name = '移動・通学'; saveState(); }
     const cmId = cmP.id;
-    let html = fixed.filter(item => menuOn(item.id)).map(item => `
-      <button class="nav-item ${(item.id === 'commute' ? currentPage === 'custom' && currentCustomPageId === cmId : currentPage === item.id) ? 'active' : ''}" data-nav="${item.id}">
-        ${icon(item.id)}<span>${esc(noMark(menuLabel(item.id, item.label)))}</span>
-      </button>
-    `).join('');
-
-    const extra = state.customPages.filter(c => !c.fixed);
-    if (extra.length) {
-      html += `<div style="font-size:11px; color:var(--text-sub); padding:10px 14px 4px; font-weight:700;">追加ページ</div>`;
-      html += extra.map(cp => `
-        <div class="nav-item-custom">
-          <button class="nav-item ${currentPage === 'custom' && currentCustomPageId === cp.id ? 'active' : ''}" data-custom="${cp.id}" style="flex:1;">
-            ${icon(cp.layout || 'check')}<span>${esc(cp.name)}</span>
-          </button>
-          <button class="nav-del-btn" data-del-custom="${cp.id}" title="削除">✕</button>
-        </div>
-      `).join('');
+    // 目次の並び（settings.menuOrder）。追加ページは 'cp:ID'。非表示は settings.menuOff（データは消えない）
+    const items = fixed.map(x => ({ k: x.id, label: noMark(menuLabel(x.id, x.label)), ic: x.id, on: x.id === 'commute' ? currentPage === 'custom' && currentCustomPageId === cmId : currentPage === x.id }))
+      .concat(state.customPages.filter(c => !c.fixed).map(c => ({ k: 'cp:' + c.id, cp: c.id, label: c.name, ic: c.layout || 'check', on: currentPage === 'custom' && currentCustomPageId === c.id })));
+    const ord = state.settings.menuOrder || [], pos = k => { const p = ord.indexOf(k); return p < 0 ? 1000 + items.findIndex(x => x.k === k) : p; };
+    items.sort((a, b) => pos(a.k) - pos(b.k));
+    const keep = k => k === 'home', hid = items.filter(x => !keep(x.k) && !menuOn(x.k)).length;
+    document.getElementById('drawerEditBtn').textContent = drawerEdit ? '完了' : '並べかえ・表示';
+    document.getElementById('drawerEditBtn').classList.toggle('on', drawerEdit);
+    document.querySelector('.drawer-footer').style.display = drawerEdit ? 'none' : ''; document.getElementById('drawer').classList.toggle('ed', drawerEdit);
+    if (drawerEdit) {
+      nav.innerHTML = `<p class="dr-p">▲▼で並べかえ、スイッチで目次に出すかを決めます。かくしても、入力した内容は消えません。スイッチをもどせば、そのまま見られます。</p>` + items.map((x, i) => `<div class="dr-r ${keep(x.k) || menuOn(x.k) ? '' : 'off'}">${icon(x.ic)}<span>${esc(x.label)}</span><button type="button" class="dr-m" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="${esc(x.label)}を上へ">▲</button><button type="button" class="dr-m" data-mv="${i}" data-d="1" ${i < items.length - 1 ? '' : 'disabled'} aria-label="${esc(x.label)}を下へ">▼</button>${keep(x.k) ? '<small class="dr-k">いつも表示</small>' : `<label class="jv-sw"><input type="checkbox" data-sh="${x.k}" ${menuOn(x.k) ? 'checked' : ''} aria-label="${esc(x.label)}を目次に出す"><span></span></label>`}</div>`).join('')
+        + `<button type="button" class="dr-x" id="drReset">最初の並びにもどす</button>`;
+      nav.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+        if (b.id === 'drReset') { delete state.settings.menuOrder; saveState(); renderDrawer(); return; }
+        if (b.dataset.mv) { const i = Number(b.dataset.mv), t = i + Number(b.dataset.d), L = items.map(x => x.k); [L[i], L[t]] = [L[t], L[i]]; state.settings.menuOrder = L; saveState(); renderDrawer(); } };
+      nav.onchange = e => { const k = e.target.dataset.sh; if (!k) return; const o = new Set(state.settings.menuOff || []); if (e.target.checked) o.delete(k); else o.add(k); state.settings.menuOff = [...o]; saveState(); applyMenu(); if (currentPage === 'home') renderCurrentPage(); renderDrawer(); };
+      return;
     }
-    nav.innerHTML = html;
+    nav.onclick = nav.onchange = null;
+    nav.innerHTML = items.filter(x => keep(x.k) || menuOn(x.k)).map(x => x.cp
+      ? `<div class="nav-item-custom"><button class="nav-item ${x.on ? 'active' : ''}" data-custom="${x.cp}" style="flex:1;">${icon(x.ic)}<span>${esc(x.label)}</span></button><button class="nav-del-btn" data-del-custom="${x.cp}" title="削除" aria-label="${esc(x.label)}を削除">✕</button></div>`
+      : `<button class="nav-item ${x.on ? 'active' : ''}" data-nav="${x.k}">${icon(x.ic)}<span>${esc(x.label)}</span></button>`).join('')
+      + (hid ? `<button type="button" class="dr-h" id="drHid">かくしている項目 ${hid}件 ›</button>` : '');
+    const dh = document.getElementById('drHid'); if (dh) dh.onclick = () => { drawerEdit = true; renderDrawer(); };
 
     nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => { if (b.dataset.nav === 'commute') navigateTo('custom', cmId); else if (b.dataset.nav === 'view') openView(); else navigateTo(b.dataset.nav); }));
     nav.querySelectorAll('[data-custom]').forEach(b => b.addEventListener('click', () => navigateTo('custom', b.dataset.custom)));
@@ -2110,6 +2117,8 @@ if ('serviceWorker' in navigator) {
       });
     });
   }
+  let drawerEdit = false;
+  document.getElementById('drawerEditBtn').addEventListener('click', () => { drawerEdit = !drawerEdit; renderDrawer(); });
 
   const LAYOUT_ICONS = { check: '✅', cards: '🗂️', memo: '📝', progress: '📊', kanban: '📋', commute: '🚃' };
   const LAYOUTS = [
@@ -5128,7 +5137,7 @@ if ('serviceWorker' in navigator) {
     R.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ut) { t = b.dataset.ut; draw(); } else if ('go' in b.dataset && t) { setUserType(t, first); closeModal(); navigateTo('home'); toast('設定しました'); } };
   }
   function drawMenuPanel() {
-    const el = gid('menuPanel'); if (!el) return; el.innerHTML = typeBtns(state.settings.userType || '') + `<div class="te-h">メニューに出すもの</div><p class="te-p">使わないものは隠せます。データは消えません。「今日」「カレンダー」はいつも出ます。</p>${MENU_ITEMS.map(([k, l]) => `<label class="vo"><span class="vo-i">${icon(k)}${noMark(l)}</span><span class="jv-sw"><input type="checkbox" data-mn="${k}" ${menuOn(k) ? 'checked' : ''}><span></span></span></label>`).join('')}`;
+    const el = gid('menuPanel'); if (!el) return; el.innerHTML = typeBtns(state.settings.userType || '') + `<div class="te-h">メニューに出すもの</div><p class="te-p">使わないものは隠せます。データは消えません。「今日」はいつも出ます。並べかえは、目次の「並べかえ・表示」からできます。</p>${MENU_ITEMS.map(([k, l]) => `<label class="vo"><span class="vo-i">${icon(k)}${noMark(l)}</span><span class="jv-sw"><input type="checkbox" data-mn="${k}" ${menuOn(k) ? 'checked' : ''}><span></span></span></label>`).join('')}`;
     el.onclick = e => { const b = e.target.closest('[data-ut]'); if (b) { setUserType(b.dataset.ut, false); renderSettings(); toast(`${USER_TYPES[b.dataset.ut][1]}向けにしました`); } };
     el.onchange = e => { const k = e.target.dataset.mn; if (!k) return; const s = new Set(state.settings.menuOff || []); if (e.target.checked) s.delete(k); else s.add(k); state.settings.menuOff = [...s]; saveState(); applyMenu(); };
   }
