@@ -2088,12 +2088,12 @@ if ('serviceWorker' in navigator) {
       .concat(state.customPages.filter(c => !c.fixed).map(c => ({ k: 'cp:' + c.id, cp: c.id, label: c.name, ic: c.layout || 'check', on: currentPage === 'custom' && currentCustomPageId === c.id })));
     const ord = state.settings.menuOrder || [], pos = k => { const p = ord.indexOf(k); return p < 0 ? 1000 + items.findIndex(x => x.k === k) : p; };
     items.sort((a, b) => pos(a.k) - pos(b.k));
-    const keep = k => k === 'home', hid = items.filter(x => !keep(x.k) && !menuOn(x.k)).length;
+    const keep = k => k === 'home';
     document.getElementById('drawerEditBtn').textContent = drawerEdit ? '完了' : '並べかえ・表示';
     document.getElementById('drawerEditBtn').classList.toggle('on', drawerEdit);
     document.querySelector('.drawer-footer').style.display = drawerEdit ? 'none' : ''; document.getElementById('drawer').classList.toggle('ed', drawerEdit);
     if (drawerEdit) {
-      nav.innerHTML = `<p class="dr-p">▲▼で並べかえ、スイッチで目次に出すかを決めます。かくしても、入力した内容は消えません。スイッチをもどせば、そのまま見られます。</p>` + items.map((x, i) => `<div class="dr-r ${keep(x.k) || menuOn(x.k) ? '' : 'off'}">${icon(x.ic)}<span>${esc(x.label)}</span><button type="button" class="dr-m" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="${esc(x.label)}を上へ">▲</button><button type="button" class="dr-m" data-mv="${i}" data-d="1" ${i < items.length - 1 ? '' : 'disabled'} aria-label="${esc(x.label)}を下へ">▼</button>${keep(x.k) ? '<small class="dr-k">いつも表示</small>' : `<label class="jv-sw"><input type="checkbox" data-sh="${x.k}" ${menuOn(x.k) ? 'checked' : ''} aria-label="${esc(x.label)}を目次に出す"><span></span></label>`}</div>`).join('')
+      nav.innerHTML = `<p class="dr-p">▲▼で並べかえ、スイッチで目次に出すかを決めます。かくしても、入力した内容は消えません。もう一度出したいときは、ここでスイッチをもどします。</p>` + items.map((x, i) => `<div class="dr-r ${keep(x.k) || menuOn(x.k) ? '' : 'off'}">${icon(x.ic)}<span>${esc(x.label)}</span><button type="button" class="dr-m" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="${esc(x.label)}を上へ">▲</button><button type="button" class="dr-m" data-mv="${i}" data-d="1" ${i < items.length - 1 ? '' : 'disabled'} aria-label="${esc(x.label)}を下へ">▼</button>${keep(x.k) ? '<small class="dr-k">いつも表示</small>' : `<label class="jv-sw"><input type="checkbox" data-sh="${x.k}" ${menuOn(x.k) ? 'checked' : ''} aria-label="${esc(x.label)}を目次に出す"><span></span></label>`}</div>`).join('')
         + `<button type="button" class="dr-x" id="drReset">最初の並びにもどす</button>`;
       nav.onclick = e => { const b = e.target.closest('button'); if (!b) return;
         if (b.id === 'drReset') { delete state.settings.menuOrder; saveState(); renderDrawer(); return; }
@@ -2105,8 +2105,7 @@ if ('serviceWorker' in navigator) {
     nav.innerHTML = items.filter(x => keep(x.k) || menuOn(x.k)).map(x => x.cp
       ? `<div class="nav-item-custom"><button class="nav-item ${x.on ? 'active' : ''}" data-custom="${x.cp}" style="flex:1;">${icon(x.ic)}<span>${esc(x.label)}</span></button><button class="nav-del-btn" data-del-custom="${x.cp}" title="削除" aria-label="${esc(x.label)}を削除">✕</button></div>`
       : `<button class="nav-item ${x.on ? 'active' : ''}" data-nav="${x.k}">${icon(x.ic)}<span>${esc(x.label)}</span></button>`).join('')
-      + (hid ? `<button type="button" class="dr-h" id="drHid">かくしている項目 ${hid}件 ›</button>` : '');
-    const dh = document.getElementById('drHid'); if (dh) dh.onclick = () => { drawerEdit = true; renderDrawer(); };
+;
 
     nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => { if (b.dataset.nav === 'commute') navigateTo('custom', cmId); else if (b.dataset.nav === 'view') openView(); else navigateTo(b.dataset.nav); }));
     nav.querySelectorAll('[data-custom]').forEach(b => b.addEventListener('click', () => navigateTo('custom', b.dataset.custom)));
