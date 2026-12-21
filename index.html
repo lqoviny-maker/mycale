@@ -1117,6 +1117,7 @@
   html[data-skin="night"] .ic{filter:brightness(1.25)}html[data-skin="night"] .ic::before{opacity:.26}
   .tt-tea{font-size:9.5px;line-height:1.25;color:var(--text);opacity:.78;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.tn-r{display:flex;gap:12px;border-top:1px solid var(--border);padding:10px 0;font-size:14px}.tn-r>b{flex:none;width:42px;color:var(--primary)}.tn-r>div{flex:1;min-width:0;font-weight:600}.tn-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.tn-l button{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;text-align:left}.tn-l small{display:block;font-size:11px;font-weight:500;color:var(--text-sub)}.tn-l .on{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}.tn-e{display:block;border:0;background:none;color:var(--primary);padding:6px 0;font-size:13px}
   .cd-f .jv-chips{flex-wrap:wrap}.ck{padding:0 0 12px}.ck-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}.ck-h button{border:0;background:var(--primary);color:#fff;border-radius:999px;padding:7px 16px;font-weight:700;font-size:13px}.ck-r{display:flex;align-items:center;gap:6px;margin-bottom:6px}.ck-r .form-control{flex:1;min-width:0;font-size:16px}.ck-i{flex:none;width:44px;height:44px;border:1.5px solid var(--border);background:var(--card);border-radius:12px;font-size:21px}.ck-m{flex:none;width:36px;height:44px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;font-size:12px}.ck-m:disabled{opacity:.3}.ck-p{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:var(--soft,#f3f4f6);border-radius:12px;padding:8px;margin-bottom:8px}.ck-p button{border:1.5px solid transparent;background:none;border-radius:9px;height:38px;font-size:20px;padding:0}.ck-p .on{border-color:var(--primary);background:var(--primary-light)}.ck-p input{grid-column:1/-1;font-size:16px}.ck-b{display:flex;align-items:center;gap:12px;margin-top:8px}.ck-b .btn{flex:1}.ck-x{border:0;background:none;color:var(--text-sub);font-size:12px;text-decoration:underline}.ck-e{border-style:dashed!important}
+  .lk-g{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:0 14px;margin-bottom:12px;font-size:14px;line-height:1.6}.lk-g summary{padding:12px 0;font-weight:700;color:var(--primary);cursor:pointer}.lk-g p{margin:0 0 10px}.lk-g ol{margin:0 0 12px;padding-left:22px}.lk-g li{margin-bottom:8px}.lk-g li::marker{font-weight:700;color:var(--primary)}.lk-g li span{display:block;font-size:13px;color:var(--text-sub)}.lk-g .lk-x{font-size:13px;border-top:1px solid var(--border);padding-top:10px}
   /* 時間割の淡い色・色の選択 */
   .tt-table td{height:104px;padding:2px}.tt-table th.now{background:var(--primary-light);color:var(--primary)}.tt-class-card,.tt-soft{background:rgba(var(--c),var(--a));color:var(--text)}.tt-class-card{border-radius:12px;padding:6px 5px 5px;gap:3px}.tt-class-name{font-size:11px;font-weight:700;line-height:1.3;-webkit-line-clamp:3;overflow-wrap:anywhere}
   .tt-pills{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.tt-pills>div{font-size:9.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:1px 6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;opacity:1;background:var(--card);border:1px solid transparent;color:var(--text)}.tt-pills .tt-att{font-size:9px;padding:1px 3px;letter-spacing:-.03em;color:#15803d;border-color:#22c55e}.tt-pills .tt-warn-caution{color:#b45309;border-color:#f59e0b}.tt-pills .tt-warn-danger{color:#dc2626;border-color:#ef4444}
@@ -1427,7 +1428,18 @@
       <span style="font-size:14px; font-weight:800;">クイックリンク集</span>
       <button class="btn btn-primary btn-sm" id="openAddLinkBtn">＋ リンク追加</button>
     </div>
-    <p class="text-muted" style="margin-bottom:8px;">※大学・バイト・交通・アカウントなど、よく使うサイトを自由に追加できます。URLの変更や削除は各カードの「編集」から行えます。</p>
+    <details class="lk-g" id="linkGuide">
+      <summary>リンク集の使い方</summary>
+      <p>よく開くサイトを入れておくと、タップするだけで開けます。</p>
+      <ol>
+        <li><b>サイトのURLをコピーする</b><span>Safariなどで入れたいサイトを開き、共有ボタンから「コピー」を選びます。</span></li>
+        <li><b>「＋ リンク追加」を押す</b><span>この画面の右上にあります。</span></li>
+        <li><b>名前をつけて、URLを貼り付ける</b><span>URLの欄を長押しして「ペースト」を選び、「保存する」を押します。</span></li>
+        <li><b>名前を押すと、サイトが開く</b><span>直すときは「編集」、消すときは「削除」を押します。</span></li>
+      </ol>
+      <p class="lk-x"><b>入れておくと便利なもの</b><br>学校のポータルサイト、授業のページ、図書館、バイトのシフト提出、電車の運行情報、よく使う地図など</p>
+      <p class="lk-x">パスワードは書かないでください。このスマホを使う人に見られるおそれがあります。リンクはこのスマホの中だけに保存されます。</p>
+    </details>
     <div class="links-grid" id="linksGrid"></div>
   </section>
 
@@ -2158,7 +2170,7 @@ if ('serviceWorker' in navigator) {
     sheet: '日ごとに ○・時間・× を選びます。できた文章をコピーして、勤務先に送れます。',
     wish: '入れる曜日や時間の希望を決めておくと、シフトの自動作成に使われます。',
     shopping: '買う物・持ち物・手続きをメモします。期限を入れると、近いものから上に並びます。',
-    links: 'よく使うサイトを登録して、1タップで開けます。',
+    links: 'よく使うサイトを入れておく場所です。入れ方は、下の「リンク集の使い方」を押すと出ます。',
     commute: '曜日を選んで「＋」で行き方を登録します。起きる時刻・出る時刻・着く時刻をまとめて確認できます。',
     view: '見たい内容を選んで、写真かPDFで保存できます。ここでは編集されないので安心です。',
     settings: '上のタイルを押すと、下の設定が切り替わります。機種変更の前は「データ移行」でファイルに保存してください。',
@@ -3771,7 +3783,8 @@ if ('serviceWorker' in navigator) {
   // FEATURE 5: LINKS (URL validated)
   // =========================
   function renderLinks() {
-    const grid = document.getElementById('linksGrid');
+    const grid = document.getElementById('linksGrid'), guide = document.getElementById('linkGuide');
+    if (!state.links.length) guide.open = true; // まだ1件もない人には、使い方を開いて見せる
     grid.innerHTML = state.links.map(l => {
       const safeHref = isValidUrl(l.url) ? esc(l.url) : '#';
       return `<div class="link-card">
@@ -3798,25 +3811,26 @@ if ('serviceWorker' in navigator) {
     const l = editId ? state.links.find(x => x.id === editId) : null;
     const html = `
       <div class="form-group">
-        <label class="form-label">タイトル</label>
-        <input type="text" id="lnkTitle" class="form-control" value="${l ? esc(l.title) : ''}">
+        <label class="form-label" for="lnkTitle">名前</label>
+        <input type="text" id="lnkTitle" class="form-control" value="${l ? esc(l.title) : ''}" placeholder="例：学校のポータルサイト">
       </div>
       <div class="form-group">
-        <label class="form-label">URL（https:// または http://）</label>
-        <input type="url" id="lnkUrl" class="form-control" value="${l ? esc(l.url) : 'https://'}">
+        <label class="form-label" for="lnkUrl">サイトのURL</label>
+        <input type="url" id="lnkUrl" class="form-control" value="${l ? esc(l.url) : ''}" placeholder="例：https://example.com" autocapitalize="off" autocorrect="off">
+        <p class="te-p" style="margin:6px 0 0">サイトを開いてURLをコピーし、ここを長押しして「ペースト」を選びます。</p>
       </div>
       <button class="btn btn-primary btn-block" id="saveLnkBtn">保存する</button>
     `;
     openModal(l ? 'リンクを編集' : 'リンクを追加', html);
     document.getElementById('saveLnkBtn').addEventListener('click', () => {
       const title = document.getElementById('lnkTitle').value.trim();
-      const url = document.getElementById('lnkUrl').value.trim();
-      if (!title || !isValidUrl(url)) {
-        alert('タイトルと有効なURL（https:// または http://）を入力してください');
-        return;
-      }
+      let url = document.getElementById('lnkUrl').value.trim();
+      if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url; // 「example.com」だけでも保存できるように
+      if (!title) { alert('名前を入力してください'); return; }
+      if (!isValidUrl(url) || !/^https?:\/\/[^\s\/]+\.[^\s]+/i.test(url)) { alert('URLが正しくないようです。サイトのURLをコピーして、貼り付けてください'); return; }
       if (l) { l.title = title; l.url = url; }
       else state.links.push({ id: uid(), title, url });
+      if (!l && state.links.length === 1) document.getElementById('linkGuide').open = false;
       saveState();
       closeModal();
       renderLinks();
