@@ -1132,6 +1132,9 @@
   .rt-dl { display:block; font-size:11px; opacity:.7; }
   .rt-tile.pv { opacity:1; }
   .rt-day.off .rt-dbar { opacity:.35; }
+  .cm-det { margin:12px 0 0; padding:6px 10px; font-size:13px; color:var(--text-sub); }
+  .cm-help { margin:4px 0; padding-left:1.5em; line-height:1.6; }
+  .cm-note { font-size:12px; line-height:1.5; }
   .rt-or { font-size:13px; color:var(--text-sub, #6b7280); border-top:1px solid var(--border, #e5e7eb); padding-top:14px; margin:4px 0 12px; }
 </style>
 </head>
@@ -3529,6 +3532,12 @@ if ('serviceWorker' in navigator) {
     gid('pmSave').onclick = () => { const n = gid('pmName').value.trim(); if (!n) return; cp.name = n; saveState(); closeModal(); gid('currentPageBadge').textContent = n; renderDrawer(); renderCustomPage(); };
     if (gid('pmDel')) gid('pmDel').onclick = () => confirmDeletePage(cp.id);
   }
+  let cmHelp = null; // 電車ページの使い方：null＝電車が未登録のときだけ開く
+  const CM_HELP = `<ol class="cm-help">
+      <li>曜日を選んで「＋ 電車を追加」</li>
+      <li>時限・起床・出発・電車の時刻を入れて保存</li>
+      <li>乗り換えは「＋ 乗り換え・区間を追加」</li>
+    </ol><div class="cm-note">その曜日の「今日」の画面にも出ます。時刻は乗換案内などで調べて入れてください。</div>`;
   function renderLayout(cp, lay, area) {
     if (!['check', 'cards', 'memo', 'progress', 'kanban', 'commute'].includes(lay)) lay = 'check';
     cp.items = cp.items || [];
@@ -3580,7 +3589,7 @@ if ('serviceWorker' in navigator) {
           ${last ? `<div class="cp-goal">🎯 目標駅 ${esc(last.to || '')} ${esc(last.arr || '--:--')}着${mg != null ? `<span style="font-weight:400;color:${mg < 5 ? '#ef4444' : 'var(--text-sub)'}">（授業開始の${mg >= 0 ? mg + '分前' : (-mg) + '分遅れ'}${mg < 5 ? '・余裕が少ないです' : ''}）</span>` : ''}</div>` : ''}
           <button class="btn btn-secondary btn-block" data-act="ladd" data-id="${t.id}">＋ 乗り換え・区間を追加</button></div>`;
       };
-      body = `<div class="tt-sel">${[1, 2, 3, 4, 5, 6].map(d => `<button data-act="day" data-id="${d}" class="${d === cpDay ? 'on' : ''}">${N[d]}</button>`).join('')}</div>${list.map(card).join('') || empty(N[cpDay] + '曜の電車はまだありません')}<button class="btn btn-primary btn-block" data-act="tadd">＋ ${N[cpDay]}曜の電車を追加</button>`;
+      body = `<div class="tt-sel">${[1, 2, 3, 4, 5, 6].map(d => `<button data-act="day" data-id="${d}" class="${d === cpDay ? 'on' : ''}">${N[d]}</button>`).join('')}</div>${list.map(card).join('') || empty(N[cpDay] + '曜の電車はまだありません')}<button class="btn btn-primary btn-block" data-act="tadd">＋ ${N[cpDay]}曜の電車を追加</button><details class="cp-det cm-det" id="cmHelp" ${(cmHelp ?? !cp.trips.length) ? 'open' : ''}><summary>❓ 使い方</summary>${CM_HELP}</details>`;
       const legF = l => fld('路線名（何線）', 'lLine', l.line, 'text', '例：東武スカイツリーライン') + '<div class="cp-2">' + fld('乗る駅', 'lFrom', l.from) + fld('発車時刻', 'lDep', l.dep, 'time') + '</div><div class="cp-2">' + fld('降りる駅（乗り換え駅・目標駅）', 'lTo', l.to) + fld('到着時刻', 'lArr', l.arr, 'time') + '</div>';
       const rdLeg = () => ({ line: gid('lLine').value.trim(), from: gid('lFrom').value.trim(), dep: gid('lDep').value, to: gid('lTo').value.trim(), arr: gid('lArr').value });
       const tripModal = t => cpModal(t ? '電車を編集' : N[cpDay] + '曜の電車を追加', `<div class="form-group"><label class="form-label">何限に間に合わせる？</label><select id="tPeriod" class="form-control">${[1, 2, 3, 4, 5, 6].map(p => `<option value="${p}" ${t && t.period === p ? 'selected' : ''}>${p}限</option>`).join('')}</select></div><div class="cp-2">${fld('⏰ 起床時刻', 'tWake', t && t.wake, 'time')}${fld('🚪 家を出る時刻', 'tLeave', t && t.leave, 'time')}</div>` + (t ? '' : '<b style="font-size:13px">最初の区間</b>' + legF({})), () => {
@@ -3599,6 +3608,8 @@ if ('serviceWorker' in navigator) {
     }
     area.innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><b style="font-size:17px">${esc(cp.name)}</b><button class="btn btn-secondary btn-sm" data-act="menu">⋯ 管理</button></div>${body}</div>`;
     area.onclick = e => { const b = e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'menu') { pageMenu(cp); return; } act(b.dataset.act, b.dataset.id, b.dataset.i); };
+    const hp = area.querySelector('#cmHelp summary');
+    if (hp) hp.addEventListener('click', () => { cmHelp = !hp.parentElement.open; });
   }
 
   function renderCustomPage() {
