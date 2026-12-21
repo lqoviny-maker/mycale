@@ -1120,6 +1120,19 @@
   .rt-dbar{height:46px;border-radius:8px;background:var(--border);overflow:hidden;display:flex;align-items:flex-end;margin-bottom:4px}
   .rt-dbar>div{width:100%;background:var(--primary);opacity:.55}.rt-day.full .rt-dbar>div{opacity:1}.rt-day.today small{color:var(--primary);font-weight:800}
   .rt-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .rt-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .rt-tools { display:flex; gap:6px; margin-left:auto; }
+  .rt-wd, .rt-dsel { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin:12px 0 4px; }
+  .rt-wd button, .rt-dsel button { min-width:0; min-height:44px; padding:4px 0; border:1.5px solid var(--border); border-radius:12px; background:var(--card); color:var(--text); font-size:15px; font-weight:700; line-height:1.2; }
+  .rt-wd small { display:block; font-size:10px; font-weight:400; color:var(--text-sub); }
+  .rt-wd button.on, .rt-dsel button.on { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .rt-wd button.on small { color:#fff; }
+  .rt-quick { display:flex; gap:6px; }
+  .rt-pv { display:flex; justify-content:space-between; align-items:center; margin:12px 0 4px; }
+  .rt-dl { display:block; font-size:11px; opacity:.7; }
+  .rt-tile.pv { opacity:1; }
+  .rt-day.off .rt-dbar { opacity:.35; }
+  .rt-or { font-size:13px; color:var(--text-sub, #6b7280); border-top:1px solid var(--border, #e5e7eb); padding-top:14px; margin:4px 0 12px; }
 </style>
 </head>
 <body>
@@ -1961,48 +1974,60 @@ if ('serviceWorker' in navigator) {
   // ---- 毎日やることリスト ----
   const RT_BANDS = [['morning', '🌅', '朝'], ['day', '☀️', '昼'], ['night', '🌙', '夜'], ['any', '🔁', 'いつでも']];
   const RT_STARTERS = [['💧', '水を飲む', 'morning'], ['💊', '薬・サプリ', 'morning'], ['📖', '勉強30分', 'day'], ['🏃', '運動・ストレッチ', 'day'], ['🦷', '歯みがき', 'night'], ['🛏️', '早く寝る', 'night']];
-  let rtEdit = false;
+  let rtEdit = false, rtView = null; // rtView: 表示中の曜日（null＝今日）
+  const RT_W = ['日', '月', '火', '水', '木', '金', '土'], RT_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  // 曜日の指定（days がない＝毎日）
+  const rtDays = r => { const a = Array.isArray(r.days) ? RT_ORDER.filter(n => r.days.includes(n)) : []; return a.length && a.length < 7 ? a : null; };
+  const rtOn = (r, dow) => { const a = rtDays(r); return !a || a.includes(dow); };
+  const rtDow = d => new Date(d + 'T00:00:00').getDay();
+  const rtDaysLabel = r => { const a = rtDays(r); if (!a) return '毎日'; const k = a.join(); return k === '1,2,3,4,5' ? '平日' : k === '6,0' ? '土日' : a.map(n => RT_W[n]).join('・'); };
   function rtList() {
     if (!Array.isArray(state.routines)) state.routines = [];
     if (!state.routineLog || typeof state.routineLog !== 'object' || Array.isArray(state.routineLog)) state.routineLog = {};
     return state.routines;
   }
   const rtDone = d => new Set(((rtList(), state.routineLog)[d]) || []);
-  function rtStat(d) { const dn = rtDone(d), act = rtList().filter(r => (r.created || '0000') <= d); return { total: act.length, done: act.filter(r => dn.has(r.id)).length }; }
+  function rtStat(d) { const dn = rtDone(d), w = rtDow(d), act = rtList().filter(r => (r.created || '0000') <= d && rtOn(r, w)); return { total: act.length, done: act.filter(r => dn.has(r.id)).length }; }
   const rtDay = n => { const t = new Date(); return fmtDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n)); };
   function rtStreak() {
     let n = 0;
-    for (let i = 0; i < 400; i++) { const st = rtStat(rtDay(i)); if (!st.total) break; if (st.done === st.total) n++; else if (i > 0) break; }
+    const first = rtList().reduce((m, r) => (r.created || '0000') < m ? (r.created || '0000') : m, '9999');
+    for (let i = 0; i < 400; i++) { const dd = rtDay(i); if (dd < first) break; const st = rtStat(dd); if (!st.total) continue; /* やることがない曜日は連続記録を途切れさせない */ if (st.done === st.total) n++; else if (i > 0) break; }
     return n;
   }
   function routineHtml(full) {
-    const list = rtList(), tS = todayStr();
-    if (!list.length) return `<div class="hm-empty">毎日くり返すことを登録すると、毎日チェックでき、翌日にはまた未チェックに戻ります。下から選ぶとすぐ追加できます。</div><div class="tpl-list" style="margin:8px 0">${RT_STARTERS.map(x => `<button type="button" class="sh-chip" data-rt-starter="${x[0]}|${x[1]}|${x[2]}">${x[0]} ${x[1]}</button>`).join('')}</div><button class="btn btn-primary btn-block" data-rt="add">＋ 自分で追加する</button>`;
-    const dn = rtDone(tS), st = rtStat(tS), pct = st.total ? Math.round(st.done / st.total * 100) : 0, all = st.total > 0 && st.done === st.total;
+    const regd = rtList(), tS = todayStr(), tW = rtDow(tS), editing = rtEdit && full;
+    if (!regd.length) return `<div class="hm-empty">毎日くり返すことを登録すると、毎日チェックでき、翌日にはまた未チェックに戻ります。下から選ぶとすぐ追加できます。</div><div class="tpl-list" style="margin:8px 0">${RT_STARTERS.map(x => `<button type="button" class="sh-chip" data-rt-starter="${x[0]}|${x[1]}|${x[2]}">${x[0]} ${x[1]}</button>`).join('')}</div><button class="btn btn-primary btn-block" data-rt="add">＋ 自分で追加する</button>`;
+    const vW = full && !editing && rtView !== null ? rtView : tW, preview = vW !== tW;
+    const list = editing ? regd : regd.filter(r => rtOn(r, vW)), varies = regd.some(r => rtDays(r));
+    const dn = preview ? new Set() : rtDone(tS), st = rtStat(tS), pct = st.total ? Math.round(st.done / st.total * 100) : 0, all = st.total > 0 && st.done === st.total;
     const bands = RT_BANDS.filter(b => list.some(r => (r.band || 'any') === b[0])), multi = bands.length > 1;
-    let h = `<div class="rt-head"><div><div class="rt-count"><b>${st.done}</b> / ${st.total}</div><div class="rt-msg">${all ? '🎉 今日は全部できました！' : 'あと' + (st.total - st.done) + '個'}</div></div><div class="rt-streak">🔥 ${rtStreak()}日</div></div><div class="hr-bar"><div style="width:${pct}%"></div></div>`;
+    const head = `<div class="rt-head"><div><div class="rt-count"><b>${st.done}</b> / ${st.total}</div><div class="rt-msg">${!st.total ? '今日はお休みです' : all ? '🎉 今日は全部できました！' : 'あと' + (st.total - st.done) + '個'}</div></div><div class="rt-streak">🔥 ${rtStreak()}日</div></div><div class="hr-bar"><div style="width:${pct}%"></div></div>`;
+    let h = preview ? '' : head;
+    if (full && !editing) h += `<div class="rt-wd">${RT_ORDER.map(n => `<button type="button" class="${n === vW ? 'on' : ''}" data-rt-view="${n}" aria-pressed="${n === vW}">${RT_W[n]}<small>${n === tW ? '今日' : regd.filter(r => rtOn(r, n)).length + '個'}</small></button>`).join('')}</div>`;
+    if (preview) h += `<div class="rt-pv"><b>${RT_W[vW]}曜日のリスト</b><button type="button" class="hm-more" data-rt-view="${tW}">今日に戻る ›</button></div>`;
+    if (!list.length) h += `<div class="hm-empty">${preview ? 'この曜日' : '今日'}のやることはありません</div>`;
     bands.forEach(b => {
       if (multi) h += `<div class="rt-band">${b[1]} ${b[2]}</div>`;
-      h += `<div class="rt-grid" style="${multi ? '' : 'margin-top:10px'}">${list.filter(r => (r.band || 'any') === b[0]).map(r => `<button type="button" class="rt-tile ${dn.has(r.id) ? 'on' : ''} ${rtEdit && full ? 'edit' : ''}" data-rt="${r.id}"><span class="rt-ic">${esc(r.icon || '✅')}</span><span class="rt-nm">${esc(r.name)}</span><span class="rt-ck">${rtEdit && full ? '✎' : dn.has(r.id) ? '✓' : ''}</span></button>`).join('')}</div>`;
+      h += `<div class="rt-grid" style="${multi ? '' : 'margin-top:10px'}">${list.filter(r => (r.band || 'any') === b[0]).map(r => `<button type="button" ${preview ? 'disabled' : ''} class="rt-tile ${preview ? 'pv' : ''} ${dn.has(r.id) ? 'on' : ''} ${editing ? 'edit' : ''}" data-rt="${r.id}"><span class="rt-ic">${esc(r.icon || '✅')}</span><span class="rt-nm">${esc(r.name)}${editing || varies ? `<small class="rt-dl">${rtDaysLabel(r)}</small>` : ''}</span>${preview ? '' : `<span class="rt-ck">${editing ? '✎' : dn.has(r.id) ? '✓' : ''}</span>`}</button>`).join('')}</div>`;
     });
-    if (full) {
+    if (full && !editing && !preview) {
       const W = ['日', '月', '火', '水', '木', '金', '土'];
-      h += `<div class="rt-week">${[6, 5, 4, 3, 2, 1, 0].map(i => { const d = rtDay(i), s2 = rtStat(d), p = s2.total ? Math.round(s2.done / s2.total * 100) : 0; return `<div class="rt-day ${s2.total && s2.done === s2.total ? 'full' : ''} ${i === 0 ? 'today' : ''}"><div class="rt-dbar"><div style="height:${p}%"></div></div><small>${W[new Date(d + 'T00:00:00').getDay()]}</small></div>`; }).join('')}</div>
-        <div class="hm-sub" style="margin:6px 0 0">過去7日間の達成率（濃い色＝全部できた日）</div>
-        ${(() => { const rest = RT_STARTERS.filter(x => !list.some(r => r.name === x[1])); return rest.length ? `<div class="rt-band">よくある例（タップで追加）</div><div class="tpl-list">${rest.map(x => `<button type="button" class="sh-chip" data-rt-starter="${x[0]}|${x[1]}|${x[2]}">${x[0]} ${x[1]}</button>`).join('')}</div>` : ''; })()}
-        <div class="rt-acts"><button class="btn btn-primary" data-rt="add">＋ 追加</button><button class="btn btn-secondary" data-rt="edit">${rtEdit ? '✔ 編集を終える' : '✏️ 編集'}</button></div>`;
+      h += `<div class="rt-week">${[6, 5, 4, 3, 2, 1, 0].map(i => { const d = rtDay(i), s2 = rtStat(d), p = s2.total ? Math.round(s2.done / s2.total * 100) : 0; return `<div class="rt-day ${s2.total && s2.done === s2.total ? 'full' : ''} ${s2.total ? '' : 'off'} ${i === 0 ? 'today' : ''}"><div class="rt-dbar"><div style="height:${p}%"></div></div><small>${W[new Date(d + 'T00:00:00').getDay()]}</small></div>`; }).join('')}</div>
+        <div class="hm-sub" style="margin:6px 0 0">過去7日間の達成率（濃い色＝全部できた日）</div>`;
     }
     return h;
   }
   function rtRerender() { if (currentPage === 'home') renderHome(); else if (currentPage === 'routine') renderRoutinePage(); }
   function renderRoutinePage() {
     const el = document.getElementById('routineArea'); if (!el) return;
-    el.innerHTML = `<div class="card"><div class="hm-date" style="font-size:20px;margin-bottom:10px">✅ 毎日やること</div>${routineHtml(true)}</div><div class="hm-sub" style="padding:0 4px">「タスク」とは別のリストです。毎日チェックし、日付が変わると自動で全部未チェックに戻ります。</div>`;
+    el.innerHTML = `<div class="card"><div class="rt-top"><div class="hm-date" style="font-size:18px;margin:0;white-space:nowrap">✅ 毎日やること</div>${rtList().length ? `<div class="rt-tools"><button type="button" class="btn btn-secondary btn-sm" data-rt="edit">${rtEdit ? '✔ 完了' : '✏️ 編集'}</button><button type="button" class="btn btn-primary btn-sm" data-rt="add">＋ 追加</button></div>` : ''}</div>${rtEdit && rtList().length ? '<div class="hm-sub" style="margin:0 0 8px">直したい項目をタップしてください</div>' : ''}${routineHtml(true)}</div><div class="hm-sub" style="padding:0 4px">「タスク」とは別のリストです。毎日でも、決まった曜日だけでも登録できます。日付が変わると、その日の曜日のリストに自動で切り替わり、チェックも最初に戻ります。</div>`;
     el.onclick = e => { const t = e.target.closest('button'); if (t) rtClick(t, false); };
   }
   function rtClick(t, onHome) {
     const d = t.dataset;
-    if (d.hm === 'rtpage') { navigateTo('routine'); return; }
+    if (d.rtView !== undefined) { const n = Number(d.rtView); rtView = n === rtDow(todayStr()) ? null : n; rtRerender(); return; }
+    if (d.hm === 'rtpage') { rtView = null; navigateTo('routine'); return; }
     if (d.rtStarter) {
       const [icon, name, band] = d.rtStarter.split('|');
       rtList().push({ id: uid(), name, icon, band, created: todayStr() }); saveState(); rtRerender(); return;
@@ -2021,14 +2046,31 @@ if ('serviceWorker' in navigator) {
   }
   function rtModal(id) {
     const r = id ? rtList().find(x => x.id === id) : null;
-    openModal(r ? 'ルーティンを編集' : '毎日やることを追加', `<div class="form-group"><label class="form-label">やること</label><input type="text" id="rtName" class="form-control" value="${r ? esc(r.name) : ''}" placeholder="例：水を飲む、英単語10個"></div>
+    const rest = r ? [] : RT_STARTERS.filter(x => !rtList().some(y => y.name === x[1]));
+    openModal(r ? 'ルーティンを編集' : '毎日やることを追加', `<div class="form-group"><label class="form-label">くり返す曜日</label><div class="rt-quick"><button type="button" class="sh-chip" data-rt-q="0123456">毎日</button><button type="button" class="sh-chip" data-rt-q="12345">平日</button><button type="button" class="sh-chip" data-rt-q="06">土日</button></div><div class="rt-dsel">${RT_ORDER.map(n => `<button type="button" data-rt-d="${n}">${RT_W[n]}</button>`).join('')}</div></div>${rest.length ? `<div class="form-group"><label class="form-label">よくある例（タップすると上の曜日で追加）</label><div class="tpl-list">${rest.map(x => `<button type="button" class="sh-chip" data-rt-pick="${x[0]}|${x[1]}|${x[2]}">${x[0]} ${x[1]}</button>`).join('')}</div></div><div class="rt-or">または自分で作る</div>` : ''}<div class="form-group"><label class="form-label">やること</label><input type="text" id="rtName" class="form-control" value="${r ? esc(r.name) : ''}" placeholder="例：水を飲む、英単語10個"></div>
       <div class="form-group"><label class="form-label">アイコン（絵文字）</label><input type="text" id="rtIcon" class="form-control" maxlength="4" value="${r ? esc(r.icon || '') : '✅'}"><div class="tpl-list" style="margin-top:6px">${['💧', '🦷', '📖', '🏃', '🛏️', '💊', '🧘', '🍳', '📝', '🧹', '☀️', '🎧'].map(e => `<button type="button" class="sh-chip" data-emo="${e}">${e}</button>`).join('')}</div></div>
       <div class="form-group"><label class="form-label">時間帯</label><select id="rtBand" class="form-control">${RT_BANDS.map(b => `<option value="${b[0]}" ${(r ? r.band || 'any' : 'any') === b[0] ? 'selected' : ''}>${b[1]} ${b[2]}</option>`).join('')}</select></div>
       <button class="btn btn-primary btn-block" id="rtSave">保存</button>${r ? '<button class="btn btn-block" id="rtDel" style="margin-top:8px;background:#fee2e2;color:#b91c1c">削除</button>' : ''}`);
+    let sel = new Set(r ? (rtDays(r) || [0, 1, 2, 3, 4, 5, 6]) : rtView !== null && currentPage === 'routine' ? [rtView] : [0, 1, 2, 3, 4, 5, 6]);
+    const paintDays = () => {
+      const k = [...sel].sort().join('');
+      document.querySelectorAll('[data-rt-d]').forEach(b => { const on = sel.has(Number(b.dataset.rtD)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      document.querySelectorAll('[data-rt-q]').forEach(b => b.classList.toggle('on', b.dataset.rtQ === k));
+    };
+    const pickDays = () => { if (!sel.size) { alert('曜日を1つ以上選んでください'); return null; } return sel.size === 7 ? [] : [...sel].sort(); };
+    document.querySelectorAll('[data-rt-d]').forEach(b => b.addEventListener('click', () => { const n = Number(b.dataset.rtD); sel.has(n) ? sel.delete(n) : sel.add(n); paintDays(); }));
+    document.querySelectorAll('[data-rt-q]').forEach(b => b.addEventListener('click', () => { sel = new Set([...b.dataset.rtQ].map(Number)); paintDays(); }));
+    paintDays();
+    document.querySelectorAll('[data-rt-pick]').forEach(b => b.addEventListener('click', () => {
+      const [icon, name, band] = b.dataset.rtPick.split('|'), days = pickDays(); if (!days) return;
+      rtList().push({ id: uid(), name, icon, band, days, created: todayStr() }); saveState(); rtRerender();
+      b.disabled = true; b.textContent = '✓ ' + name + ' 追加済み'; b.style.opacity = '.55';
+    }));
     document.querySelectorAll('[data-emo]').forEach(b => b.addEventListener('click', () => { document.getElementById('rtIcon').value = b.dataset.emo; }));
     document.getElementById('rtSave').onclick = () => {
       const name = document.getElementById('rtName').value.trim(); if (!name) { alert('やることを入力してください'); return; }
-      const d = { name, icon: document.getElementById('rtIcon').value.trim() || '✅', band: document.getElementById('rtBand').value };
+      const days = pickDays(); if (!days) return;
+      const d = { name, days, icon: document.getElementById('rtIcon').value.trim() || '✅', band: document.getElementById('rtBand').value };
       if (r) Object.assign(r, d); else rtList().push({ id: uid(), created: todayStr(), ...d });
       saveState(); closeModal(); rtRerender();
     };
