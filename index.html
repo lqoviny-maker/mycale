@@ -1115,6 +1115,7 @@
   .ic{flex:none;width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;position:relative;overflow:hidden;color:var(--k)}.ic::before{content:"";position:absolute;inset:0;background:var(--k);opacity:.15}.ic svg{position:relative;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .drawer-header button{color:var(--text)!important}.nav-item:has(.ic){padding:8px 12px}.nav-item .ic+span{min-width:0;overflow-wrap:anywhere}.nav-item.active .ic{background:var(--card)}.header-btn .ic{width:34px;height:34px}.vo-i{display:flex;align-items:center;gap:10px}
   html[data-skin="night"] .ic{filter:brightness(1.25)}html[data-skin="night"] .ic::before{opacity:.26}
+  .tt-tea{font-size:9.5px;line-height:1.25;color:var(--text);opacity:.78;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.tn-r{display:flex;gap:12px;border-top:1px solid var(--border);padding:10px 0;font-size:14px}.tn-r>b{flex:none;width:42px;color:var(--primary)}.tn-r>div{flex:1;min-width:0;font-weight:600}.tn-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.tn-l button{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;text-align:left}.tn-l small{display:block;font-size:11px;font-weight:500;color:var(--text-sub)}.tn-l .on{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}.tn-e{display:block;border:0;background:none;color:var(--primary);padding:6px 0;font-size:13px}
   /* 時間割の淡い色・色の選択 */
   .tt-table td{height:104px;padding:2px}.tt-table th.now{background:var(--primary-light);color:var(--primary)}.tt-class-card,.tt-soft{background:rgba(var(--c),var(--a));color:var(--text)}.tt-class-card{border-radius:12px;padding:6px 5px 5px;gap:3px}.tt-class-name{font-size:11px;font-weight:700;line-height:1.3;-webkit-line-clamp:3;overflow-wrap:anywhere}
   .tt-pills{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.tt-pills>div{font-size:9.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:1px 6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;opacity:1;background:var(--card);border:1px solid transparent;color:var(--text)}.tt-pills .tt-att{font-size:9px;padding:1px 3px;letter-spacing:-.03em;color:#15803d;border-color:#22c55e}.tt-pills .tt-warn-caution{color:#b45309;border-color:#f59e0b}.tt-pills .tt-warn-danger{color:#dc2626;border-color:#ef4444}
@@ -1324,6 +1325,7 @@
     <div id="ttSelector" class="tt-sel"></div>
     <button class="btn btn-primary btn-block" id="ttPhotoBtn" style="margin-bottom:10px">📷 写真から時間割を入力</button>
     <button class="btn btn-secondary btn-block" id="ttClassBtn" style="margin-bottom:10px;display:none">📚 クラス指定の科目をまとめて入れる</button>
+    <button class="btn btn-secondary btn-block" id="ttTeaBtn" style="margin-bottom:10px;display:none"></button>
     <div class="tt-controls">
       <button class="btn btn-secondary btn-sm" id="toggleSatBtn">土曜: 非表示</button>
       <button class="btn btn-secondary btn-sm" id="toggle6thBtn">6限: 非表示</button>
@@ -2978,6 +2980,7 @@ if ('serviceWorker' in navigator) {
   });
 
   function renderTimetable() {
+    { const n = cat() ? teaMissing().length : 0; gid('ttTeaBtn').style.display = n ? '' : 'none'; gid('ttTeaBtn').textContent = `👤 講師名を入れる（空欄 ${n}コマ）`; }
     gid('ttClassBtn').style.display = cat() && cat().courses.some(c => c.g && c.g.startsWith(state.settings.ttYear + '年')) ? '' : 'none';
     const sel = document.getElementById('ttSelector'), ty = state.settings.ttYear, tt = state.settings.ttTerm;
     sel.innerHTML = (utype() === 'high' ? [1, 2, 3] : [1, 2, 3, 4]).map(n => `<button data-ty="${n}" class="${n === ty ? 'on' : ''}">${n}年</button>`).join('')
@@ -3014,7 +3017,7 @@ if ('serviceWorker' in navigator) {
           }
           html += `<td data-tt-key="${key}">
             <div class="tt-class-card" style="${tint(cls.color)}">
-              <div class="tt-class-name">${esc(cls.name)}</div>
+              <div class="tt-class-name">${esc(cls.name)}</div>${cls.teacher && isShown('ttTeacher') ? `<div class="tt-tea">${esc(cls.teacher)}</div>` : ''}
               <div class="tt-pills">
                 ${cls.room ? `<div class="tt-class-room">${esc(cls.room)}</div>` : ''}
                 ${warnBadge}
@@ -4321,6 +4324,7 @@ if ('serviceWorker' in navigator) {
   const VIEW_OPTS = [
     ['hints', '各ページの上の「使い方の説明」'], ['soon', 'カレンダーの上の「もうすぐの予定」'], ['vac', '長期休暇の表示（残り日数とカレンダーの帯）'], ['count', '大事な予定の「あと何日」'],
     ['calShift', 'カレンダーの「シフトを登録・シフト表」ボタン'], ['calJobs', 'カレンダーに出るバイトのシフト'],
+    ['ttTeacher', '時間割のマス目の講師名'],
     ['homeShift', '「今日」の「シフト登録」ボタン'], ['salaryQuick', 'バイト画面のシフト欄'], ['salaryFab', 'バイト画面の右下の＋ボタン']
   ];
   function drawViewOpts(box) {
@@ -4902,6 +4906,22 @@ if ('serviceWorker' in navigator) {
     gid('gsRoot').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) { g = b.dataset.g; draw(); return; } let n = 0, sk = 0; const pal = COLORS.map(c => c.hex); cat().courses.filter(c => c.g === g && c.s === term).forEach((c, i) => { const o = state.timetable[c.d]; if (o && o.name && nmN(o.name) !== nmN(c.n)) { sk++; return; } if (o && o.name) { o.teacher = c.t; } else state.timetable[c.d] = { name: c.n, teacher: c.t, room: '', color: pal[i % pal.length], maxAbsences: 5, attendance: {}, todos: [], memos: [] }; n++; }); saveState(); closeModal(); renderTimetable(); toast(`${n}コマを入れました${sk ? `（${sk}コマは今の授業を残しました）` : ''}`); };
   }
   gid('ttClassBtn').addEventListener('click', openClassSet);
+  // 講師名が空のコマに、一覧から講師名を入れる（候補が1人に決まるときだけ先に選んでおく）
+  function teaMissing() {
+    return Object.keys(state.timetable).filter(k => { const c = state.timetable[k]; return c && c.name && !c.teacher; }).sort().map(k => {
+      const nm = nmN(state.timetable[k].name), all = catFind(state.settings.ttTerm, k, ''), ex = all.filter(c => nmN(c.n) === nm), L = ex.length ? ex : nm.length < 3 ? [] : all.filter(c => nmN(c.n).startsWith(nm) || nm.startsWith(nmN(c.n)));
+      const m = new Map(); L.forEach(c => { const o = m.get(c.t); if (o) o.gs = o.gs.concat(c.gs); else m.set(c.t, { t: c.t, c: c.c || '', n: c.n, gs: c.gs }); });
+      return { k, L: [...m.values()], sure: ex.length > 0 && m.size === 1 };
+    });
+  }
+  function openTeachers() {
+    const M = teaMissing(), pick = {}; M.forEach(x => { if (x.sure) pick[x.k] = 0; });
+    const draw = () => { const n = Object.keys(pick).length; gid('teRoot').innerHTML = `<p class="te-p" style="margin:0 0 10px"><b>${termName(ttKey())}</b>で講師名が空のコマです。候補が何人かいるときは、自分の先生を押してください。</p>${M.map((x, i) => `<div class="tn-r"><b>${slotN(x.k)}</b><div><span>${esc(state.timetable[x.k].name)}</span>${x.L.length ? `<div class="tn-l">${x.L.map((c, j) => `<button type="button" data-ti="${i}" data-tj="${j}" class="${pick[x.k] === j ? 'on' : ''}">${esc(c.t)}${c.gs.length ? `<small>${esc([...new Set(c.gs)].map(g => g.replace(/^\d年 /, '')).slice(0, 6).join(' '))}</small>` : ''}</button>`).join('')}</div>` : `<button type="button" class="tn-e" data-te="${x.k}">一覧に見つかりません。自分で入力 ›</button>`}</div></div>`).join('')}<div class="sm-bar"><div class="sm-btns"><button class="btn btn-primary" data-go ${n ? '' : 'disabled'}>${n}コマに入れる</button></div></div>`; };
+    openModal('講師名を入れる', '<div id="teRoot"></div>'); draw();
+    gid('teRoot').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.te) { openEditClassModal(b.dataset.te); return; } if (b.dataset.ti) { const k = M[b.dataset.ti].k, j = Number(b.dataset.tj); if (pick[k] === j) delete pick[k]; else pick[k] = j; draw(); return; }
+      let n = 0; M.forEach(x => { if (pick[x.k] == null) return; const c = x.L[pick[x.k]], o = state.timetable[x.k]; o.teacher = c.t; if (!o.code && c.c && nmN(c.n) === nmN(o.name)) o.code = c.c; n++; }); saveState(); closeModal(); renderTimetable(); toast(`${n}コマに講師名を入れました`); };
+  }
+  gid('ttTeaBtn').addEventListener('click', openTeachers);
 
   // ===== カレンダーで日付を押したときの画面 =====
   const daySheet = gid('daySheet');
