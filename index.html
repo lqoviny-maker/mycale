@@ -1101,6 +1101,27 @@
   .hm-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
   .hm-empty{color:var(--text-sub);font-size:13px;padding:6px 0}.hm-more{border:0;background:none;color:var(--primary);font-size:13px;padding:4px 0}
   .hm-tt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.hm-tt b{font-size:15px}
+  /* シフト登録 */
+  .sm-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;margin:2px 0 6px}
+  .sm-one{display:flex;align-items:center;gap:6px;margin-bottom:8px}.sm-jobs{margin-bottom:8px}.sm-jobs button{padding:10px 14px}.sm-jobs button.on{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}
+  .sm-one .jb-dot,.sm-jobs .jb-dot,.sq-n .jb-dot{display:inline-block;flex:none}
+  .sm-tpls{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}.sm-tpls button{flex:none;border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:12px;padding:7px 12px;text-align:left;min-height:48px}
+  .sm-tpls small{display:block;font-size:11px;color:var(--text-sub)}.sm-tpls b{font-size:14px;white-space:nowrap}.sm-tpls button.on{border-color:var(--primary);background:var(--primary-light)}.sm-tpls button.on b{color:var(--primary)}.sm-tpls button.del{border-color:#ef4444}.sm-tpls button.del b{color:#ef4444}
+  .sm-time{display:flex;align-items:center;gap:8px}.sm-time input{flex:1;min-width:0;font-size:16px}
+  .sm-link{border:0;background:none;color:var(--primary);font-weight:700;font-size:13px;padding:8px 0}.sm-save{display:flex;gap:8px;margin:8px 0}.sm-save input{flex:1;min-width:0;font-size:16px}.sm-save .btn{flex:none}
+  .sm-nav{display:flex;justify-content:center;align-items:center;gap:20px;margin-bottom:4px}.sm-nav button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 16px}
+  .sm-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.sm-w{border:0;background:var(--soft,#f1f2f6);color:var(--text-sub);border-radius:8px;font-size:12px;font-weight:700;padding:7px 0}.sm-w.sun{color:#ef4444}.sm-w.sat{color:#3b82f6}
+  .sm-d{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;height:50px;padding:2px;display:flex;flex-direction:column;align-items:stretch;gap:1px;overflow:hidden;text-align:center}
+  .sm-d b{font-size:12px;line-height:1.25;white-space:nowrap}.sm-d.sun b{color:#ef4444}.sm-d.sat b{color:#3b82f6}.sm-d.past{opacity:.5}.sm-d.today{border-color:var(--primary)}.sm-d.on{background:var(--primary-light);box-shadow:inset 0 0 0 2px var(--primary);opacity:1}
+  .sm-d em{font-style:normal;font-size:8.5px;font-weight:700;line-height:1.35;color:#fff;border-radius:3px;padding:0 2px;white-space:nowrap;overflow:hidden}.sm-d small{font-size:8.5px;line-height:1.2;color:var(--text-sub)}
+  .sm-tip{font-size:11px;margin:4px 0 8px}
+  .sm-day{background:var(--soft,#f6f7f9);border-radius:12px;padding:10px 12px;margin-top:8px}.sm-dt{font-size:13px;font-weight:800;margin-bottom:4px}
+  .sm-ag{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0}.sm-ag i{width:4px;height:16px;border-radius:2px;flex:none}.sm-ag span{color:var(--text-sub);flex:none;min-width:84px}.sm-ag b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-warn{background:#fef3c7;color:#92400e;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13px;line-height:1.6}
+  .sm-bar{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 14px;background:var(--card);border-top:1px solid var(--border)}.sm-sum{font-size:13px;margin-bottom:6px;text-align:center}.sm-btns{display:flex;gap:8px}.sm-btns .btn-primary{flex:1}.sm-btns .btn:disabled{opacity:.45}
+  .sm-toast{position:fixed;left:16px;right:16px;top:calc(12px + var(--safe-top));margin:auto;max-width:420px;background:#1f2937;color:#fff;text-align:center;font-size:14px;font-weight:700;border-radius:12px;padding:12px;z-index:9000}
+  .sq-job{border-top:1px solid var(--border);padding:10px 0}.sq-job:last-child{padding-bottom:0}.sq-n{display:flex;align-items:center;gap:8px}.sq-n b{flex:1;min-width:0}.sq-n small{color:var(--text-sub)}.sq-b{display:flex;gap:6px;margin-top:8px}.sq-b button{flex:1;border:1px solid var(--border);background:var(--soft,#f6f7f9);color:var(--text);border-radius:10px;padding:10px 2px;font-size:13px;font-weight:700}
+  u.e{background:#94a3b8}.ws-t{margin:6px 0 0}.ws-t button.on{border-color:var(--primary);color:var(--primary)}
   .tpl-list{display:flex;gap:6px;flex-wrap:wrap}.tpl-chip{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--card)}
   .tpl-chip button{border:0;background:none;color:var(--text);padding:6px 10px;font-size:13px}.tpl-chip button+button{color:var(--text-sub);padding-left:4px;border-left:1px solid var(--border)}
   .cls-line{display:flex;gap:10px;padding:6px 0;font-size:14px;border-top:1px solid var(--border)}.cls-line:first-child{border-top:0}.cls-line span:first-child{flex:0 0 84px;color:var(--text-sub);font-size:13px}
@@ -1218,6 +1239,10 @@
         <button class="btn btn-primary btn-block" id="openAddEventBtn">＋ 予定・ToDo・シフトを追加</button>
         <button class="btn btn-secondary btn-sm" id="exportIcsBtn" style="white-space:nowrap;">🔔 通知つきで送る</button>
       </div>
+      <div id="calShiftRow" style="display:none; gap:8px; margin-top:8px;">
+        <button class="btn btn-secondary btn-block" id="calShiftBtn">💼 シフトを登録</button>
+        <button class="btn btn-secondary btn-block" id="calTableBtn">📅 シフト表</button>
+      </div>
     </div>
 
     <div class="card">
@@ -1246,6 +1271,8 @@
 
   <!-- PAGE 3: Part-time Job & Tax Walls -->
   <section id="page-salary" class="page">
+    <div class="card" id="shiftQuick"></div>
+    <button class="jv-fab" id="salaryFab" style="bottom:calc(24px + var(--safe-bottom))" aria-label="シフトを登録">＋</button>
     <div class="card">
       <div class="card-title">
         <span>年間見込み収入（1〜12月）</span>
@@ -1867,6 +1894,7 @@ if ('serviceWorker' in navigator) {
   // FEATURE 1: CALENDAR
   // =========================
   function renderCalendarPage() {
+    document.getElementById('calShiftRow').style.display = state.jobs.some(j => j.status !== 'retired') ? 'flex' : 'none';
     renderReminders();
     document.getElementById('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
     const grid = document.getElementById('calGrid');
@@ -2089,7 +2117,7 @@ if ('serviceWorker' in navigator) {
     const lim = Number(state.settings.reminderDays ?? 3), h = [];
     h.push(`<div class="hm-date">${now.getMonth() + 1}月${now.getDate()}日（${W[dow]}）</div><div class="hm-sub">今日やることのまとめです</div>`);
 
-    h.push(`<div class="hm-quick"><button class="btn btn-primary" data-hm="add">＋ 予定を追加</button><button class="btn btn-secondary" data-hm="cal">📅 カレンダー</button></div>`);
+    h.push(`<div class="hm-quick"><button class="btn btn-primary" data-hm="add">＋ 予定を追加</button><button class="btn btn-secondary" data-hm="cal">📅 カレンダー</button>${activeJobs().length ? '<button class="btn btn-secondary" style="grid-column:1/-1" data-hm="shift">💼 シフト登録</button>' : ''}</div>`);
     // 年収の壁の警告
     (function () {
       const yr = now.getFullYear(), defs = wallDefsForYear(yr); if (!defs || !state.jobs.length) return;
@@ -2193,6 +2221,7 @@ if ('serviceWorker' in navigator) {
       if (d.hm === 'backup') { doBackupCopy().then(() => renderHome()); }
       else if (d.hm === 'add') { selectedDate = tS; openEventModal(null); }
       else if (d.hm === 'cal') { selectedDate = tS; calYear = now.getFullYear(); calMonth = now.getMonth(); navigateTo('calendar'); }
+      else if (d.hm === 'shift') openShift();
       else if (d.hm === 'tt') navigateTo('timetable');
       else if (d.hm === 'salary') navigateTo('salary');
       else if (d.hm === 'goal') {
@@ -2359,6 +2388,7 @@ if ('serviceWorker' in navigator) {
       state.jobs.map(j => `<option value="${j.id}" ${ev && ev.jobId === j.id ? 'selected' : ''}>${esc(j.name)}${j.status === 'retired' ? '(退職済)' : ''}</option>`).join('');
 
     const html = `
+      ${!ev && activeJobs().length ? '<button type="button" class="btn btn-secondary btn-block" id="evToShift" style="margin-bottom:12px">💼 バイトのシフトはこちら（時間と日付を選ぶだけ）</button>' : ''}
       <div class="form-group">
         <label class="form-label">よく使う予定（タップで入力）</label>
         <div id="evTplList" class="tpl-list"></div>
@@ -2428,6 +2458,8 @@ if ('serviceWorker' in navigator) {
 
     openModal(ev ? '予定を編集' : '予定・ToDo・シフトを追加', html);
     initMultiPicker();
+    const toShift = document.getElementById('evToShift');
+    if (toShift) toShift.addEventListener('click', () => openShiftOn(document.getElementById('evDate').value));
 
     let chosenColor = selColor;
     const catSel = document.getElementById('evCategory');
@@ -3070,6 +3102,7 @@ if ('serviceWorker' in navigator) {
   }
 
   function renderSalaryPage() {
+    renderShiftQuick();
     document.getElementById('wallTitle').textContent = `${salaryYear}年分「年収の壁」チェック`;
 
     const yearSel = document.getElementById('salaryYearSelect');
@@ -3968,15 +4001,16 @@ if ('serviceWorker' in navigator) {
     let body;
     if (mode === 'list') body = all.length ? all.map(rowHtml).join('') : '<div class="empty-state">この月のシフトはまだありません。<br>右下の＋か「✨自動作成」で作れます。</div>';
     else {
-      const first = new Date(Y, M - 1, 1), lead = (first.getDay() + 6) % 7, dim = new Date(Y, M, 0).getDate(), by = {}, oth = {};
+      const first = new Date(Y, M - 1, 1), lead = (first.getDay() + 6) % 7, dim = new Date(Y, M, 0).getDate(), by = {}, oth = {}, plan = {};
+      state.events.forEach(e => { if (!e.jobId && e.date.slice(0, 7) === ym) plan[e.date] = 1; });
       all.forEach(x => (by[x.date] = by[x.date] || []).push(x));
       state.events.forEach(e => { if (e.jobId && e.jobId !== j.id && e.startTime && e.date.slice(0, 7) === ym) oth[e.date] = 1; });
       let cells = '<div class="jc-w">月</div><div class="jc-w">火</div><div class="jc-w">水</div><div class="jc-w">木</div><div class="jc-w">金</div><div class="jc-w sat">土</div><div class="jc-w sun">日</div>' + '<i></i>'.repeat(lead);
       for (let d = 1; d <= dim; d++) { const ds = `${ym}-${String(d).padStart(2, '0')}`, it = by[ds] || [], wk = new Date(Y, M - 1, d).getDay();
-        cells += `<button class="jc-d ${it.length ? 'on' : ''} ${jv.sel === ds ? 'sel' : ''} ${ds === todayStr() ? 'today' : ''} ${wk === 0 || isHoliday(ds) ? 'sun' : wk === 6 ? 'sat' : ''}" data-a="selDay" data-date="${ds}"><b>${d}</b><span class="jc-dots">${it.some(x => x.kind === 'd') ? '<u class="d"></u>' : ''}${it.some(x => x.kind === 'r') ? '<u class="r"></u>' : ''}${oth[ds] ? '<u class="o"></u>' : ''}</span></button>`; }
+        cells += `<button class="jc-d ${it.length ? 'on' : ''} ${jv.sel === ds ? 'sel' : ''} ${ds === todayStr() ? 'today' : ''} ${wk === 0 || isHoliday(ds) ? 'sun' : wk === 6 ? 'sat' : ''}" data-a="selDay" data-date="${ds}"><b>${d}</b><span class="jc-dots">${it.some(x => x.kind === 'd') ? '<u class="d"></u>' : ''}${it.some(x => x.kind === 'r') ? '<u class="r"></u>' : ''}${oth[ds] ? '<u class="o"></u>' : ''}${plan[ds] ? '<u class="e"></u>' : ''}</span></button>`; }
       const selItems = jv.sel && jv.sel.slice(0, 7) === ym ? (by[jv.sel] || []) : null;
-      body = `<div class="jc-legend"><span><u class="d"></u>下書き</span><span><u class="r"></u>登録済み</span><span><u class="o"></u>他のバイト</span></div><div class="jc-grid">${cells}</div>
-        ${selItems ? `<div class="jv-h">${Number(jv.sel.slice(5, 7))}月${Number(jv.sel.slice(8))}日のシフト</div>${selItems.length ? selItems.map(rowHtml).join('') : '<div class="text-muted">この日のシフトはありません</div>'}<button class="btn btn-secondary btn-block" style="margin-top:6px" data-a="addShift" data-date="${jv.sel}">＋ この日にシフトを追加</button>` : '<p class="text-muted" style="text-align:center">日付をタップすると、その日のシフトを確認・追加できます</p>'}`;
+      body = `<div class="jc-legend"><span><u class="d"></u>下書き</span><span><u class="r"></u>登録済み</span><span><u class="o"></u>他のバイト</span><span><u class="e"></u>予定</span></div><div class="jc-grid">${cells}</div>
+        ${selItems ? `<div class="jv-h">${Number(jv.sel.slice(5, 7))}月${Number(jv.sel.slice(8))}日のシフト</div>${selItems.length ? selItems.map(rowHtml).join('') : '<div class="text-muted">この日のシフトはありません</div>'}<button class="btn btn-secondary btn-block" style="margin-top:6px" data-a="addShift" data-date="${jv.sel}">＋ この日にシフトを追加</button><div class="sm-day" style="margin-bottom:12px"><div class="sm-dt">${dayLabel(jv.sel)}のほかの予定・授業</div>${dayAgendaHtml(jv.sel, '', j.id)}</div>` : '<p class="text-muted" style="text-align:center">日付をタップすると、その日のシフトを確認・追加できます</p>'}`;
     }
     el.innerHTML = head('シフト表') + `<div class="jv-body">
       <div class="jv-dark"><div class="jv-dn">${esc(j.name)}</div><div class="jv-dy">${yen(pay)}<small>すべて通った場合の目安</small></div>
@@ -3985,7 +4019,7 @@ if ('serviceWorker' in navigator) {
       <div class="jv-info">ⓘ <span>※実働は拘束時間から休憩（${ruleTxt}）を引いた時間です。金額もこの実働で計算しています。</span></div>
       ${jv.msg ? `<div class="hm-bk ok" style="font-size:13px">${esc(jv.msg)}</div>` : ''}
       <div class="jv-segs" style="margin-bottom:10px"><button class="${mode === 'cal' ? 'on' : ''}" data-a="vmode" data-v="cal">📅 カレンダー</button><button class="${mode === 'list' ? 'on' : ''}" data-a="vmode" data-v="list">☰ リスト</button></div>
-      <div class="jv-chips"><button data-a="auto">✨ 自動作成</button><button data-a="toSheet">📝 希望表</button><button data-a="toWish">⚙ 希望条件</button><button data-a="clearDrafts" ${drafts.length ? '' : 'disabled'}>🗑 下書き削除</button></div>
+      <div class="jv-chips"><button data-a="auto">✨ 自動作成</button><button data-a="toCal">🗓 予定カレンダー</button><button data-a="toSheet">📝 希望表</button><button data-a="toWish">⚙ 希望条件</button><button data-a="clearDrafts" ${drafts.length ? '' : 'disabled'}>🗑 下書き削除</button></div>
       ${body}</div>
       ${drafts.length ? `<div class="jv-bar"><button class="btn btn-primary btn-block" data-a="regAll">📅 下書き${drafts.length}件をカレンダーに登録</button></div>` : ''}
       <button class="jv-fab" data-a="addShift" aria-label="シフトを追加">＋</button>`;
@@ -4004,13 +4038,14 @@ if ('serviceWorker' in navigator) {
   }
   function sheetHtml(j) {
     const ym = jv.sheetYm, [Y, M] = ym.split('-').map(Number), ws = sheetData(j), dim = new Date(Y, M, 0).getDate();
+    const tps = shiftTplsOf(j);
     const cnt = { ok: 0, time: 0, ng: 0 }; Object.values(ws).forEach(x => cnt[x.s]++);
     let rows = '';
     for (let d = 1; d <= dim; d++) { const ds = `${ym}-${String(d).padStart(2, '0')}`, wk = new Date(Y, M - 1, d).getDay(), x = ws[ds], past = ds < todayStr();
       const evs = state.events.filter(e => e.date === ds && e.startTime).map(e => `${e.startTime}${esc(e.title)}`).slice(0, 2).join(' / ');
       rows += `<div class="sh-row ${past ? 'past' : ''}"><div class="sh-d ${wk === 0 || isHoliday(ds) ? 'sun' : wk === 6 ? 'sat' : ''}"><b>${d}</b><small>${DOWN[wk]}${isHoliday(ds) ? '・祝' : ''}</small></div>
         <div class="sh-c"><div class="sh-opt"><button class="${x && x.s === 'ok' ? 'on ok' : ''}" data-a="shset" data-date="${ds}" data-v="ok">○</button><button class="${x && x.s === 'time' ? 'on tm' : ''}" data-a="shset" data-date="${ds}" data-v="time">時間</button><button class="${x && x.s === 'ng' ? 'on ng' : ''}" data-a="shset" data-date="${ds}" data-v="ng">×</button></div>
-        ${x && x.s === 'time' ? `<div class="jv-dr" style="margin-top:6px"><input type="time" class="form-control jv-t" data-ws="${ds}.from" value="${x.from}"><span>–</span><input type="time" class="form-control jv-t" data-ws="${ds}.to" value="${x.to}"></div>` : ''}
+        ${x && x.s === 'time' ? `<div class="jv-dr" style="margin-top:6px"><input type="time" class="form-control jv-t" data-ws="${ds}.from" value="${x.from}"><span>–</span><input type="time" class="form-control jv-t" data-ws="${ds}.to" value="${x.to}"></div><div class="jv-chips ws-t">${tps.map(p => `<button class="${p.start === x.from && p.end === x.to ? 'on' : ''}" data-a="wsTpl" data-date="${ds}" data-f="${p.start}" data-t="${p.end}">${p.start}〜${p.end}</button>`).join('')}</div>` : ''}
         ${evs ? `<small class="jv-sub" style="margin:4px 0 0">📌 ${evs}</small>` : ''}</div></div>`; }
     return `<div class="jv-body"><div class="jv-month"><button data-a="smprev">◀</button><b>${Y}年${M}月</b><button data-a="smnext">▶</button></div>
       <p class="text-muted">日ごとに「○（終日OK）」「時間（時間帯を指定）」「×（出られない）」を選んで、下のテキストをコピーして勤務先に送れます。</p>
@@ -4020,21 +4055,175 @@ if ('serviceWorker' in navigator) {
       <div class="jv-h">送信用テキスト</div><textarea class="form-control" id="sheetOut" rows="8" readonly style="font-size:13px">${esc(sheetText(j))}</textarea></div>
       <div class="jv-bar"><button class="btn btn-secondary" data-a="sheetShare">共有</button><button class="btn btn-primary" data-a="sheetCopy">📋 コピー</button></div>`;
   }
-  function shiftModal(id, preDate) {
-    const j = jobById(jv.jobId), d = id ? (state.shiftDrafts || []).find(x => x.id === id) : null;
-    openModal(d ? 'シフトを編集' : 'シフトを追加', `<div class="form-group"><label class="form-label">日付</label><input type="date" id="shDate" class="form-control" value="${d ? d.date : (preDate || jv.ym + '-' + (todayStr().slice(0, 7) === jv.ym ? todayStr().slice(8) : '01'))}"></div>
-      <div class="form-row"><div class="form-group"><label class="form-label">開始</label><input type="time" id="shS" class="form-control" value="${d ? d.start : '17:00'}"></div><div class="form-group"><label class="form-label">終了</label><input type="time" id="shE" class="form-control" value="${d ? d.end : '22:00'}"></div></div>
-      ${d ? '' : '<div class="form-group"><label class="form-label">毎週くり返す回数（1＝くり返さない）</label><input type="number" id="shRep" class="form-control" min="1" max="12" value="1"></div>'}
-      <button class="btn btn-primary btn-block" id="shSave">保存</button>`);
-    document.getElementById('shSave').onclick = () => {
-      const date = document.getElementById('shDate').value, s = document.getElementById('shS').value, e = document.getElementById('shE').value;
-      if (!date || !s || !e) return;
-      state.shiftDrafts = state.shiftDrafts || [];
-      if (d) Object.assign(d, { date, start: s, end: e });
-      else { const rep = Math.max(1, Math.min(12, Number(document.getElementById('shRep').value || 1))); for (let i = 0; i < rep; i++) { const x = new Date(date + 'T00:00:00'); x.setDate(x.getDate() + 7 * i); state.shiftDrafts.push({ id: uid(), jobId: j.id, date: fmtDate(x), start: s, end: e }); } }
-      jv.ym = date.slice(0, 7); saveState(); closeModal(); renderJobsPage();
-    };
+  // ===== シフト登録（時間テンプレート＋予定を見ながら日付を選ぶ） =====
+  let sm = null;
+  const activeJobs = () => state.jobs.filter(j => j.status !== 'retired');
+  function toast(msg) {
+    const d = document.createElement('div'); d.className = 'sm-toast'; d.setAttribute('role', 'status'); d.textContent = msg;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 2600);
   }
+  // 保存したテンプレート → コマ → 過去によく入った時間 の順に候補を出す
+  function shiftTplsOf(j) {
+    const out = [], seen = new Set();
+    const add = (name, s, e, id, kind) => { if (!s || !e || (kind !== 'own' && seen.has(s + e))) return; seen.add(s + e); out.push({ name, start: s, end: e, id, kind }); };
+    (j.shiftTpls || []).forEach(t => add(t.name, t.start, t.end, t.id, 'own'));
+    if (j.shiftMode === 'koma') (j.koma || []).forEach(k => add(k.name, k.start, k.end, '', 'koma'));
+    const cnt = {};
+    state.events.forEach(e => { if (e.jobId === j.id && e.startTime && e.endTime) { const k = e.startTime + '|' + e.endTime; cnt[k] = (cnt[k] || 0) + 1; } });
+    Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 3).forEach(k => { const p = k.split('|'); add('よく使う', p[0], p[1], '', 'hist'); });
+    if (!out.length) { add('例：午前', '09:00', '13:00', '', 'ex'); add('例：夜', '17:00', '22:00', '', 'ex'); add('例：1日', '10:00', '18:00', '', 'ex'); }
+    return out;
+  }
+  function dayClassHits(ds, s, e) {
+    const a = hhmm2m(s); let b = hhmm2m(e); if (b <= a) b += 1440;
+    return classesForDow(new Date(ds + 'T00:00:00').getDay()).filter(x => {
+      const m = String(x.time).match(/(\d{1,2}):(\d{2})(?:\D+(\d{1,2}):(\d{2}))?/); if (!m) return false;
+      const cs = m[1] * 60 + Number(m[2]), ce = m[3] ? m[3] * 60 + Number(m[4]) : cs + 1;
+      return cs < b && ce > a;
+    });
+  }
+  function dayEventHits(ds, s, e, skipId) {
+    const a = hhmm2m(s); let b = hhmm2m(e); if (b <= a) b += 1440;
+    return state.events.filter(ev => {
+      if (ev.date !== ds || !ev.startTime || ev.id === skipId) return false;
+      const c = hhmm2m(ev.startTime); let d = ev.endTime ? hhmm2m(ev.endTime) : c + 60; if (d <= c) d += 1440;
+      return a < d && c < b;
+    });
+  }
+  // その日の予定・授業・下書きの一覧（シフト登録画面とシフト表の両方で使う）
+  function dayAgendaHtml(ds, skipId, noJobId) {
+    const evs = getEventsForDate(ds).filter(x => x.ev.id !== skipId && !(noJobId && x.ev.jobId === noJobId)), cs = classesForDow(new Date(ds + 'T00:00:00').getDay());
+    const dr = noJobId ? [] : (state.shiftDrafts || []).filter(x => x.date === ds && x.id !== skipId);
+    const row = (c, t, n) => `<div class="sm-ag"><i style="background:${c}"></i><span>${esc(t)}</span><b>${n}</b></div>`;
+    const h = evs.map(x => row(x.ev.color, x.isTarget ? '目標日' : x.ev.startTime ? x.ev.startTime + (x.ev.endTime ? '〜' + x.ev.endTime : '') : '終日', esc(x.ev.title)))
+      .concat(dr.map(x => row('#f59e0b', x.start + '〜' + x.end, esc((jobById(x.jobId) || {}).name || 'シフト') + '（下書き）')))
+      .concat(cs.map(x => row('#94a3b8', x.p + '限 ' + x.time, '🎓 ' + esc(x.c.name))));
+    return h.length ? h.join('') : '<div class="text-muted">予定も授業もありません</div>';
+  }
+  const dayLabel = ds => { const d = new Date(ds + 'T00:00:00'), hn = window.mykaleHoliday ? window.mykaleHoliday(ds) : ''; return `${d.getMonth() + 1}/${d.getDate()}（${DOWN[d.getDay()]}）${hn ? ' ' + hn : ''}`; };
+
+  function openShift(opt) {
+    opt = opt || {};
+    const js = activeJobs(), ed = opt.edit || null;
+    const j = jobById(ed ? ed.jobId : opt.jobId) || js.find(x => x.id === state.settings.lastShiftJob) || js[0];
+    if (!j) { toast('先に勤務先を登録してください'); openJobModal(null); return; }
+    sm = { edit: ed, jobId: j.id, dates: new Set(ed ? [ed.date] : opt.date ? [opt.date] : []), focus: ed ? ed.date : (opt.date || ''), ym: (ed ? ed.date : opt.date || opt.ym || todayStr()).slice(0, 7), start: '', end: '', del: false };
+    if (ed) { sm.start = ed.start; sm.end = ed.end; } else smInitTime();
+    openModal(ed ? 'シフトを編集' : 'シフトを登録', `<div id="smRoot"><div id="smTop"></div>
+      <div class="sm-time"><input type="time" id="smS" class="form-control" aria-label="開始時刻" value="${sm.start}"><span>〜</span><input type="time" id="smE" class="form-control" aria-label="終了時刻" value="${sm.end}"></div>
+      <div id="smSave"></div><div id="smCal"></div><div id="smDay"></div><div id="smBar" class="sm-bar"></div></div>`);
+    modalBody.scrollTop = 0;
+    const root = document.getElementById('smRoot');
+    root.addEventListener('click', e => { const t = e.target.closest('[data-s]'); if (t) smAction(t); });
+    ['smS', 'smE'].forEach(id => document.getElementById(id).addEventListener('input', e => { sm[id === 'smS' ? 'start' : 'end'] = e.target.value; smDraw(); }));
+    smDraw(); smSaveRow(false);
+  }
+  // カレンダーで選んだ日を引き継ぐ（今日のままなら未選択で開き、押しまちがいを防ぐ）
+  const openShiftOn = ds => openShift(ds && ds !== todayStr() ? { date: ds } : {});
+  function smInitTime() {
+    const j = jobById(sm.jobId), t = (j.lastTime && j.lastTime.start) ? j.lastTime : shiftTplsOf(j)[0];
+    sm.start = t.start; sm.end = t.end;
+  }
+  function smSaveRow(open) {
+    document.getElementById('smSave').innerHTML = open
+      ? `<div class="sm-save"><input type="text" id="smName" class="form-control" maxlength="12" placeholder="名前（例：早番）"><button type="button" class="btn btn-primary" data-s="tplSave">保存</button></div>`
+      : `<button type="button" class="sm-link" data-s="tplOpen">⭐ この時間をテンプレートに保存</button>`;
+  }
+  function smDraw() {
+    const j = jobById(sm.jobId), js = activeJobs(), tp = shiftTplsOf(j), ok = sm.start && sm.end, own = tp.some(t => t.kind === 'own');
+    document.getElementById('smTop').innerHTML =
+      (js.length > 1 && !sm.edit ? `<div class="jv-chips sm-jobs">${js.map(x => `<button type="button" class="${x.id === j.id ? 'on' : ''}" data-s="job" data-id="${x.id}"><i class="jb-dot" style="background:${x.color || '#3b82f6'}"></i> ${esc(x.name)}</button>`).join('')}</div>` : `<div class="sm-one"><i class="jb-dot" style="background:${j.color || '#3b82f6'}"></i> <b>${esc(j.name)}</b></div>`)
+      + `<div class="sm-h"><span>① 時間（タップで入力）</span>${own ? `<button type="button" class="sm-link" data-s="tplDel">${sm.del ? '完了' : '編集'}</button>` : ''}</div>
+      <div class="sm-tpls">${tp.map((t, i) => sm.del && t.kind === 'own' ? `<button type="button" class="del" data-s="tplRm" data-id="${t.id}" aria-label="${esc(t.name)}を削除"><small>${esc(t.name)}</small><b>× 削除</b></button>` : `<button type="button" class="${t.start === sm.start && t.end === sm.end ? 'on' : ''}" data-s="tpl" data-i="${i}"><small>${esc(t.name)}</small><b>${t.start}〜${t.end}</b></button>`).join('')}</div>`;
+    // カレンダー（予定・授業つき）
+    const [Y, M] = sm.ym.split('-').map(Number), lead = new Date(Y, M - 1, 1).getDay(), dim = new Date(Y, M, 0).getDate(), td = todayStr(), skip = sm.edit && sm.edit.id;
+    let c = DOWN.map((w, i) => `<button type="button" class="sm-w ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}" ${sm.edit ? 'disabled' : `data-s="dow" data-d="${i}" aria-label="${w}曜日をまとめて選ぶ"`}>${w}</button>`).join('') + '<i></i>'.repeat(lead);
+    for (let d = 1; d <= dim; d++) {
+      const ds = `${sm.ym}-${String(d).padStart(2, '0')}`, wk = new Date(Y, M - 1, d).getDay(), sel = sm.dates.has(ds);
+      const its = getEventsForDate(ds).filter(x => x.ev.id !== skip).map(x => ({ t: x.ev.title, c: x.ev.color })).concat((state.shiftDrafts || []).filter(x => x.date === ds && x.id !== skip).map(x => ({ t: '下書き', c: '#f59e0b' })));
+      const cl = classesForDow(wk).length, warn = sel && ok && dayEventHits(ds, sm.start, sm.end, skip).length;
+      c += `<button type="button" class="sm-d ${sel ? 'on' : ''} ${ds === td ? 'today' : ''} ${ds < td ? 'past' : ''} ${wk === 0 || isHoliday(ds) ? 'sun' : wk === 6 ? 'sat' : ''}" data-s="day" data-date="${ds}" aria-pressed="${sel}"><b>${d}${warn ? '⚠️' : ''}</b>${its.slice(0, 2).map(x => `<em style="background:${x.c}">${esc(x.t)}</em>`).join('')}${its.length > 2 ? `<small>+${its.length - 2}</small>` : cl && its.length < 2 ? `<small>授業${cl}</small>` : ''}</button>`;
+    }
+    document.getElementById('smCal').innerHTML = `<div class="sm-h"><span>② 日付${sm.edit ? '' : '（何日でも選べます）'}</span></div>
+      <div class="sm-nav"><button type="button" data-s="mv" data-d="-1" aria-label="前の月">◀</button><b>${Y}年${M}月</b><button type="button" data-s="mv" data-d="1" aria-label="次の月">▶</button></div><div class="sm-grid">${c}</div>${sm.edit ? '' : '<p class="text-muted sm-tip">曜日をタップすると、その曜日をまとめて選べます</p>'}`;
+    // その日の予定・重なり
+    const warnDays = ok ? [...sm.dates].sort().filter(ds => dayEventHits(ds, sm.start, sm.end, skip).length || dayClassHits(ds, sm.start, sm.end).length) : [];
+    document.getElementById('smDay').innerHTML = (sm.focus ? `<div class="sm-day"><div class="sm-dt">${dayLabel(sm.focus)}の予定</div>${dayAgendaHtml(sm.focus, skip)}</div>` : '')
+      + (warnDays.length ? `<div class="sm-warn">⚠️ 時間が重なっています<br>${warnDays.slice(0, 5).map(ds => `${dayLabel(ds)}：${dayEventHits(ds, sm.start, sm.end, skip).map(x => esc(x.title)).concat(dayClassHits(ds, sm.start, sm.end).map(x => '授業「' + esc(x.c.name) + '」')).join('、')}`).join('<br>')}${warnDays.length > 5 ? `<br>ほか${warnDays.length - 5}日` : ''}</div>` : '');
+    const n = sm.dates.size, p = ok ? calcShiftPay(sm.start, sm.end, j) : null, can = n && ok && sm.start !== sm.end;
+    document.getElementById('smBar').innerHTML = `<div class="sm-sum">${p ? `<b>${n}日</b>・1日${Math.round(p.workHours * 100) / 100}h・見込み<b>${yen(p.total * n)}</b>` : '時間を入力してください'}</div>
+      <div class="sm-btns">${sm.edit ? '' : `<button type="button" class="btn btn-secondary" data-s="draft" ${can ? '' : 'disabled'}>下書き</button>`}<button type="button" class="btn btn-primary" data-s="reg" ${can ? '' : 'disabled'}>${sm.edit ? '保存する' : n ? `${n}日ぶんを登録` : '日付を選んでください'}</button></div>`;
+  }
+  function smAction(t) {
+    const a = t.dataset.s, j = jobById(sm.jobId);
+    const setT = () => { document.getElementById('smS').value = sm.start; document.getElementById('smE').value = sm.end; };
+    if (a === 'job') { sm.jobId = t.dataset.id; sm.del = false; smInitTime(); setT(); smDraw(); }
+    else if (a === 'tpl') { const x = shiftTplsOf(j)[Number(t.dataset.i)]; sm.start = x.start; sm.end = x.end; setT(); smDraw(); }
+    else if (a === 'tplOpen') { smSaveRow(true); document.getElementById('smName').focus(); }
+    else if (a === 'tplSave') {
+      if (!sm.start || !sm.end) { toast('時間を入力してください'); return; }
+      const name = document.getElementById('smName').value.trim() || 'シフト';
+      j.shiftTpls = (j.shiftTpls || []).filter(x => !(x.name === name && x.start === sm.start && x.end === sm.end));
+      j.shiftTpls.push({ id: uid(), name, start: sm.start, end: sm.end }); saveState(); smSaveRow(false); smDraw(); toast(`「${name}」を保存しました`);
+    }
+    else if (a === 'tplDel') { sm.del = !sm.del; smDraw(); }
+    else if (a === 'tplRm') { j.shiftTpls = (j.shiftTpls || []).filter(x => x.id !== t.dataset.id); if (!j.shiftTpls.length) sm.del = false; saveState(); smDraw(); }
+    else if (a === 'mv') { const [Y, M] = sm.ym.split('-').map(Number); sm.ym = fmtDate(new Date(Y, M - 1 + Number(t.dataset.d), 1)).slice(0, 7); smDraw(); }
+    else if (a === 'day') {
+      const ds = t.dataset.date; sm.focus = ds;
+      if (sm.edit) sm.dates = new Set([ds]); else if (sm.dates.has(ds)) sm.dates.delete(ds); else sm.dates.add(ds);
+      smDraw();
+    }
+    else if (a === 'dow') {
+      const [Y, M] = sm.ym.split('-').map(Number), td = todayStr(), l = [];
+      for (let d = 1; d <= new Date(Y, M, 0).getDate(); d++) { const x = new Date(Y, M - 1, d), ds = fmtDate(x); if (x.getDay() === Number(t.dataset.d) && (ds >= td || sm.ym < td.slice(0, 7))) l.push(ds); }
+      const all = l.length && l.every(x => sm.dates.has(x)); l.forEach(x => all ? sm.dates.delete(x) : sm.dates.add(x)); smDraw();
+    }
+    else if (a === 'reg' || a === 'draft') {
+      const ds = [...sm.dates].sort(); if (!ds.length || !sm.start || !sm.end) return;
+      let n = 0, dup = 0; state.shiftDrafts = state.shiftDrafts || [];
+      if (sm.edit) {
+        if (sm.edit.kind === 'd') { const x = state.shiftDrafts.find(y => y.id === sm.edit.id); if (x) Object.assign(x, { date: ds[0], start: sm.start, end: sm.end }); }
+        else { const x = state.events.find(y => y.id === sm.edit.id); if (x) Object.assign(x, { date: ds[0], startTime: sm.start, endTime: sm.end }); }
+      } else ds.forEach(d => {
+        if (state.events.some(e => e.jobId === j.id && e.date === d && e.startTime === sm.start && e.endTime === sm.end) || (a === 'draft' && state.shiftDrafts.some(x => x.jobId === j.id && x.date === d && x.start === sm.start && x.end === sm.end))) { dup++; return; }
+        if (a === 'draft') state.shiftDrafts.push({ id: uid(), jobId: j.id, date: d, start: sm.start, end: sm.end });
+        else {
+          state.shiftDrafts = state.shiftDrafts.filter(x => !(x.jobId === j.id && x.date === d && x.start === sm.start && x.end === sm.end));
+          state.events.push({ id: uid(), title: j.name, date: d, targetDate: '', startTime: sm.start, endTime: sm.end, category: 'バイト', jobId: j.id, color: j.color || '#ef4444', done: false });
+        }
+        n++;
+      });
+      j.lastTime = { start: sm.start, end: sm.end }; state.settings.lastShiftJob = j.id; saveState();
+      const ed = sm.edit; if (currentPage === 'jobs') { jv.ym = ds[0].slice(0, 7); jv.sel = ds[0]; }
+      closeModal(); const y = window.scrollY; renderCurrentPage(); window.scrollTo(0, y);
+      toast(ed ? '変更を保存しました' : `${n}日ぶんを${a === 'draft' ? '下書きに保存' : 'カレンダーに登録'}しました${dup ? `（${dup}日は登録済み）` : ''}`);
+    }
+  }
+  function goCalendar(ds) { selectedDate = ds; calYear = Number(ds.slice(0, 4)); calMonth = Number(ds.slice(5, 7)) - 1; navigateTo('calendar'); window.scrollTo(0, 0); }
+  function goShiftTable(ds) {
+    const e = state.events.find(x => x.date === ds && x.jobId && jobById(x.jobId)), j = e ? jobById(e.jobId) : jobById(state.settings.lastShiftJob) || activeJobs()[0]; if (!j) return;
+    jobsGo('shifts', j.id); jv.ym = ds.slice(0, 7); jv.sel = ds; jv.mode = 'cal'; renderJobsPage(); window.scrollTo(0, 0);
+  }
+  // バイト画面のいちばん上に出す「シフト」カード
+  function renderShiftQuick() {
+    const el = document.getElementById('shiftQuick'), fab = document.getElementById('salaryFab'); if (!el) return;
+    const js = activeJobs(), ym = todayStr().slice(0, 7); fab.style.display = js.length ? '' : 'none';
+    el.innerHTML = `<div class="card-title"><span>💼 シフト</span><button class="btn btn-primary btn-sm" data-q="add">${js.length ? '＋ シフトを登録' : '＋ 勤務先を登録'}</button></div>` + (js.length ? js.map(j => {
+      const evs = state.events.filter(e => e.jobId === j.id && e.startTime && e.endTime), m = evs.filter(e => e.date.slice(0, 7) === ym);
+      const next = evs.filter(e => e.date >= todayStr() && !e.done).sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))[0], dr = (state.shiftDrafts || []).filter(x => x.jobId === j.id).length;
+      return `<div class="sq-job"><div class="sq-n"><i class="jb-dot" style="background:${j.color || '#3b82f6'}"></i><b>${esc(j.name)}</b><small>今月${m.length}回・${yen(m.reduce((s, e) => s + calcShiftPay(e.startTime, e.endTime, j).total, 0))}</small></div>
+        <div class="text-muted">次のシフト：${next ? `${dayLabel(next.date)} ${next.startTime}〜${next.endTime}` : 'なし'}${dr ? `　下書き${dr}件` : ''}</div>
+        <div class="sq-b"><button data-q="add" data-id="${j.id}">＋ 登録</button><button data-q="tbl" data-id="${j.id}">📅 シフト表</button><button data-q="sheet" data-id="${j.id}">📝 希望表</button></div></div>`;
+    }).join('') : '<div class="text-muted">勤務先を登録すると、ここからすぐにシフトを入れられます。</div>');
+  }
+  document.getElementById('shiftQuick').addEventListener('click', e => {
+    const t = e.target.closest('[data-q]'); if (!t) return; const q = t.dataset.q, id = t.dataset.id;
+    if (q === 'add') openShift({ jobId: id }); else { jobsGo(q === 'tbl' ? 'shifts' : 'sheet', id); window.scrollTo(0, 0); }
+  });
+  document.getElementById('salaryFab').addEventListener('click', () => openShift());
+  document.getElementById('calShiftBtn').addEventListener('click', () => openShiftOn(selectedDate));
+  document.getElementById('calTableBtn').addEventListener('click', () => goShiftTable(selectedDate));
   function setPath(o, path, val) { const k = path.split('.'); let c = o; for (let i = 0; i < k.length - 1; i++) c = c[k[i]]; c[k[k.length - 1]] = val; }
   function jobsAction(t) {
     const j = jobById(jv.jobId), wk = jv.wk, a = t.dataset.a, d = Number(t.dataset.d), i = Number(t.dataset.i), sy = window.scrollY;
@@ -4059,7 +4248,9 @@ if ('serviceWorker' in navigator) {
     }
     else if (a === 'toWish') { jobsGo('wish', j.id); }
     else if (a === 'mprev' || a === 'mnext') { const [Y, M] = jv.ym.split('-').map(Number), n = new Date(Y, M - 1 + (a === 'mnext' ? 1 : -1), 1); jv.ym = fmtDate(n).slice(0, 7); jv.msg = ''; re(); }
-    else if (a === 'addShift') shiftModal(null, t.dataset.date || '');
+    else if (a === 'addShift') openShift({ jobId: j.id, date: t.dataset.date || '', ym: jv.ym });
+    else if (a === 'toCal') goCalendar(jv.sel && jv.sel.slice(0, 7) === jv.ym ? jv.sel : jv.ym === todayStr().slice(0, 7) ? todayStr() : jv.ym + '-01');
+    else if (a === 'wsTpl') { const x = sheetData(j)[t.dataset.date]; if (x) { x.from = t.dataset.f; x.to = t.dataset.t; saveState(); re(); } }
     else if (a === 'selDay') { jv.sel = jv.sel === t.dataset.date ? '' : t.dataset.date; re(); }
     else if (a === 'vmode') { jv.mode = t.dataset.v; re(); }
     else if (a === 'toSheet') { jobsGo('sheet', j.id); }
@@ -4080,9 +4271,9 @@ if ('serviceWorker' in navigator) {
       const fb = () => { const ta = document.getElementById('sheetOut'); ta.removeAttribute('readonly'); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { t.textContent = '長押しでコピーしてください'; } ta.setAttribute('readonly', ''); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fb); else fb();
     }
-    else if (a === 'editDraft') shiftModal(t.dataset.id);
+    else if (a === 'editDraft') { const x = state.shiftDrafts.find(y => y.id === t.dataset.id); if (x) openShift({ edit: { ...x, kind: 'd' } }); }
     else if (a === 'delDraft') { state.shiftDrafts = state.shiftDrafts.filter(x => x.id !== t.dataset.id); saveState(); re(); }
-    else if (a === 'editReg') openEventModal(t.dataset.id);
+    else if (a === 'editReg') { const x = state.events.find(y => y.id === t.dataset.id); if (x) openShift({ edit: { id: x.id, jobId: x.jobId, date: x.date, start: x.startTime, end: x.endTime || x.startTime, kind: 'r' } }); }
     else if (a === 'delReg') { if (!confirm('カレンダーからこのシフトを削除しますか？')) return; state.events = state.events.filter(x => x.id !== t.dataset.id); saveState(); re(); }
     else if (a === 'clearDrafts') { if (!confirm('この月の下書きをすべて削除しますか？')) return; state.shiftDrafts = state.shiftDrafts.filter(x => !(x.jobId === j.id && x.date.slice(0, 7) === jv.ym)); saveState(); re(); }
     else if (a === 'auto') {
