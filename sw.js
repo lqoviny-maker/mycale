@@ -1,39 +1,24 @@
-const CACHE = 'mycale-v3';
-const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
-const WAIT_MS = 4000; // サイトの返事がこれより遅いときは、保存済みの画面を出す
-
+// マイカレ Service Worker：通信できるときは常に最新版、オフライン時は保存済みの画面を表示
+const CACHE = 'mykale-holiday-v1';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(
+    ['./', './index.html', './manifest.json', './apple-touch-icon.png'].map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {}))
+  )));
 });
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
-
-async function saved(req) {
-  const c = await caches.open(CACHE);
-  return (await c.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? c.match('./index.html') : undefined);
-}
-
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // 正常に取れたときだけ保存する（エラー画面で上書きしない）
-  const net = fetch(req).then(async res => {
-    if (res.ok && !res.redirected) {
-      const copy = res.clone();
-      const c = await caches.open(CACHE);
-      await c.put(req, copy).catch(() => {});
-    }
-    return res;
-  });
-  e.waitUntil(net.catch(() => {}));
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith((async () => {
-    const slow = new Promise(r => setTimeout(r, WAIT_MS, null));
-    const res = await Promise.race([net.catch(() => null), slow]);
-    if (res && res.ok) return res;
-    return (await saved(req)) || res || net;
+    const c = await caches.open(CACHE);
+    try {
+      const res = await fetch(e.request.mode === 'navigate' ? new Request(u.href, { cache: 'no-cache' }) : e.request);
+      if (res.ok) c.put(e.request, res.clone()).catch(() => {});
+      return res;
+    } catch (err) {
+      const hit = await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await c.match('./index.html') : null);
+      return hit || Response.error();
+    }
   })());
 });
