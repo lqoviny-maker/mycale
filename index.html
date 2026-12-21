@@ -1108,6 +1108,20 @@
   #pageHint{display:flex;align-items:flex-start;gap:8px;background:var(--primary-light);border-radius:12px;padding:10px 4px 10px 12px;margin-bottom:12px;font-size:13px;line-height:1.55}#pageHint p{flex:1;margin:0}#pageHint button{border:0;background:none;color:var(--text-sub);font-size:14px;padding:2px 12px;min-height:28px}
   .te-p{font-size:12.5px;line-height:1.5;color:var(--text-sub);margin:-4px 0 8px}.te-pt{background:var(--soft,#f6f7f9);border-radius:10px;padding:10px;margin-bottom:10px}.te-pt>label:not(.te-f){display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.te-pt input[type=checkbox]{width:20px;height:20px;flex:none}.te-pt>small{display:block;font-size:12px;color:var(--text-sub);margin-top:4px}
   .te-ps button{min-width:0}.te-ps .nm{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}.mv-h small.cl{color:var(--text);font-size:13px;font-weight:600}.mv-tip{font-size:13px;line-height:1.55;border:1px solid var(--border);background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  /* もうすぐの予定・日付の画面・今日の編集 */
+  .so-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.so-t b{font-size:15px}.so-t small{font-size:12px;color:var(--text-sub)}.so-r{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border)}.so-r[data-so]{cursor:pointer}.so-r:last-child{padding-bottom:0}.so-d{flex:none;width:42px;height:42px;border-radius:12px;background:var(--primary-light);color:var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px;line-height:1.1}.so-d small{font-size:10px}.so-m{flex:1;min-width:0}.so-m b{display:block;font-size:14.5px;overflow-wrap:anywhere}.so-m small{font-size:12px;color:var(--text-sub)}.so-p{flex:none;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--primary-light);color:var(--primary)}.so-d.ng,.so-p.ng{background:#fee2e2;color:#b91c1c}.so-d.wr,.so-p.wr{background:#fef3c7;color:#92400e}.so-ok{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700}
+  #daySheet{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center}#daySheet.open{display:flex}.ds-p{width:100%;max-width:640px;max-height:78vh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(18px + var(--safe-bottom))}.ds-x{border:0;background:var(--soft,#f3f4f6);color:var(--text);border-radius:50%;width:34px;height:34px;margin-left:10px;font-size:14px}
+  .hm-sub.row{display:flex}.he{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}.he b{flex:1;font-size:14px;min-width:0}.he.off b{color:var(--text-sub);font-weight:500}.he-m{display:flex;gap:4px}.he-m button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;width:34px;height:34px;font-size:11px}.he-m button:disabled{opacity:.3}
+  .ic{flex:none;width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;position:relative;overflow:hidden;color:var(--k)}.ic::before{content:"";position:absolute;inset:0;background:var(--k);opacity:.15}.ic svg{position:relative;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .drawer-header button{color:var(--text)!important}.nav-item:has(.ic){padding:8px 12px}.nav-item .ic+span{min-width:0;overflow-wrap:anywhere}.nav-item.active .ic{background:var(--card)}.header-btn .ic{width:34px;height:34px}.vo-i{display:flex;align-items:center;gap:10px}
+  html[data-skin="night"] .ic{filter:brightness(1.25)}html[data-skin="night"] .ic::before{opacity:.26}
+  /* 時間割の淡い色・色の選択 */
+  .tt-table td{height:104px;padding:2px}.tt-table th.now{background:var(--primary-light);color:var(--primary)}.tt-class-card,.tt-soft{background:rgba(var(--c),var(--a));color:var(--text)}.tt-class-card{border-radius:12px;padding:6px 5px 5px;gap:3px}.tt-class-name{font-size:11px;font-weight:700;line-height:1.3;-webkit-line-clamp:3;overflow-wrap:anywhere}
+  .tt-pills{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.tt-pills>div{font-size:9.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:1px 6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;opacity:1;background:var(--card);border:1px solid transparent;color:var(--text)}.tt-pills .tt-att{font-size:9px;padding:1px 3px;letter-spacing:-.03em;color:#15803d;border-color:#22c55e}.tt-pills .tt-warn-caution{color:#b45309;border-color:#f59e0b}.tt-pills .tt-warn-danger{color:#dc2626;border-color:#ef4444}
+  html[data-skin="night"] .tt-class-card,html[data-skin="night"] .tt-soft{background:rgba(var(--c),.3)}html[data-skin="night"] .tt-pills .tt-att{color:#86efac;background:var(--card)}html[data-skin="night"] .tt-pills .tt-warn-caution{color:#fcd34d;background:var(--card)}html[data-skin="night"] .tt-pills .tt-warn-danger{color:#fca5a5;background:var(--card)}
+  .tt-table th:first-child{width:38px}.tt-tm{display:flex;flex-direction:column;justify-content:space-between;align-items:center;height:94px}.tt-tm span{font-size:10px;color:var(--text-sub);min-height:13px}.tt-tm b{font-size:15px}
+  @media(max-width:384px){.tt-class-card{padding:5px 3px}.tt-pills .tt-att{font-size:8.5px;padding:1px 2px}}
+  .color-grid .cx{display:none}.color-grid.more{grid-template-columns:repeat(8,1fr);gap:7px}.color-grid.more .cx{display:block}.color-grid.more .color-dot{border-radius:9px}.color-dot.soft{background:rgba(var(--c),var(--a));border:1.5px solid rgba(var(--c),.55)}.color-dot.selected{border:3px solid var(--text)}
   /* 長期休暇・カウントダウン */
   .vac-sp{--v:#db2777;--vb:rgba(236,72,153,.10)}.vac-su{--v:#b45309;--vb:rgba(245,158,11,.13)}.vac-wi{--v:#2563eb;--vb:rgba(59,130,246,.11)}.vac-ot{--v:#64748b;--vb:rgba(100,116,139,.12)}
   .cal-cell[class*="vac-"]:not(.selected){background:linear-gradient(var(--vb),var(--vb)),var(--card)}.vb{height:13px;line-height:13px;font-size:9px;font-weight:800;color:#fff;background:var(--v);margin:0 -2px 2px;padding:0 3px;white-space:nowrap;overflow:hidden;flex:none}.vb.st{margin-left:1px;border-radius:7px 0 0 7px}.vb.en{margin-right:1px;border-radius:0 7px 7px 0}.vb.st.en{border-radius:7px}
@@ -1278,7 +1292,7 @@
 
   <section id="page-calendar" class="page">
     <div id="calCount"></div>
-    <div id="reminderBanner" class="reminder-banner" style="display:none;"></div>
+    <div id="reminderBanner" class="card" style="display:none;"></div>
 
     <div class="card" style="padding: 10px;">
       <div class="cal-header">
@@ -1302,15 +1316,6 @@
         <button class="btn btn-secondary btn-block" id="calTableBtn">📅 シフト表</button>
       </div>
       <div style="text-align:right"><button type="button" class="sm-link" id="calViewBtn" style="padding-bottom:0">👁 表示の切り替え</button></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span id="selectedDateTitle">選択日の予定</span>
-        <span class="text-muted" id="selectedDateCount">0件</span>
-      </div>
-      <div id="selectedDateList"></div>
-      <div id="selectedDateClasses"></div>
     </div>
   </section>
 
@@ -1567,6 +1572,19 @@
 
 </main>
 
+<!-- 選んだ日の予定 -->
+<div id="daySheet">
+    <div class="ds-p">
+      <div class="card-title">
+        <span id="selectedDateTitle">選択日の予定</span>
+        <span><span class="text-muted" id="selectedDateCount">0件</span><button type="button" class="ds-x" id="dayClose" aria-label="閉じる">✕</button></span>
+      </div>
+      <div id="selectedDateList"></div>
+      <div id="selectedDateClasses"></div>
+      <button type="button" class="btn btn-primary btn-block" id="dayAdd" style="margin-top:14px">＋ この日に予定を追加</button>
+    </div>
+</div>
+
 <!-- Universal Modal -->
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal-sheet">
@@ -1692,6 +1710,28 @@ if ('serviceWorker' in navigator) {
 
 (() => {
   const STORAGE_KEY = 'mycale_dokkyo_v2';
+
+  // 「もっと色を選ぶ」で出る色（標準の12色とあわせて48色）
+  const MORE_COLORS = [
+    ['さくら', '#fbcfe8'], ['コーラル', '#fecaca'], ['ピーチ', '#fed7aa'], ['クリーム', '#fde68a'], ['レモン', '#fef08a'], ['ライム', '#d9f99d'], ['ミント', '#bbf7d0'], ['アクア', '#a5f3fc'], ['そら', '#bae6fd'], ['あじさい', '#c7d2fe'], ['ラベンダー', '#ddd6fe'], ['ライラック', '#f5d0fe'],
+    ['サーモン', '#fb7185'], ['あんず', '#fb923c'], ['ひまわり', '#fbbf24'], ['わかば', '#a3e635'], ['クローバー', '#4ade80'], ['ひすい', '#34d399'], ['ターコイズ', '#2dd4bf'], ['スカイ', '#38bdf8'], ['つゆくさ', '#60a5fa'], ['すみれ', '#a78bfa'], ['オーキッド', '#e879f9'], ['つつじ', '#f472b6'],
+    ['ワイン', '#9f1239'], ['れんが', '#b45309'], ['オリーブ', '#4d7c0f'], ['もり', '#15803d'], ['ふかみどり', '#0f766e'], ['うみ', '#0369a1'], ['ネイビー', '#1e3a8a'], ['なす', '#5b21b6'], ['ぶどう', '#86198f'], ['ココア', '#78350f'], ['グレージュ', '#a8a29e'], ['すみ', '#334155']
+  ].map(([n, h]) => ({ name: n, short: n, hex: h }));
+  const rgbOf = h => { const m = /^#?([0-9a-f]{6})/i.exec(h || '') || [0, '3b82f6'], v = parseInt(m[1], 16); return [v >> 16, v >> 8 & 255, v & 255]; };
+  const lumOf = h => { const [a, b, c] = rgbOf(h).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * a + .7152 * b + .0722 * c; };
+  const inkOn = h => lumOf(h) > .5 ? '#1f2937' : '#fff';           // 淡い色の上は濃い文字にする
+  const tintA = h => lumOf(h) > .5 ? .6 : .24;                      // 時間割の色の濃さ
+  const tint = h => `--c:${rgbOf(h).join(',')};--a:${tintA(h)}`;
+  const tintHex = h => '#' + rgbOf(h).map(x => Math.round(255 - (255 - x) * tintA(h)).toString(16).padStart(2, '0')).join(''); // 書き出し用（白い紙の上）
+  let moreC = false;
+  // 色の選択欄。標準の12色のあとに、かくれた36色を付ける
+  function colorDots(sel, attr, o = {}) {
+    const q = String(sel || '').toLowerCase(), base = o.base || COLORS, ex = MORE_COLORS.filter(c => !o.deep || lumOf(c.hex) < .52), dot = (c, x) => `<button type="button" class="color-dot ${x ? 'cx' : ''} ${o.soft ? 'soft' : ''} ${c.hex.toLowerCase() === q ? 'selected' : ''}" ${attr}="${c.hex}" style="${o.soft ? tint(c.hex) : `background:${c.hex}`}" title="${c.name}" aria-label="${c.name}"></button>`;
+    return { html: base.map(c => dot(c)).join('') + ex.map(c => dot(c, 1)).join(''), open: moreC || ex.some(c => c.hex === q), n: base.length + ex.length };
+  }
+  const moreBtn = d => `<button type="button" class="sm-link" data-morec="${d.n}">${d.open ? '色を少なくする' : `🎨 もっと色を選ぶ（全${d.n}色）`}</button>`;
+  const colorGrid = (id, sel, attr, o) => { const d = colorDots(sel, attr, o); return `<div class="color-grid ${d.open ? 'more' : ''}" id="${id}">${d.html}</div>${moreBtn(d)}`; };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-morec]'); if (!b) return; const on = b.previousElementSibling.classList.toggle('more'); moreC = on; b.textContent = on ? '色を少なくする' : `🎨 もっと色を選ぶ（全${b.dataset.morec}色）`; });
 
   const COLORS = [
     { name: 'レッド(バイト)', short: 'レッド', hex: '#ef4444' },
@@ -1956,6 +1996,7 @@ if ('serviceWorker' in navigator) {
   drawerBackdrop.addEventListener('click', closeDrawer);
 
   function navigateTo(page, customId = null) {
+    closeDay();
     currentPage = page;
     currentCustomPageId = customId;
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -1986,6 +2027,29 @@ if ('serviceWorker' in navigator) {
 
   document.getElementById('settingsBtn').addEventListener('click', () => navigateTo('settings'));
 
+  /* 目次などのマーク（同じ線の形＋項目ごとの淡い色） */
+  const ICONS = {
+    home: ['#3b82f6', '<path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>'],
+    routine: ['#10b981', '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.2 12.3 2.7 2.7 5-5.6"/>'],
+    calendar: ['#f43f5e', '<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/>'],
+    timetable: ['#8b5cf6', '<path d="M12 5 2.8 9.5 12 14l9.2-4.5z"/><path d="M6.5 11.6v4.6c1.6 1.5 3.4 2.2 5.5 2.2s3.9-.7 5.5-2.2v-4.6"/>'],
+    credits: ['#6366f1', '<path d="M6.5 3.5H18a1.5 1.5 0 0 1 1.5 1.5v15.5H7A2.5 2.5 0 0 1 4.5 18V5.5a2 2 0 0 1 2-2z"/><path d="M4.5 18A2.5 2.5 0 0 1 7 15.5h12.5M9 8h6.5"/>'],
+    salary: ['#f59e0b', '<circle cx="12" cy="12" r="8.5"/><path d="m8.8 7.8 3.2 4.4 3.2-4.4M12 12.2v4.5M9.3 12.4h5.4M9.3 14.7h5.4"/>'],
+    shopping: ['#ec4899', '<path d="M5.5 8.5h13l1 10.5a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z"/><path d="M8.5 11V7.2a3.5 3.5 0 0 1 7 0V11"/>'],
+    links: ['#64748b', '<path d="M10 14a4 4 0 0 0 5.8.2l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4"/><path d="M14 10a4 4 0 0 0-5.8-.2l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4"/>'],
+    commute: ['#14b8a6', '<rect x="5.5" y="3.5" width="13" height="13.5" rx="3"/><path d="M5.5 11h13M12 3.5V11M8.5 17l-2 3.5M15.5 17l2 3.5"/><path d="M8.8 14h.01M15.2 14h.01"/>'],
+    view: ['#0ea5e9', '<path d="M12 15V4M8 7.8 12 4l4 3.8"/><path d="M4.5 13.5V18A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5v-4.5"/>'],
+    settings: ['#64748b', '<path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9"/><circle cx="15.8" cy="7" r="2.7"/><circle cx="8.2" cy="17" r="2.7"/>'],
+    menu: ['#64748b', '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>'],
+    check: ['#10b981', '<path d="m4 6.5 1.5 1.5L8.5 5M4 16.5 5.5 18l3-3M12 7h8M12 17h8"/>'],
+    cards: ['#6366f1', '<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13.5" width="16" height="7" rx="2"/>'],
+    memo: ['#f59e0b', '<path d="M6 3.5h8.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V4.5a1 1 0 0 1 1-1z"/><path d="M8.5 11h7M8.5 14h7M8.5 17h4"/>'],
+    progress: ['#ec4899', '<path d="M5 20.5V13M12 20.5V4M19 20.5V9"/>'],
+    kanban: ['#8b5cf6', '<rect x="4" y="4" width="4.5" height="16" rx="1.5"/><rect x="10" y="4" width="4.5" height="11" rx="1.5"/><rect x="16" y="4" width="4.5" height="7" rx="1.5"/>']
+  };
+  function icon(k) { const [c, p] = ICONS[k] || ICONS.check; return `<i class="ic" style="--k:${c}" aria-hidden="true"><svg viewBox="0 0 24 24">${p}</svg></i>`; }
+  const noMark = t => t.replace(/^\S+\s/, '');
+  [['menuBtn', 'menu'], ['viewBtn', 'view'], ['settingsBtn', 'settings']].forEach(([b, k]) => { document.getElementById(b).innerHTML = icon(k); });
   function renderDrawer() {
     const nav = document.getElementById('drawerNav');
     const fixed = [
@@ -2007,7 +2071,7 @@ if ('serviceWorker' in navigator) {
     const cmId = cmP.id;
     let html = fixed.filter(item => menuOn(item.id)).map(item => `
       <button class="nav-item ${(item.id === 'commute' ? currentPage === 'custom' && currentCustomPageId === cmId : currentPage === item.id) ? 'active' : ''}" data-nav="${item.id}">
-        ${esc(menuLabel(item.id, item.label))}
+        ${icon(item.id)}<span>${esc(noMark(menuLabel(item.id, item.label)))}</span>
       </button>
     `).join('');
 
@@ -2017,7 +2081,7 @@ if ('serviceWorker' in navigator) {
       html += extra.map(cp => `
         <div class="nav-item-custom">
           <button class="nav-item ${currentPage === 'custom' && currentCustomPageId === cp.id ? 'active' : ''}" data-custom="${cp.id}" style="flex:1;">
-            ${LAYOUT_ICONS[cp.layout || 'check'] || '📌'} ${esc(cp.name)}
+            ${icon(cp.layout || 'check')}<span>${esc(cp.name)}</span>
           </button>
           <button class="nav-del-btn" data-del-custom="${cp.id}" title="削除">✕</button>
         </div>
@@ -2094,7 +2158,7 @@ if ('serviceWorker' in navigator) {
   const PAGE_HINTS = {
     home: '今日の予定・授業・移動・バイトをまとめて見る画面です。くわしい内容は「開く」から見られます。',
     routine: '毎日くり返すことを登録します。チェックは翌日に自動で外れます。',
-    calendar: '日付をタップすると、その日の予定と授業が下に出ます。予定・ToDo・シフトもここから追加できます。',
+    calendar: '日付をタップすると、その日の予定と授業が開きます。試験や催しは、予定を追加するときに「あと何日」を出せます。',
     timetable: '空いたコマを押すと授業を登録、登録済みのコマを押すと出欠やメモを開きます。写真からの入力もできます。',
     credits: '取った科目と成績を入れると、卒業まであと何単位かが分かります。科目は時間割から取り込めます。',
     salary: '「＋」でシフトを登録すると、給料と年収の壁までの残りを自動で計算します。',
@@ -2136,7 +2200,7 @@ if ('serviceWorker' in navigator) {
   // =========================
   function renderCalendarPage() {
     document.getElementById('calShiftRow').style.display = isShown('calShift') && menuOn('salary') && state.jobs.some(j => j.status !== 'retired') ? 'flex' : 'none';
-    renderReminders(); gid('calCount').innerHTML = vacCard(true) + cdStrip(true);
+    renderReminders(); gid('calCount').innerHTML = vacCard(true) + cdStrip();
     document.getElementById('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
     const grid = document.getElementById('calGrid');
     const firstDay = new Date(calYear, calMonth, 1).getDay();
@@ -2173,7 +2237,7 @@ if ('serviceWorker' in navigator) {
       const items = getEventsForDate(dStr).filter(x => !x.ev.jobId || isShown('calJobs')).sort((a, b) => (b.ev.cd ? 1 : 0) - (a.ev.cd ? 1 : 0)), vb = isShown('vac') ? vacBand(dStr, dow) : null, big = items.some(x => x.ev.cd && !x.ev.done);
       const badges = items.slice(0, 3).map(it => {
         const prefix = it.isTarget ? '🎯' : '';
-        return it.ev.cd ? `<div class="cal-badge cdb ${it.ev.done ? 'done' : ''}">${esc(it.ev.cd)}${esc(it.ev.title)}</div>` : `<div class="cal-badge ${it.ev.done ? 'done' : ''}" style="background:${it.ev.color};">${prefix}${esc(it.ev.title)}</div>`;
+        return it.ev.cd ? `<div class="cal-badge cdb ${it.ev.done ? 'done' : ''}">${esc(it.ev.cd)}${esc(it.ev.title)}</div>` : `<div class="cal-badge ${it.ev.done ? 'done' : ''}" style="background:${it.ev.color};color:${inkOn(it.ev.color)}">${prefix}${esc(it.ev.title)}</div>`;
       }).join('');
       const more = items.length > 3 ? `<div style="font-size:8px;color:var(--text-sub);text-align:center;">+${items.length - 3}件</div>` : '';
 
@@ -2186,7 +2250,7 @@ if ('serviceWorker' in navigator) {
     grid.querySelectorAll('.cal-cell').forEach(cell => {
       cell.addEventListener('click', () => {
         selectedDate = cell.dataset.date;
-        renderCalendarPage();
+        renderCalendarPage(); openDay();
       });
     });
 
@@ -2337,12 +2401,13 @@ if ('serviceWorker' in navigator) {
     const el = document.getElementById('homeArea'); if (!el) return;
     const now = new Date(), tS = fmtDate(now), dow = now.getDay(), W = ['日', '月', '火', '水', '木', '金', '土'];
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    const lim = Number(state.settings.reminderDays ?? 3), h = [];
-    h.push(`<div class="hm-date">${now.getMonth() + 1}月${now.getDate()}日（${W[dow]}）</div><div class="hm-sub">今日やることのまとめです</div>`);
+    const lim = Number(state.settings.reminderDays ?? 3), parts = [];
+    let hk = 'top'; const h = { push: x => parts.push([hk, x]) }; // hk＝今作っている項目の名前
+    h.push(`<div class="hm-date">${now.getMonth() + 1}月${now.getDate()}日（${W[dow]}）</div><div class="hm-sub row"><span>今日やることのまとめです</span><button class="hm-more" data-hm="edit">表示を編集 ›</button></div>`);
 
-    h.push(vacCard(false) + cdStrip(false));
+    hk = 'vac'; h.push(vacCard(false)); hk = 'count'; h.push(cdStrip()); hk = 'quick';
     h.push(`<div class="hm-quick"><button class="btn btn-primary" data-hm="add">＋ 予定を追加</button><button class="btn btn-secondary" data-hm="cal">📅 カレンダー</button>${activeJobs().length && menuOn('salary') && isShown('homeShift') ? '<button class="btn btn-secondary" style="grid-column:1/-1" data-hm="shift">💼 シフト登録</button>' : ''}</div>`);
-    // 年収の壁の警告
+    hk = 'wall';
     (function () {
       const yr = now.getFullYear(), defs = wallDefsForYear(yr); if (!defs || !state.jobs.length || !menuOn('salary')) return;
       const yi = calcYearIncome(yr), sel = defs.filter(w => (state.settings.selectedWalls || []).includes(w.id));
@@ -2353,10 +2418,12 @@ if ('serviceWorker' in navigator) {
       if (over.length) h.push(`<div class="hm-bk" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5">🚨 <b>${esc(over[0].w.label)}</b>を${yen(-over[0].remain)}超えています（${yr}年の見込み）。<br><small>扶養や税金への影響は、家族・勤務先・自治体で必ず確認してください。</small></div>`);
       if (near.length) { const n = near[0]; h.push(`<div class="hm-bk warn">⚠️ <b>${esc(n.w.label)}</b>まであと<b>${yen(n.remain)}</b>（${Math.round(n.pct)}%）<br><small>${mLeft}か月で割ると 月あたり約${yen(Math.floor(n.remain / mLeft))}まで。<button class="hm-more" data-hm="salary" style="margin-left:4px">壁を確認 ›</button></small></div>`); }
     })();
+    hk = 'top';
     if (!state.settings.userType) h.push(`<div class="hm-bk" style="background:var(--primary-light);border:1px solid var(--border)">👤 学生・社会人などのタイプを選ぶと、メニューを合わせられます。<br><button class="btn btn-primary btn-sm" data-hm="setup" style="margin-top:6px">タイプを選ぶ</button> ${FIRST_RUN ? '' : '<button class="btn btn-secondary btn-sm" data-hm="setupx" style="margin-top:6px">このまま使う（大学生）</button>'}</div>`);
+    hk = 'routine';
     if (menuOn('routine')) h.push(`<div class="card"><div class="hm-tt"><b>✅ 毎日やること</b><button class="hm-more" data-hm="rtpage">管理 ›</button></div>${routineHtml(false)}</div>`);
 
-    // 電車
+    hk = 'trip';
     const cm = state.customPages.find(c => c.layout === 'commute');
     const trips = tripsOn(tS);
     if (trips.length) h.push(`<div class="card"><div class="hm-tt"><b>🚃 今日の移動</b><button class="hm-more" data-hm="commute">開く ›</button></div>${trips.map((t, i) => {
@@ -2364,11 +2431,11 @@ if ('serviceWorker' in navigator) {
       return `<div class="hm-row ${i ? '' : 'first'} ${c.leave != null && c.leave < nowMin ? 'hm-past' : ''}"><div class="hm-time">${esc(goalName(t))}${goalTime(t) ? `<br>${goalTime(t)}` : ''}</div><div class="hm-main">⏰ 起床 <b>${hm(c.wake)}</b> → 🚪 出発 <b>${hm(c.leave)}</b>${(k => k ? `<small>🎓 ${esc(k.name)}</small>` : '')(goalClass(t, dow))}<small>${t.legs.map(l => MODES[l.mode].i).join('→')} 🎯 ${esc(lg.to || t.goal.place || '')} ${hm(c.end)}着</small></div></div>`;
     }).join('')}</div>`);
 
-    // 授業
+    hk = 'class';
     const cs = classesOn(tS), cnote = dayNote(tS);
     if (menuOn('timetable')) h.push(`<div class="card"><div class="hm-tt"><b>🎓 今日の授業</b><span><button class="hm-more" data-hm="dayc">休講・変更</button>　<button class="hm-more" data-hm="tt">時間割 ›</button></span></div>${cnote ? `<div class="dc-n">${esc(cnote)}</div>` : ''}${cs.length ? cs.map((x, i) => `<div class="hm-row ${i ? '' : 'first'}"><div class="hm-time">${x.p}限 ${esc(x.time)}</div><div class="hm-main"><b>${esc(x.c.name)}</b>${x.c.room ? `<small>${esc(x.c.room)}</small>` : ''}</div></div>`).join('') : (cnote ? '' : '<div class="hm-empty">今日の授業はありません</div>')}</div>`);
 
-    // 予定
+    hk = 'event';
     const evs = getEventsForDate(tS);
     h.push(`<div class="card"><div class="hm-tt"><b>📅 今日の予定</b><span class="text-muted">${evs.length}件</span></div>${evs.length ? evs.map((it, i) => {
       const ev = it.ev, job = ev.jobId ? state.jobs.find(j => j.id === ev.jobId) : null;
@@ -2377,7 +2444,7 @@ if ('serviceWorker' in navigator) {
       return `<div class="hm-row ${i ? '' : 'first'}"><button class="check-circle ${ev.done ? 'checked' : ''}" data-h-ev="${ev.id}">${ev.done ? '✓' : ''}</button><div class="hm-time">${esc(tm)}</div><div class="hm-main ${ev.done ? 'hm-past' : ''}">${it.isTarget ? '🎯 ' : ''}${esc(ev.title)}<small>${esc(ev.category || '予定')}${pay ? '・<span style="color:#ef4444;font-weight:700">' + pay + '</span>' : ''}</small></div></div>`;
     }).join('') : '<div class="hm-empty">今日の予定はありません</div>'}</div>`);
 
-    // 期限が近い／過ぎたタスク
+    hk = 'task';
     const todayD = new Date(tS + 'T00:00:00'), tasks = [];
     state.events.forEach(ev => {
       if (ev.done || ev.jobId || (ev.cd && isShown('count'))) return;
@@ -2392,7 +2459,7 @@ if ('serviceWorker' in navigator) {
     tasks.sort((a, b) => a.diff - b.diff);
     if (tasks.length) h.push(`<div class="card"><div class="hm-tt"><b>⏰ 期限が近い・過ぎたタスク</b><span class="text-muted">${tasks.length}件</span></div>${tasks.slice(0, 8).map((t, i) => `<div class="hm-row ${i ? '' : 'first'}"><button class="check-circle" data-h-${t.kind}="${t.id}"></button><div class="hm-main">${esc(t.title)}<small>${esc(t.tag)}・<span class="${t.diff < 0 ? 'hm-late' : 'hm-soon'}">${t.diff < 0 ? '期限切れ（' + (-t.diff) + '日前）' : 'あと' + t.diff + '日'}</span></small></div></div>`).join('')}</div>`);
 
-    // 労働時間・収入
+    hk = 'work';
     if (state.jobs.length && menuOn('salary')) {
       const dd = (now.getDay() + 6) % 7, a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dd), b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6), A = fmtDate(a), B = fmtDate(b);
       let hrs = 0;
@@ -2403,7 +2470,7 @@ if ('serviceWorker' in navigator) {
         <div class="hm-row first"><div class="hm-main">今週の労働時間 <b>${fh(hrs)}</b><small>週20時間の目安まで ${hrs >= 20 ? '<span class="hm-late">超えています</span>' : 'あと' + fh(20 - hrs)}</small></div></div>
         <div class="hm-row"><div class="hm-main">${now.getFullYear()}年の見込み収入 <b>${yen(yi.total)}</b><small>130万円（社会保険の扶養）まで ${left > 0 ? 'あと' + yen(left) : '<span class="hm-late">超えています</span>'}</small></div></div></div>`);
     }
-    // 今月のがんばり・続けた記録
+    hk = 'record';
     (function () {
       const ym = tS.slice(0, 7), jobsOn = state.jobs.length && menuOn('salary'); let items = [];
       let mh = 0, mw = 0, mWork = 0, mn = 0, mPast = 0;
@@ -2430,18 +2497,20 @@ if ('serviceWorker' in navigator) {
       if (rs > 0 && menuOn('routine')) items.push(`<div class="hm-row ${items.length ? '' : 'first'}"><div class="hm-main">✅ 毎日やること <b>${rs}日連続</b>達成中 🔥</div></div>`);
       if (items.length) h.push(`<div class="card"><div class="hm-tt"><b>🌱 今月のがんばり・記録</b></div>${items.join('')}</div>`);
     })();
+    hk = 'end';
     // バックアップのお知らせ（設定した日数が過ぎたときだけ、いちばん下に表示）
     const bd = Number(state.settings.backupDays ?? 7);
     if (!state.settings.firstSeen) { state.settings.firstSeen = tS; saveState(); }
     const baseD = state.settings.lastBackup ? new Date(state.settings.lastBackup) : new Date(state.settings.firstSeen + 'T00:00:00');
     const bAge = Math.floor((Date.now() - baseD.getTime()) / 86400000);
     if (bd > 0 && bAge >= bd && state.settings.backupSnooze !== tS) h.push(`<div class="hm-bk warn">📦 ${state.settings.lastBackup ? '最後のバックアップから' : '使い始めて'}${bAge}日たちました。機種変更やデータ削除に備えて、書き出しておきましょう。<br><button class="btn btn-primary btn-sm" data-hm="backup">ファイルに保存</button> <button class="btn btn-secondary btn-sm" data-hm="snooze">今日はあとで</button></div>`);
-    el.innerHTML = h.join('');
+    el.innerHTML = ['top'].concat(homeOrder().filter(k => !homeOff(k)), 'end').map(k => parts.filter(p => p[0] === k).map(p => p[1]).join('')).join('');
     el.onclick = e => {
       if (cdClick(e)) return;
       const t = e.target.closest('button'); if (!t) return;
       const d = t.dataset;
       if (d.rt || d.rtStarter || d.hm === 'rtpage') { rtClick(t, true); return; }
+      if (d.hm === 'edit') { openHomeEdit(); return; }
       if (d.hm === 'dayc') { openDayClass(tS); return; }
       if (d.hm === 'setup') { openSetup(FIRST_RUN); return; }
       if (d.hm === 'setupx') { state.settings.userType = 'univ'; saveState(); renderHome(); return; }
@@ -2463,6 +2532,7 @@ if ('serviceWorker' in navigator) {
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && currentPage === 'home') renderHome(); });
 
+  let soonAll = false;
   function renderReminders() {
     const banner = document.getElementById('reminderBanner');
     const daysLimit = Number(state.settings.reminderDays ?? 3);
@@ -2475,9 +2545,9 @@ if ('serviceWorker' in navigator) {
       if (!cls || !cls.name) return;
       const st = calcAttendanceStats(cls.attendance, cls.maxAbsences);
       if (st.level === 'danger') {
-        alerts.push({ title: `【欠席上限】${cls.name}`, date: `欠${st.absentCount}/${st.limit}`, diff: -99, type: '🚨授業', isClassWarn: true, isDanger: true });
+        alerts.push({ title: cls.name, date: `欠${st.absentCount}/${st.limit}`, diff: -99, type: '🚨授業', isClassWarn: true, isDanger: true });
       } else if (st.level === 'caution') {
-        alerts.push({ title: `【あと1回】${cls.name}`, date: `欠${st.absentCount}/${st.limit}`, diff: -98, type: '⚠️授業', isClassWarn: true, isDanger: false });
+        alerts.push({ title: cls.name, date: `欠${st.absentCount}/${st.limit}`, diff: -98, type: '⚠️授業', isClassWarn: true, isDanger: false });
       }
     });
 
@@ -2491,30 +2561,23 @@ if ('serviceWorker' in navigator) {
         const diff = Math.round((dt - now) / 86400000);
         if (diff > daysLimit || diff < -14) return;
         if (ev.jobId && diff < 0) return;
-        alerts.push({ title: ev.title, date: check.d, diff, type: check.type, isClassWarn: false, isDanger: diff < 0 });
+        const vq = vacOn(check.d); if (vq && ev.title.includes(vq.name)) return; // 長期休暇は専用のカードに出す
+        alerts.push({ id: ev.id, title: ev.title, date: check.d, diff, type: check.type.startsWith('🎯') ? '目標日' : ev.jobId ? 'バイト' : ev.category === 'その他' ? '予定' : ev.category || '予定', time: ev.startTime ? ev.startTime + (ev.endTime ? '〜' + ev.endTime : '') : '', isClassWarn: false, isDanger: diff < 0 });
       });
     });
 
-    alerts.sort((a, b) => a.diff - b.diff);
-    if (!alerts.length) {
-      banner.style.display = 'none';
-      return;
-    }
+    alerts.sort((a, b) => a.diff - b.diff || (a.time || '').localeCompare(b.time || ''));
+    if (!alerts.length || !isShown('soon')) { banner.style.display = 'none'; return; }
     banner.style.display = 'block';
-    banner.innerHTML = `<div class="reminder-title">⏰ 欠席警告・期限切れ・${daysLimit}日以内の未完了タスク（${alerts.length}件）</div>` +
-      alerts.slice(0, 8).map(a => {
-        const label = a.isClassWarn
-          ? a.date
-          : (a.diff < 0 ? `期限切れ(${Math.abs(a.diff)}日) (${a.date.slice(5)})` : (a.diff === 0 ? `今日 (${a.date.slice(5)})` : `あと${a.diff}日 (${a.date.slice(5)})`));
-        return `<div class="reminder-item ${a.isDanger ? 'reminder-overdue' : ''}">
-          <span>${esc(a.type)}: <strong>${esc(a.title)}</strong></span>
-          <span style="white-space:nowrap;">${esc(label)}</span>
-        </div>`;
-      }).join('');
+    const L = soonAll ? alerts : alerts.slice(0, 5), rel = n => n < 0 ? `${-n}日すぎ` : n === 0 ? '今日' : n === 1 ? '明日' : `あと${n}日`;
+    banner.innerHTML = `<div class="so-t"><b>もうすぐの予定</b><small>${alerts.length}件</small></div>` + L.map(a => a.isClassWarn
+      ? `<div class="so-r"><div class="so-d ${a.isDanger ? 'ng' : 'wr'}">⚠</div><div class="so-m"><b>${esc(a.title)}</b><small>${a.isDanger ? '欠席が上限です' : 'あと1回の欠席で上限'}</small></div><span class="so-p ${a.isDanger ? 'ng' : 'wr'}">${esc(a.date)}</span></div>`
+      : `<div class="so-r" data-so="${a.id}"><div class="so-d ${a.isDanger ? 'ng' : ''}">${Number(a.date.slice(8))}<small>${DOWN[new Date(a.date + 'T00:00:00').getDay()]}</small></div><div class="so-m"><b>${esc(a.title)}</b><small>${esc(a.type)}${a.time ? '　' + a.time : ''}</small></div>${a.isDanger ? `<button type="button" class="so-ok" data-sd="${a.id}">完了</button>` : ''}<span class="so-p ${a.isDanger ? 'ng' : ''}">${rel(a.diff)}</span></div>`).join('') + (alerts.length > 5 ? `<button type="button" class="sm-link" data-sm>${soonAll ? '少なく表示' : `ほか${alerts.length - 5}件を見る`}</button>` : '');
+    banner.onclick = e => { const q = e.target.closest('[data-sd]'), w = e.target.closest('[data-so]'); if (e.target.closest('[data-sm]')) { soonAll = !soonAll; renderReminders(); } else if (q) { const ev = state.events.find(x => x.id === q.dataset.sd); if (ev) { ev.done = true; saveState(); renderCalendarPage(); toast('完了にしました'); } } else if (w) openEventModal(w.dataset.so); };
   }
 
   function renderSelectedDateList() {
-    document.getElementById('selectedDateTitle').textContent = `${selectedDate} の予定・ToDo`;
+    document.getElementById('selectedDateTitle').textContent = `${mdw(selectedDate)}の予定・ToDo`;
     const list = document.getElementById('selectedDateList');
     const items = getEventsForDate(selectedDate);
     document.getElementById('selectedDateCount').textContent = `${items.length}件`;
@@ -2540,7 +2603,7 @@ if ('serviceWorker' in navigator) {
             ${it.isTarget ? '🎯[目標] ' : ''}${esc(ev.title)}
           </div>
           <div class="task-meta">
-            <span class="tag-pill" style="background:${ev.color};">${esc(ev.category || '予定')}</span>
+            <span class="tag-pill" style="background:${ev.color};color:${inkOn(ev.color)}">${esc(ev.category || '予定')}</span>
             <span>${timeStr}</span>
             ${ev.targetDate && !it.isTarget ? `<span>🎯目標:${ev.targetDate.slice(5)}</span>` : ''}
             ${it.isTarget ? `<span>締切:${ev.date.slice(5)}</span>` : ''}
@@ -2676,10 +2739,8 @@ if ('serviceWorker' in navigator) {
         <div id="evMulti" class="mp"></div>
       </div>` : ''}
       <div class="form-group">
-        <label class="form-label">カラー（12色）</label>
-        <div class="color-grid" id="evColorGrid">
-          ${COLORS.map(c => `<button type="button" class="color-dot ${c.hex === selColor ? 'selected' : ''}" data-color="${c.hex}" style="background:${c.hex};" title="${c.name}"></button>`).join('')}
-        </div>
+        <label class="form-label">カラー</label>
+        ${colorGrid('evColorGrid', selColor, 'data-color')}
       </div>
       <button class="btn btn-primary btn-block" id="saveEvBtn">${ev ? '更新する' : '登録する'}</button>
       <button class="btn btn-secondary btn-block" id="saveTplBtn" style="margin-top:8px">⭐ この内容をテンプレートに保存</button>
@@ -2937,25 +2998,25 @@ if ('serviceWorker' in navigator) {
     const dayNames = {1:'月',2:'火',3:'水',4:'木',5:'金',6:'土'};
     const maxP = state.settings.show6th ? 6 : 5;
 
-    let html = `<thead><tr><th></th>${days.map(d => `<th>${dayNames[d]}</th>`).join('')}</tr></thead><tbody>`;
+    let html = `<thead><tr><th></th>${days.map(d => `<th ${d === new Date().getDay() ? 'class="now"' : ''}>${dayNames[d]}</th>`).join('')}</tr></thead><tbody>`;
     for (let p = 1; p <= maxP; p++) {
-      html += `<tr><td class="tt-time-cell"><div class="tt-period-num">${p}</div><div class="tt-period-time">${esc(pt[p] || '')}</div></td>`;
+      html += `<tr><td class="tt-time-cell">${(t => `<div class="tt-tm"><span>${esc(t[0] || '')}</span><b>${p}</b><span>${esc(t[1] || '')}</span></div>`)(String(pt[p] || '').split(/\s*[〜～~-]\s*/))}</td>`;
       days.forEach(d => {
         const key = `${d}_${p}`;
         const cls = state.timetable[key];
         if (cls) {
           const stats = calcAttendanceStats(cls.attendance, cls.maxAbsences);
-          let warnBadge = '';
+          let warnBadge = stats.denom > 0 ? `<div class="tt-warn-badge tt-att">出席${Math.round(stats.rate)}%</div>` : '';
           if (stats.level === 'danger') {
             warnBadge = `<div class="tt-warn-badge tt-warn-danger">🚨欠${stats.absentCount}</div>`;
           } else if (stats.level === 'caution') {
             warnBadge = `<div class="tt-warn-badge tt-warn-caution">⚠️欠${stats.absentCount}</div>`;
           }
           html += `<td data-tt-key="${key}">
-            <div class="tt-class-card" style="background:${cls.color || '#3b82f6'};">
+            <div class="tt-class-card" style="${tint(cls.color)}">
               <div class="tt-class-name">${esc(cls.name)}</div>
-              <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:2px;">
-                ${cls.room ? `<div class="tt-class-room">${esc(cls.room)}</div>` : '<span></span>'}
+              <div class="tt-pills">
+                ${cls.room ? `<div class="tt-class-room">${esc(cls.room)}</div>` : ''}
                 ${warnBadge}
               </div>
             </div>
@@ -3006,10 +3067,8 @@ if ('serviceWorker' in navigator) {
         <input type="number" id="clsMaxAbs" class="form-control" min="1" max="15" value="${maxAbs}">
       </div>
       <div class="form-group">
-        <label class="form-label">カードカラー（12色）</label>
-        <div class="color-grid" id="clsColorGrid">
-          ${COLORS.map(c => `<button type="button" class="color-dot ${c.hex === selColor ? 'selected' : ''}" data-color="${c.hex}" style="background:${c.hex};"></button>`).join('')}
-        </div>
+        <label class="form-label">カードの色</label>
+        ${colorGrid('clsColorGrid', selColor, 'data-color', { soft: true })}
       </div>
       <button class="btn btn-primary btn-block" id="saveClsBtn">${existing ? '更新する' : '登録する'}</button>
     `;
@@ -3139,7 +3198,7 @@ if ('serviceWorker' in navigator) {
     }
 
     const html = `
-      <div style="background:${cls.color || '#3b82f6'}; color:#fff; border-radius:12px; padding:12px; margin-bottom:12px;">
+      <div class="tt-soft" style="${tint(cls.color)};border-radius:14px; padding:14px; margin-bottom:12px;">
         <div style="font-size:17px; font-weight:800;">${esc(cls.name)}</div>
         <div style="font-size:12px; opacity:0.95;">${dayNames[d]}曜 ${p}限（${esc(pt[p] || '')}）</div>
         <div style="font-size:12px; opacity:0.9; margin-top:4px;">担当：${esc(cls.teacher || '未設定')} ／ 教室：${esc(cls.room || '未設定')}${cls.code ? `<br>時間割コード：${esc(cls.code)}` : ''}</div>
@@ -3546,13 +3605,13 @@ if ('serviceWorker' in navigator) {
         </div>
       </div>
       <div style="font-size:12px;color:var(--text-sub);margin-top:4px;line-height:1.5">支給月：締めた分がいつ振り込まれるか。当月払い＝締め日と同じ月、翌月払い＝その次の月。</div>
-      <div class="form-row" style="margin-top:10px"><div class="form-group"><label class="form-label">カレンダーの色</label><div id="jobColors" style="display:flex;gap:8px;flex-wrap:wrap">${JOB_COLORS.map(c => `<button type="button" data-jc="${c}" style="width:28px;height:28px;border-radius:50%;border:3px solid ${jobCol === c ? 'var(--text)' : 'transparent'};background:${c}"></button>`).join('')}</div><input type="hidden" id="jobColorVal" value="${jobCol}"></div></div>
+      <div class="form-row" style="margin-top:10px"><div class="form-group"><label class="form-label">カレンダーの色</label>${colorGrid('jobColors', jobCol, 'data-jc', { base: JOB_COLORS.map(h => ({ hex: h, name: h })) })}<input type="hidden" id="jobColorVal" value="${jobCol}"></div></div>
       <div class="form-group"><label class="form-label">この勤務先の通知（カレンダーに送るとき）</label><select id="jobNotify" class="form-control">${NOTIFY_OPTS.map(([v, l]) => `<option value="${v}" ${((j && j.notify) || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div id="jobHelp" style="background:var(--primary-light);border-radius:10px;padding:10px;margin:10px 0;font-size:13px;line-height:1.6"></div>
       <button class="btn btn-primary btn-block" id="saveJobBtn">保存する</button>
     `;
     openModal(j ? '勤務先を編集' : '勤務先を追加', html); bindRates(j);
-    document.querySelectorAll('#jobColors [data-jc]').forEach(b => b.addEventListener('click', () => { document.getElementById('jobColorVal').value = b.dataset.jc; document.querySelectorAll('#jobColors [data-jc]').forEach(x => x.style.borderColor = x === b ? 'var(--text)' : 'transparent'); }));
+    document.querySelectorAll('#jobColors [data-jc]').forEach(b => b.addEventListener('click', () => { document.getElementById('jobColorVal').value = b.dataset.jc; document.querySelectorAll('#jobColors [data-jc]').forEach(x => x.classList.toggle('selected', x === b)); }));
     const upd = () => {
       const g = id => document.getElementById(id);
       const t = { closingType: g('jobCloseType').value, closingDay: Number(g('jobCloseDay').value || 15), payTiming: g('jobPayTiming').value };
@@ -3897,7 +3956,7 @@ if ('serviceWorker' in navigator) {
 
   function renderSettings() {
     const curHex = state.settings.themeColor || '#3b82f6';
-    const curColorObj = COLORS.find(c => c.hex.toLowerCase() === curHex.toLowerCase());
+    const curColorObj = COLORS.concat(MORE_COLORS).find(c => c.hex.toLowerCase() === curHex.toLowerCase());
     const colorName = curColorObj ? curColorObj.short : 'カスタム';
     const days = Number(state.settings.reminderDays ?? 3);
     const hasLock = Boolean(state.settings.passcodeHash);
@@ -3910,9 +3969,7 @@ if ('serviceWorker' in navigator) {
 
     drawViewOpts(document.getElementById('viewOptBox')); drawMenuPanel(); applyMenu();
     const grid = document.getElementById('themeColorGrid');
-    grid.innerHTML = COLORS.map(c => `
-      <button type="button" class="color-dot ${curHex.toLowerCase() === c.hex.toLowerCase() ? 'selected' : ''}" data-theme="${c.hex}" style="background:${c.hex};" title="${c.name}" aria-label="${c.name}"></button>
-    `).join('');
+    const cg = colorDots(curHex, 'data-theme', { deep: true }); grid.innerHTML = cg.html; grid.classList.toggle('more', cg.open); if (grid.nextElementSibling && grid.nextElementSibling.dataset.morec) grid.nextElementSibling.remove(); grid.insertAdjacentHTML('afterend', moreBtn(cg));
     grid.querySelectorAll('[data-theme]').forEach(b => b.addEventListener('click', () => {
       state.settings.themeColor = b.dataset.theme; state.settings.accentOn = true;
       saveState();
@@ -4262,7 +4319,7 @@ if ('serviceWorker' in navigator) {
   }
   // ===== 表示の切り替え =====
   const VIEW_OPTS = [
-    ['hints', '各ページの上の「使い方の説明」'], ['vac', '長期休暇の表示（残り日数とカレンダーの帯）'], ['count', '大事な予定の「あと何日」'],
+    ['hints', '各ページの上の「使い方の説明」'], ['soon', 'カレンダーの上の「もうすぐの予定」'], ['vac', '長期休暇の表示（残り日数とカレンダーの帯）'], ['count', '大事な予定の「あと何日」'],
     ['calShift', 'カレンダーの「シフトを登録・シフト表」ボタン'], ['calJobs', 'カレンダーに出るバイトのシフト'],
     ['homeShift', '「今日」の「シフト登録」ボタン'], ['salaryQuick', 'バイト画面のシフト欄'], ['salaryFab', 'バイト画面の右下の＋ボタン']
   ];
@@ -4357,7 +4414,7 @@ if ('serviceWorker' in navigator) {
       (js.length > 1 && !sm.edit ? `<div class="jv-chips sm-jobs">${js.map(x => `<button type="button" class="${x.id === j.id ? 'on' : ''}" data-s="job" data-id="${x.id}"><i class="jb-dot" style="background:${x.color || '#3b82f6'}"></i> ${esc(x.name)}</button>`).join('')}</div>` : `<div class="sm-one"><i class="jb-dot" style="background:${j.color || '#3b82f6'}"></i> <b>${esc(j.name)}</b></div>`)
       + `<div class="sm-h"><span>① 時間（タップで入力）</span>${own ? `<button type="button" class="sm-link" data-s="tplDel">${sm.del ? '完了' : '編集'}</button>` : ''}</div>
       <div class="sm-tpls">${tp.map((t, i) => sm.del && t.kind === 'own' ? `<button type="button" class="del" data-s="tplRm" data-id="${t.id}" aria-label="${esc(t.name)}を削除"><small>${esc(t.name)}</small><b>× 削除</b></button>` : `<button type="button" class="${t.start === sm.start && t.end === sm.end ? 'on' : ''}" data-s="tpl" data-i="${i}"><small>${t.color ? `<i class="sm-c" style="background:${t.color}"></i>` : ''}${esc(t.name)}</small><b>${t.start}〜${t.end}</b></button>`).join('')}</div>`;
-    document.getElementById('smCol').innerHTML = `<button type="button" class="sm-colb" data-s="pal" aria-expanded="${sm.pal}"><i style="background:${sm.color}"></i><span>シフトの色</span><b>${sm.pal ? '閉じる' : '変更 ›'}</b></button>` + (sm.pal ? `<div class="sm-pal">${JOB_COLORS.map(c => `<button type="button" class="${c === sm.color.toLowerCase() ? 'on' : ''}" data-s="col" data-c="${c}" style="background:${c}" aria-label="色 ${c}"></button>`).join('')}</div>
+    document.getElementById('smCol').innerHTML = `<button type="button" class="sm-colb" data-s="pal" aria-expanded="${sm.pal}"><i style="background:${sm.color}"></i><span>シフトの色</span><b>${sm.pal ? '閉じる' : '変更 ›'}</b></button>` + (sm.pal ? `<div style="margin-bottom:10px">${colorGrid('smPal', sm.color, 'data-c', { base: JOB_COLORS.map(h => ({ hex: h, name: h })) }).replace(/data-c=/g, 'data-s="col" data-c=')}</div>
       <button type="button" class="sm-base ${sm.base ? 'on' : ''}" data-s="base" aria-pressed="${sm.base}"><i>${sm.base ? '✓' : ''}</i><span>「${esc(j.name)}」のシフトを全部この色にする<small>登録済み・下書き・これから登録するぶんも変わります</small></span></button>` : '');
     // カレンダー（予定・授業つき）
     const [Y, M] = sm.ym.split('-').map(Number), lead = new Date(Y, M - 1, 1).getDay(), dim = new Date(Y, M, 0).getDate(), td = todayStr(), skip = sm.edit && sm.edit.id;
@@ -4366,7 +4423,7 @@ if ('serviceWorker' in navigator) {
       const ds = `${sm.ym}-${String(d).padStart(2, '0')}`, wk = new Date(Y, M - 1, d).getDay(), sel = sm.dates.has(ds);
       const its = getEventsForDate(ds).filter(x => x.ev.id !== skip).map(x => ({ t: x.ev.title, c: x.ev.color })).concat((state.shiftDrafts || []).filter(x => x.date === ds && x.id !== skip).map(x => ({ t: '下書き', c: draftColor(x), d: 1 })));
       const cl = classesOn(ds).length, warn = sel && ok && dayEventHits(ds, sm.start, sm.end, skip).length;
-      c += `<button type="button" class="sm-d ${sel ? 'on' : ''} ${ds === td ? 'today' : ''} ${ds < td ? 'past' : ''} ${wk === 0 || isHoliday(ds) ? 'sun' : wk === 6 ? 'sat' : ''}" data-s="day" data-date="${ds}" aria-pressed="${sel}"><b>${d}${warn ? '⚠️' : ''}</b>${its.slice(0, 2).map(x => `<em ${x.d ? `class="dr" style="border-color:${x.c}"` : `style="background:${x.c}"`}>${esc(x.t)}</em>`).join('')}${its.length > 2 ? `<small>+${its.length - 2}</small>` : cl && its.length < 2 ? `<small>授業${cl}</small>` : ''}</button>`;
+      c += `<button type="button" class="sm-d ${sel ? 'on' : ''} ${ds === td ? 'today' : ''} ${ds < td ? 'past' : ''} ${wk === 0 || isHoliday(ds) ? 'sun' : wk === 6 ? 'sat' : ''}" data-s="day" data-date="${ds}" aria-pressed="${sel}"><b>${d}${warn ? '⚠️' : ''}</b>${its.slice(0, 2).map(x => `<em ${x.d ? `class="dr" style="border-color:${x.c}"` : `style="background:${x.c};color:${inkOn(x.c)}"`}>${esc(x.t)}</em>`).join('')}${its.length > 2 ? `<small>+${its.length - 2}</small>` : cl && its.length < 2 ? `<small>授業${cl}</small>` : ''}</button>`;
     }
     document.getElementById('smCal').innerHTML = `<div class="sm-h"><span>② 日付${sm.edit ? '' : '（何日でも選べます）'}</span></div>
       <div class="sm-nav"><button type="button" data-s="mv" data-d="-1" aria-label="前の月">◀</button><b>${Y}年${M}月</b><button type="button" data-s="mv" data-d="1" aria-label="次の月">▶</button></div><div class="sm-grid">${c}</div>${sm.edit ? '' : '<p class="text-muted sm-tip">曜日をタップすると、その曜日をまとめて選べます</p>'}`;
@@ -4805,13 +4862,13 @@ if ('serviceWorker' in navigator) {
     return `<button type="button" class="vc vac-${c}" data-cd="vac"><span class="vc-i">${v.icon}</span><span class="vc-m"><b>${v.name}${v.on ? '　長期休暇中' : ''}</b><small>${v.on ? `${mdw(v.to)}まで・${v.all}日のうち${v.done + 1}日目` : `${mdw(v.from)}〜${mdw(v.to)}・${v.all}日間`}</small>${v.on ? `<span class="vc-b"><i style="width:${Math.round((v.done + 1) / v.all * 100)}%"></i></span>` : ''}</span><span class="vc-n">${v.on ? (v.left ? `<small>残り</small><b>${v.left}</b><small>日</small>` : '<b class="t">最終日</b>') : `<small>始まるまで</small><b>${v.wait}</b><small>日</small>`}</span></button>`;
   }
   const cdList = () => { const t = todayStr(); return state.events.filter(e => e.cd && !e.done && e.date >= t).sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))); };
-  function cdStrip(add) {
+  function cdStrip() {
     if (!isShown('count')) return ''; const t = todayStr(), L = cdList();
-    return L.length || add ? `<div class="cd-s">${L.map(e => { const n = dayDiff(t, e.date); return `<button type="button" class="cd ${n === 0 ? 'd0' : n <= 7 ? 'd7' : ''}" data-cd="${e.id}"><span class="cd-t">${esc(e.cd)} ${esc(e.title)}</span><span class="cd-n">${n ? `<small>あと</small><b>${n}</b><small>日</small>` : '<b class="t">今日！</b>'}</span><small class="cd-d">${mdw(e.date)}${e.startTime ? ' ' + e.startTime : ''}</small></button>`; }).join('')}${add ? `<button type="button" class="cd add" data-cd="add"><b>＋</b><small>${L.length ? '追加' : '試験や催しの<br>「あと何日」を追加'}</small></button>` : ''}</div>` : '';
+    return L.length ? `<div class="cd-s">${L.map(e => { const n = dayDiff(t, e.date); return `<button type="button" class="cd ${n === 0 ? 'd0' : n <= 7 ? 'd7' : ''}" data-cd="${e.id}"><span class="cd-t">${esc(e.cd)} ${esc(e.title)}</span><span class="cd-n">${n ? `<small>あと</small><b>${n}</b><small>日</small>` : '<b class="t">今日！</b>'}</span><small class="cd-d">${mdw(e.date)}${e.startTime ? ' ' + e.startTime : ''}</small></button>`; }).join('')}</div>` : '';
   }
-  function cdClick(e) { const b = e.target.closest('[data-cd]'); if (!b) return false; const k = b.dataset.cd; if (k === 'vac') openTerms(); else if (k === 'add') openEventModal(null, '📝'); else openEventModal(k); return true; }
+  function cdClick(e) { const b = e.target.closest('[data-cd]'); if (!b) return false; const k = b.dataset.cd; if (k === 'vac') openTerms(); else openEventModal(k); return true; }
   gid('calCount').addEventListener('click', cdClick);
-  const cdField = v => `<div class="cd-f"><label class="vo"><span>⏳ 大事な予定にする<small style="display:block;color:var(--text-sub);font-weight:400">試験や催しなど。「あと何日」を大きく表示します</small></span><span class="jv-sw"><input type="checkbox" id="evCd" ${v ? 'checked' : ''}><span></span></span></label><div class="jv-chips" id="evCdI" style="${v ? '' : 'display:none'}">${CD_ICONS.map(([i, n]) => `<button type="button" data-ci="${i}" class="${(v || '📝') === i ? 'on' : ''}">${i} ${n}</button>`).join('')}</div></div>`;
+  const cdField = v => `<div class="cd-f"><label class="vo"><span>「あと何日」を表示する<small style="display:block;color:var(--text-sub);font-weight:400">試験や催しなど、大事な予定に。カレンダーの一番上に大きく出ます</small></span><span class="jv-sw"><input type="checkbox" id="evCd" ${v ? 'checked' : ''}><span></span></span></label><div class="jv-chips" id="evCdI" style="${v ? '' : 'display:none'}">${CD_ICONS.map(([i, n]) => `<button type="button" data-ci="${i}" class="${(v || '📝') === i ? 'on' : ''}">${i} ${n}</button>`).join('')}</div></div>`;
   function bindCd() { gid('evCd').onchange = e => { gid('evCdI').style.display = e.target.checked ? '' : 'none'; if (e.target.checked && gid('evCategory').value === 'バイト' && !gid('evJobId').value) gid('evCategory').value = 'その他'; }; gid('evCdI').onclick = e => { const b = e.target.closest('[data-ci]'); if (b) gid('evCdI').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; }
   const readCd = () => gid('evCd').checked ? gid('evCdI').querySelector('.on').dataset.ci : '';
 
@@ -4845,6 +4902,23 @@ if ('serviceWorker' in navigator) {
     gid('gsRoot').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.g) { g = b.dataset.g; draw(); return; } let n = 0, sk = 0; const pal = COLORS.map(c => c.hex); cat().courses.filter(c => c.g === g && c.s === term).forEach((c, i) => { const o = state.timetable[c.d]; if (o && o.name && nmN(o.name) !== nmN(c.n)) { sk++; return; } if (o && o.name) { o.teacher = c.t; } else state.timetable[c.d] = { name: c.n, teacher: c.t, room: '', color: pal[i % pal.length], maxAbsences: 5, attendance: {}, todos: [], memos: [] }; n++; }); saveState(); closeModal(); renderTimetable(); toast(`${n}コマを入れました${sk ? `（${sk}コマは今の授業を残しました）` : ''}`); };
   }
   gid('ttClassBtn').addEventListener('click', openClassSet);
+
+  // ===== カレンダーで日付を押したときの画面 =====
+  const daySheet = gid('daySheet');
+  function openDay() { daySheet.classList.add('open'); }
+  function closeDay() { daySheet.classList.remove('open'); }
+  daySheet.addEventListener('click', e => { if (e.target === daySheet || e.target.closest('#dayClose')) closeDay(); else if (e.target.closest('#dayAdd')) openEventModal(null); });
+
+  // ===== 「今日」に出すものの編集 =====
+  const HOME_ITEMS = [['vac', '長期休暇の残り日数'], ['count', '大事な予定の「あと何日」'], ['quick', '追加・カレンダーなどのボタン'], ['wall', '年収の壁が近いときの注意'], ['routine', '毎日やること'], ['trip', '今日の移動'], ['class', '今日の授業'], ['event', '今日の予定'], ['task', '期限が近い・過ぎたタスク'], ['work', 'バイトの労働時間・収入'], ['record', '今月のがんばり・記録']];
+  const homeOrder = () => { const d = HOME_ITEMS.map(x => x[0]), s = (state.settings.homeOrder || []).filter(k => d.includes(k)); d.forEach((k, i) => { if (!s.includes(k)) { const p = s.indexOf(d[i - 1]); s.splice(p < 0 ? 0 : p + 1, 0, k); } }); return s; };
+  const homeOff = k => (state.settings.homeOff || []).includes(k);
+  function openHomeEdit() {
+    const draw = () => { const O = homeOrder(); gid('heRoot').innerHTML = `<p class="te-p" style="margin:0 0 6px">オフにすると「今日」に出なくなります。矢印で並べかえられます。データは消えません。</p>${O.map((k, i) => `<div class="he ${homeOff(k) ? 'off' : ''}"><span class="he-m"><button type="button" data-hu="${i}" ${i ? '' : 'disabled'} aria-label="上へ">▲</button><button type="button" data-hd="${i}" ${i < O.length - 1 ? '' : 'disabled'} aria-label="下へ">▼</button></span><b>${HOME_ITEMS.find(x => x[0] === k)[1]}</b><label class="jv-sw"><input type="checkbox" data-ho2="${k}" ${homeOff(k) ? '' : 'checked'} aria-label="表示する"><span></span></label></div>`).join('')}<button type="button" class="sm-link" data-hr>最初の状態にもどす</button><div class="sm-bar"><div class="sm-btns"><button type="button" class="btn btn-primary" data-hok>できた</button></div></div>`; };
+    openModal('「今日」に出すもの', '<div id="heRoot"></div>'); draw(); const R = gid('heRoot'), keep = f => { const y = modalBody.scrollTop; f(); saveState(); draw(); modalBody.scrollTop = y; renderHome(); };
+    R.onchange = e => { const k = e.target.dataset.ho2; if (k) keep(() => { const s = new Set(state.settings.homeOff || []); if (e.target.checked) s.delete(k); else s.add(k); state.settings.homeOff = [...s]; }); };
+    R.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, mv = (i, j) => keep(() => { const O = homeOrder(); [O[i], O[j]] = [O[j], O[i]]; state.settings.homeOrder = O; }); if (d.hu) mv(Number(d.hu), Number(d.hu) - 1); else if (d.hd) mv(Number(d.hd), Number(d.hd) + 1); else if ('hr' in d) keep(() => { delete state.settings.homeOrder; delete state.settings.homeOff; }); else if ('hok' in d) closeModal(); };
+  }
 
   // ===== バックアップをファイルで保存・復元 =====
   function backupFile() {
@@ -4880,7 +4954,7 @@ if ('serviceWorker' in navigator) {
     R.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ut) { t = b.dataset.ut; draw(); } else if ('go' in b.dataset && t) { setUserType(t, first, dk && t === 'univ'); closeModal(); navigateTo('home'); toast('設定しました'); } };
   }
   function drawMenuPanel() {
-    const el = gid('menuPanel'); if (!el) return; el.innerHTML = typeBtns(state.settings.userType || '') + `<div class="te-h">メニューに出すもの</div><p class="te-p">使わないものは隠せます。データは消えません。「今日」「カレンダー」はいつも出ます。</p>${MENU_ITEMS.map(([k, l]) => `<label class="vo"><span>${l}</span><span class="jv-sw"><input type="checkbox" data-mn="${k}" ${menuOn(k) ? 'checked' : ''}><span></span></span></label>`).join('')}`;
+    const el = gid('menuPanel'); if (!el) return; el.innerHTML = typeBtns(state.settings.userType || '') + `<div class="te-h">メニューに出すもの</div><p class="te-p">使わないものは隠せます。データは消えません。「今日」「カレンダー」はいつも出ます。</p>${MENU_ITEMS.map(([k, l]) => `<label class="vo"><span class="vo-i">${icon(k)}${noMark(l)}</span><span class="jv-sw"><input type="checkbox" data-mn="${k}" ${menuOn(k) ? 'checked' : ''}><span></span></span></label>`).join('')}`;
     el.onclick = e => { const b = e.target.closest('[data-ut]'); if (b) { setUserType(b.dataset.ut, false); renderSettings(); toast(`${USER_TYPES[b.dataset.ut][1]}向けにしました`); } };
     el.onchange = e => { const k = e.target.dataset.mn; if (!k) return; const s = new Set(state.settings.menuOff || []); if (e.target.checked) s.delete(k); else s.add(k); state.settings.menuOff = [...s]; saveState(); applyMenu(); };
   }
@@ -5190,8 +5264,8 @@ if ('serviceWorker' in navigator) {
       const ev = getEventsForDate(ds).filter(e => vw.opt.jobs || !e.ev.jobId), room = ch - 30 - (vb ? 16 : 0), tall = ev.reduce((s, e) => s + (e.ev.startTime ? 37 : 22), 0) <= room, max = Math.floor(room / 22);
       let yy = y + 27; const show = tall ? ev : ev.slice(0, ev.length > max ? max - 1 : max);
       show.forEach(({ ev: e, isTarget }) => { const two = tall && e.startTime, h = two ? 34 : 19; P.box(x + 3, yy, cw - 6, h, e.color || '#64748b', null, 4);
-        if (two) P.t(e.startTime + (e.endTime ? '〜' + e.endTime : ''), x + 7, yy + 10, { size: 11.5, color: '#fff', bold: true, max: cw - 14 });
-        P.t((isTarget ? '🎯' : '') + (e.cd || '') + e.title, x + 7, yy + (two ? 24 : 10), { size: 13, bold: true, color: '#fff', max: cw - 14 }); yy += h + 3; });
+        if (two) P.t(e.startTime + (e.endTime ? '〜' + e.endTime : ''), x + 7, yy + 10, { size: 11.5, color: inkOn(e.color || '#64748b'), bold: true, max: cw - 14 });
+        P.t((isTarget ? '🎯' : '') + (e.cd || '') + e.title, x + 7, yy + (two ? 24 : 10), { size: 13, bold: true, color: inkOn(e.color || '#64748b'), max: cw - 14 }); yy += h + 3; });
       if (show.length < ev.length) P.t(`ほか${ev.length - show.length}件`, x + 7, yy + 9, { size: 12, color: '#4b5563' });
     }
     return P.done();
@@ -5233,8 +5307,8 @@ if ('serviceWorker' in navigator) {
     const days = state.settings.showSat || has(k => k[0] === '6') ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5], n = state.settings.show6th || has(k => k.slice(2) === '6') ? 6 : 5, lw = 82, cw = (P.W - lw) / days.length, top = P.y + 36, ch = Math.min(150, (P.bottom - top) / n);
     P.box(P.L, P.y, P.W, 36, '#f3f4f6', '#d1d5db'); days.forEach((d, i) => P.t(DOWN[d], P.L + lw + cw * (i + .5), P.y + 18, { size: 18, bold: true, align: 'center' }));
     for (let p = 1; p <= n; p++) { const y = top + ch * (p - 1); P.box(P.L, y, lw, ch, '#f3f4f6', '#d1d5db'); P.t(p, P.L + lw / 2, y + ch / 2 - 12, { size: 22, bold: true, align: 'center' }); P.t(pt[p] || '', P.L + lw / 2, y + ch / 2 + 14, { size: 12, align: 'center', color: '#4b5563', max: lw - 6 });
-      days.forEach((d, i) => { const x = P.L + lw + cw * i, c = set[d + '_' + p]; P.box(x, y, cw, ch, '#fff', '#d1d5db'); if (!c || !c.name) return; P.box(x + 4, y + 4, cw - 8, ch - 8, c.color || '#3b82f6', null, 8);
-        P.font(17, true); P.c.font = `700 17px ${PF}`; const ls = P.wrap(c.name, 17.5, cw - 24); ls.slice(0, 4).forEach((l, k) => P.t(k === 3 && ls.length > 4 ? l.slice(0, -1) + '…' : l, x + 12, y + 24 + k * 22, { size: 17, bold: true, color: '#fff', max: cw - 22 })); if (c.room) P.t(c.room, x + 12, y + ch - 20, { size: 14, bold: true, color: '#fff', max: cw - 24 }); }); }
+      days.forEach((d, i) => { const x = P.L + lw + cw * i, c = set[d + '_' + p]; P.box(x, y, cw, ch, '#fff', '#d1d5db'); if (!c || !c.name) return; P.box(x + 3, y + 3, cw - 6, ch - 6, tintHex(c.color), null, 12);
+        P.font(17, true); P.c.font = `700 17px ${PF}`; const ls = P.wrap(c.name, 17.5, cw - 24); ls.slice(0, 4).forEach((l, k) => P.t(k === 3 && ls.length > 4 ? l.slice(0, -1) + '…' : l, x + 12, y + 24 + k * 22, { size: 17, bold: true, max: cw - 22 })); if (c.room) { P.font(14, true); const rw = Math.min(cw - 20, P.c.measureText(c.room).width + 18); P.box(x + 10, y + ch - 32, rw, 23, '#fff', '#d1d5db', 11); P.t(c.room, x + 19, y + ch - 20, { size: 14, bold: true, max: rw - 16 }); } }); }
     return P.done();
   }
   function vwSalary() {
