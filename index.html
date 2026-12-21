@@ -1150,6 +1150,10 @@
   #ttSelector.many { gap:4px; }
   #ttSelector.many button { padding:6px 7px; font-size:13px; }
   .cm-days button { flex:1; padding:6px 0; }
+  .hs-slots { display:grid; gap:4px; align-items:center; text-align:center; font-size:12px; color:var(--text-sub); }
+  .hs-slots button { height:36px; min-width:0; padding:0; border:1.5px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); font-size:12px; overflow:hidden; }
+  .hs-slots button:disabled:not(.on) { opacity:.5; background:var(--soft,#f3f4f6); }
+  .hs-slots button.on { background:var(--primary); border-color:var(--primary); color:#fff; font-weight:700; }
   .rt-or { font-size:13px; color:var(--text-sub, #6b7280); border-top:1px solid var(--border, #e5e7eb); padding-top:14px; margin:4px 0 12px; }
 </style>
 </head>
@@ -1257,7 +1261,7 @@
     <div class="tt-wrap">
       <table class="tt-table" id="ttTable"></table>
     </div>
-    <p class="text-muted" style="margin-top:8px; text-align:center;">空きコマをタップで登録／登録済みコマをタップで出欠・メモ管理</p>
+    <p class="text-muted" id="ttHint" style="margin-top:8px; text-align:center;">空きコマをタップで登録／登録済みコマをタップで出欠・メモ管理</p>
   </section>
 
   <!-- PAGE 3: Part-time Job & Tax Walls -->
@@ -1847,7 +1851,7 @@ if ('serviceWorker' in navigator) {
     if (!c) { c = { id: uid(), name: '電車・通学', layout: 'commute', items: [] }; state.customPages.unshift(c); }
     c.fixed = true; return c;
   }
-  const pageName = cp => cp.layout === 'commute' && ['電車・通学', '電車・通勤'].includes(cp.name) ? (isWork() ? '電車・通勤' : '電車・通学') : cp.name;
+  const pageName = cp => cp.layout === 'commute' && ['電車・通学', '電車・通勤'].includes(cp.name) ? '通学・通勤' : cp.name;
   function navCfg() {
     const n = state.settings.nav;
     return { order: n && Array.isArray(n.order) ? n.order : [], hide: n && Array.isArray(n.hide) ? n.hide.filter(x => x !== 'home') : [] };
@@ -1906,14 +1910,14 @@ if ('serviceWorker' in navigator) {
   function openSetup(first) {
     const S = state.settings, cur = S.userType || 'univ';
     let type = first ? '' : cur, hide = new Set(navCfg().hide);
-    const FEAT = [['routine', '✅ 毎日やること'], ['timetable', '🎓 時間割・出欠'], ['salary', '💴 給料・シフト・年収の壁'], ['commute', '🚃 電車（通学・通勤）'], ['shopping', '📝 準備・買い物メモ'], ['links', '🔗 リンク集']];
+    const FEAT = [['routine', '✅ 毎日やること'], ['timetable', '🎓 時間割・出欠'], ['salary', '💴 給料・シフト・年収の壁'], ['commute', '🚃 通学・通勤（電車・車・自転車・徒歩）'], ['shopping', '📝 準備・買い物メモ'], ['links', '🔗 リンク集']];
     openModal(first ? 'マイカレへようこそ' : '使う人のタイプ', `<div class="form-group"><label class="form-label">${first ? 'あなたに近いものを選んでください（あとで変えられます）' : '近いものを選んでください'}</label><div class="ut-grid">${Object.entries(USER_TYPES).map(([k, t]) => `<button type="button" data-ut="${k}">${t.e} ${t.n}</button>`).join('')}</div></div><div id="utMore"></div>${first ? '<button type="button" class="btn btn-secondary btn-block" id="utRestore" style="margin-top:8px">前のデータ（バックアップ）を復元する</button>' : ''}`);
     const paint = () => {
       document.querySelectorAll('[data-ut]').forEach(b => { b.classList.toggle('on', b.dataset.ut === type); b.setAttribute('aria-pressed', b.dataset.ut === type); });
       const box = document.getElementById('utMore'); if (!type) { box.innerHTML = ''; return; }
       const t = USER_TYPES[type], same = type === cur && !first, sty = same && TERM_STYLES[S.termStyle] ? S.termStyle : t.term, hasD = state.links.some(isDokkyo);
       box.innerHTML = (t.stu ? `<div class="form-row"><div class="form-group"><label class="form-label">学年</label><select id="utYear" class="form-control">${t.years.map(([v, l]) => `<option value="${v}" ${same && S.ttYear === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">学期の分け方</label><select id="utTerm" class="form-control">${Object.entries(TERM_STYLES).map(([k, x]) => `<option value="${k}" ${k === sty ? 'selected' : ''}>${x.n}</option>`).join('')}</select></div></div>` : '')
-        + `<div class="form-group"><label class="form-label">目次に出す機能</label>${FEAT.map(([k, l]) => `<label class="ut-ck"><input type="checkbox" data-uf="${k}" ${hide.has(k) ? '' : 'checked'}>${l}</label>`).join('')}${type === 'univ' || type === 'grad' || hasD ? `<label class="ut-ck"><input type="checkbox" id="utDok" ${hasD ? 'checked' : ''}>🔗 獨協大学のリンク（manabaなど）を入れる</label>` : ''}</div>
+        + `<div class="form-group"><label class="form-label">目次に出す機能</label>${FEAT.map(([k, l]) => `<label class="ut-ck"><input type="checkbox" data-uf="${k}" ${hide.has(k) ? '' : 'checked'}>${k === 'timetable' && type === 'hs' ? '🎓 時間割・宿題・テスト' : l}</label>`).join('')}${type === 'univ' || type === 'grad' || hasD ? `<label class="ut-ck"><input type="checkbox" id="utDok" ${hasD ? 'checked' : ''}>🔗 獨協大学のリンク（manabaなど）を入れる</label>` : ''}</div>
         <button type="button" class="btn btn-primary btn-block" id="utSave">${first ? 'はじめる' : '保存'}</button>`;
       box.querySelectorAll('[data-uf]').forEach(c => c.addEventListener('change', () => { c.checked ? hide.delete(c.dataset.uf) : hide.add(c.dataset.uf); }));
       document.getElementById('utSave').onclick = save;
@@ -2034,6 +2038,7 @@ if ('serviceWorker' in navigator) {
 
     const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
     let html = '';
+    const hsAll = hsDated();
 
     for (let i = 0; i < totalCells; i++) {
       let dObj;
@@ -2059,7 +2064,8 @@ if ('serviceWorker' in navigator) {
       ].join(' ');
 
       const items = getEventsForDate(dStr);
-      const badges = items.slice(0, 3).map(it => {
+      const hsB = hsAll.filter(x => x.date === dStr && !x.done).map(x => `<div class="cal-badge" style="background:${x.color}">${x.kind === 'ts' ? '📝' : ''}${esc(x.title)}</div>`).slice(0, 2).join('');
+      const badges = hsB + items.slice(0, 3).map(it => {
         const prefix = it.isTarget ? '🎯' : '';
         return `<div class="cal-badge ${it.ev.done ? 'done' : ''}" style="background:${it.ev.color};">${prefix}${esc(it.ev.title)}</div>`;
       }).join('');
@@ -2101,7 +2107,8 @@ if ('serviceWorker' in navigator) {
   function renderSelectedClasses() {
     const el = document.getElementById('selectedDateClasses'); if (!el) return;
     const cs = !navOn('timetable') ? [] : classesForDow(new Date(selectedDate + 'T00:00:00').getDay());
-    el.innerHTML = cs.length ? `<div style="margin-top:12px"><div class="card-title" style="font-size:14px">🎓 この日の授業（時間割）</div>${cs.map(x => `<div class="cls-line"><span>${pL(x.p)} ${esc(x.time)}</span><span>${esc(x.c.name)}${x.c.room ? ' ・' + esc(x.c.room) : ''}</span></div>`).join('')}</div>` : '';
+    const hd = hsDated().filter(x => x.date === selectedDate);
+    el.innerHTML = (hd.length ? `<div style="margin-top:12px"><div class="card-title" style="font-size:14px">📝 宿題・テスト</div>${hd.map(x => `<div class="cls-line"><span>${x.kind === 'ts' ? 'テスト' : x.done ? '✓ 宿題' : '宿題'}</span><span>${esc(x.title)}${x.sub ? '・' + esc(x.sub) : ''}</span></div>`).join('')}</div>` : '') + (cs.length ? `<div style="margin-top:12px"><div class="card-title" style="font-size:14px">🎓 この日の授業（時間割）</div>${cs.map(x => `<div class="cls-line"><span>${pL(x.p)} ${esc(x.time)}</span><span>${esc(x.c.name)}${x.c.room ? ' ・' + esc(x.c.room) : ''}</span></div>`).join('')}</div>` : '');
   }
   function calcYearIncome(year) {
     let wage = 0, trans = 0;
@@ -2264,15 +2271,17 @@ if ('serviceWorker' in navigator) {
     // 電車
     const cm = state.customPages.find(c => c.layout === 'commute');
     const trips = cm && navOn('commute') ? (cm.trips || []).filter(t => t.day === dow).sort((a, b) => (a.wake || a.leave || '').localeCompare(b.wake || b.leave || '')) : [];
-    if (trips.length) h.push(`<div class="card"><div class="hm-tt"><b>🚃 今日の電車</b><button class="hm-more" data-hm="commute">開く ›</button></div>${trips.map((t, i) => {
+    if (trips.length) h.push(`<div class="card"><div class="hm-tt"><b>${trips.every(t => mvIcon(t) === mvIcon(trips[0])) ? mvIcon(trips[0]) : '🚃'} 今日の${isWork() ? '通勤' : '通学'}</b><button class="hm-more" data-hm="commute">開く ›</button></div>${trips.map((t, i) => {
       const lg = t.legs && t.legs.length ? t.legs[t.legs.length - 1] : { to: '', arr: t.arr || '' };
       const lv = t.leave || t.dep || '', past = lv && (Number(lv.slice(0, 2)) * 60 + Number(lv.slice(3, 5))) < nowMin;
-      return `<div class="hm-row ${i ? '' : 'first'} ${past ? 'hm-past' : ''}"><div class="hm-time">${esc(tripLabel(t))}</div><div class="hm-main">⏰ 起床 <b>${esc(t.wake || '--:--')}</b> → 🚪 出発 <b>${esc(lv || '--:--')}</b><small>🎯 ${esc(lg.to || '')} ${esc(lg.arr || '--:--')}着</small></div></div>`;
+      return `<div class="hm-row ${i ? '' : 'first'} ${past ? 'hm-past' : ''}"><div class="hm-time">${esc(tripLabel(t))}</div><div class="hm-main">⏰ 起床 <b>${esc(t.wake || '--:--')}</b> → 🚪 出発 <b>${esc(lv || '--:--')}</b><small>${MOVES[t.mode] ? `${MOVES[t.mode][0]} ${MOVES[t.mode][1]}${t.dur ? ' 約' + carDur(t.dur) : ''} → ${esc(t.to || '')} ${esc(t.arr || '--:--')}着` : `🎯 ${esc(lg.to || '')} ${esc(lg.arr || '--:--')}着`}</small></div></div>`;
     }).join('')}</div>`);
 
     // 授業
     const cs = classesForDow(dow);
-    if (navOn('timetable')) h.push(`<div class="card"><div class="hm-tt"><b>🎓 今日の授業</b><button class="hm-more" data-hm="tt">時間割 ›</button></div>${cs.length ? cs.map((x, i) => `<div class="hm-row ${i ? '' : 'first'}"><div class="hm-time">${pL(x.p)} ${esc(x.time)}</div><div class="hm-main"><b>${esc(x.c.name)}</b>${x.c.room ? `<small>${esc(x.c.room)}</small>` : ''}</div></div>`).join('') : '<div class="hm-empty">今日の授業はありません</div>'}</div>`);
+    if (navOn('timetable')) h.push(`<div class="card"><div class="hm-tt"><b>🎓 今日の授業</b><button class="hm-more" data-hm="tt">時間割 ›</button></div>${cs.length ? cs.map((x, i) => `<div class="hm-row ${i ? '' : 'first'}"><div class="hm-time">${pL(x.p)} ${esc(x.time)}</div><div class="hm-main"><b>${esc(x.c.name)}</b>${x.c.room ? `<small>${esc(x.c.room)}</small>` : ''}${isHs() && x.c.items ? `<small>🎒 ${esc(x.c.items)}</small>` : ''}</div></div>`).join('') : '<div class="hm-empty">今日の授業はありません</div>'}${(() => {
+      if (!isHs()) return ''; const nx = [...new Set(classesForDow((dow + 1) % 7).flatMap(x => (x.c.items || '').split(/[、,，]/).map(y => y.trim()).filter(Boolean)))];
+      return nx.length ? `<div class="hm-row"><div class="hm-main"><b>🎒 明日の持ち物</b><small>${nx.map(esc).join('、')}</small></div></div>` : ''; })()}</div>`);
 
     // 予定
     const evs = getEventsForDate(tS);
@@ -2295,8 +2304,13 @@ if ('serviceWorker' in navigator) {
       const d = Math.round((new Date(it.date + 'T00:00:00') - todayD) / 86400000);
       if (d <= lim && d >= -14) tasks.push({ kind: 'sh', id: it.id, title: it.title, diff: d, tag: '準備・買い物' });
     });
+    hsDated().forEach(x => {
+      if (x.done) return;
+      const d = Math.round((new Date(x.date + 'T00:00:00') - todayD) / 86400000);
+      if (x.kind === 'hw' ? d <= lim && d >= -14 : d <= Math.max(lim, 7) && d >= 0) tasks.push({ kind: x.kind, id: x.id, title: x.title, diff: d, tag: x.kind === 'hw' ? '宿題' : 'テスト' + (x.sub ? '（' + x.sub + '）' : '') });
+    });
     tasks.sort((a, b) => a.diff - b.diff);
-    if (tasks.length) h.push(`<div class="card"><div class="hm-tt"><b>⏰ 期限が近い・過ぎたタスク</b><span class="text-muted">${tasks.length}件</span></div>${tasks.slice(0, 8).map((t, i) => `<div class="hm-row ${i ? '' : 'first'}"><button class="check-circle" data-h-${t.kind}="${t.id}"></button><div class="hm-main">${esc(t.title)}<small>${esc(t.tag)}・<span class="${t.diff < 0 ? 'hm-late' : 'hm-soon'}">${t.diff < 0 ? '期限切れ（' + (-t.diff) + '日前）' : 'あと' + t.diff + '日'}</span></small></div></div>`).join('')}</div>`);
+    if (tasks.length) h.push(`<div class="card"><div class="hm-tt"><b>⏰ 期限が近い・過ぎたタスク</b><span class="text-muted">${tasks.length}件</span></div>${tasks.slice(0, 8).map((t, i) => `<div class="hm-row ${i ? '' : 'first'}">${t.kind === 'ts' ? '<span style="width:24px;text-align:center;flex:0 0 auto">📝</span>' : `<button class="check-circle" data-h-${t.kind}="${t.id}"></button>`}<div class="hm-main">${esc(t.title)}<small>${esc(t.tag)}・<span class="${t.diff < 0 ? 'hm-late' : 'hm-soon'}">${t.diff < 0 ? '期限切れ（' + (-t.diff) + '日前）' : t.diff ? 'あと' + t.diff + '日' : '今日'}</span></small></div></div>`).join('')}</div>`);
 
     // 労働時間・収入
     const noDep = state.settings.wallPreset === 'none'; // 扶養に入っていない人には扶養の目安を出さない
@@ -2328,7 +2342,7 @@ if ('serviceWorker' in navigator) {
       }
       // 連続出席
       const recs = [];
-      if (navOn('timetable')) Object.values(state.timetable || {}).forEach(c => { if (c && c.attendance) Object.values(c.attendance).forEach(r => { if (r && r.status && r.date) recs.push(r); }); });
+      if (navOn('timetable') && !isHs()) Object.values(state.timetable || {}).forEach(c => { if (c && c.attendance) Object.values(c.attendance).forEach(r => { if (r && r.status && r.date) recs.push(r); }); });
       recs.sort((a, b) => a.date.localeCompare(b.date));
       let streak = 0; for (let k = recs.length - 1; k >= 0; k--) { if (['present', 'late', 'other_p'].includes(recs[k].status)) streak++; else if (['absent', 'other_a'].includes(recs[k].status)) break; }
       const mr = recs.filter(r => r.date.slice(0, 7) === ym), mp = mr.filter(r => ['present', 'late', 'other_p'].includes(r.status)).length;
@@ -2362,6 +2376,7 @@ if ('serviceWorker' in navigator) {
       }
       else if (d.hm === 'commute' && cm) navigateTo('custom', cm.id);
       else if (d.hEv) { const ev = state.events.find(x => x.id === d.hEv); if (ev) { ev.done = !ev.done; saveState(); renderHome(); } }
+      else if (d.hHw) { Object.values(state.timetable || {}).some(c => { const t = c && c.name && hsSub(c.name).todos.find(x => x.id === d.hHw); if (t) t.done = true; return t; }); saveState(); renderHome(); }
       else if (d.hSh) { const it = state.shopping.find(x => x.id === d.hSh); if (it) { it.done = true; saveState(); renderHome(); } }
     };
   }
@@ -2375,7 +2390,7 @@ if ('serviceWorker' in navigator) {
 
     const alerts = [];
 
-    if (navOn('timetable')) Object.values(state.timetable || {}).forEach(cls => {
+    if (navOn('timetable') && !isHs()) Object.values(state.timetable || {}).forEach(cls => {
       if (!cls || !cls.name) return;
       const st = calcAttendanceStats(cls.attendance, cls.maxAbsences);
       if (st.level === 'danger') {
@@ -2405,7 +2420,7 @@ if ('serviceWorker' in navigator) {
       return;
     }
     banner.style.display = 'block';
-    banner.innerHTML = `<div class="reminder-title">⏰ 欠席警告・期限切れ・${daysLimit}日以内の未完了タスク（${alerts.length}件）</div>` +
+    banner.innerHTML = `<div class="reminder-title">⏰ ${isHs() ? '' : '欠席警告・'}期限切れ・${daysLimit}日以内の未完了タスク（${alerts.length}件）</div>` +
       alerts.slice(0, 8).map(a => {
         const label = a.isClassWarn
           ? a.date
@@ -2766,7 +2781,7 @@ if ('serviceWorker' in navigator) {
     openModal('🔔 iPhoneのカレンダーに送る', `
       <p class="text-muted" style="margin-bottom:10px">アプリを閉じている間は、このアプリ自体は通知を出せません。そこで、予定を<b>iPhone標準のカレンダー</b>に渡して、そちらの通知で知らせてもらいます。</p>
       <div class="form-group"><label class="form-label">通知のタイミング</label><select id="icsLead" class="form-control">${ICS_LEADS.map(([v, l]) => `<option value="${v}" ${v === lead ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" id="icsTrain" ${train ? 'checked' : ''}> 🚃 電車の起床・出発時刻も毎週の予定として入れる（20週分）</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" id="icsTrain" ${train ? 'checked' : ''}> 🚃 通学・通勤の起床・出発時刻も毎週の予定として入れる（20週分）</label>
       <p class="text-muted" style="margin-bottom:10px">対象：今日以降の未完了の予定。もう一度送っても、同じ予定は重複せず上書きされます。</p>
       <button class="btn btn-primary btn-block" id="icsGo">カレンダーに送る</button>
       <p class="text-muted" style="margin-top:10px">送ったあと、表示される画面で「カレンダーに追加」を押してください。</p>`);
@@ -2835,6 +2850,7 @@ if ('serviceWorker' in navigator) {
     const days = state.settings.showSat ? [1,2,3,4,5,6] : [1,2,3,4,5];
     const dayNames = {1:'月',2:'火',3:'水',4:'木',5:'金',6:'土'};
     const maxP = maxPeriod();
+    document.getElementById('ttHint').textContent = isHs() ? '空きコマをタップで登録／登録済みコマをタップで宿題・テスト・メモ' : '空きコマをタップで登録／登録済みコマをタップで出欠・メモ管理';
 
     let html = `<thead><tr><th></th>${days.map(d => `<th>${dayNames[d]}</th>`).join('')}</tr></thead><tbody>`;
     for (let p = 1; p <= maxP; p++) {
@@ -2845,7 +2861,11 @@ if ('serviceWorker' in navigator) {
         if (cls) {
           const stats = calcAttendanceStats(cls.attendance, cls.maxAbsences);
           let warnBadge = '';
-          if (stats.level === 'danger') {
+          if (isHs()) {
+            const sb = hsSub(cls.name), hw = sb.todos.filter(t => !t.done).length, tNow = todayStr(), tLim = hsDay(14);
+            if (sb.tests.some(t => t.date && t.date >= tNow && t.date <= tLim)) warnBadge = '<div class="tt-warn-badge tt-warn-danger">テスト</div>';
+            else if (hw) warnBadge = `<div class="tt-warn-badge tt-warn-caution">宿題${hw}</div>`;
+          } else if (stats.level === 'danger') {
             warnBadge = `<div class="tt-warn-badge tt-warn-danger">🚨欠${stats.absentCount}</div>`;
           } else if (stats.level === 'caution') {
             warnBadge = `<div class="tt-warn-badge tt-warn-caution">⚠️欠${stats.absentCount}</div>`;
@@ -2877,7 +2897,99 @@ if ('serviceWorker' in navigator) {
     });
   }
 
+  // ---- 高校生用の時間割（出欠なし・宿題/テスト/持ち物。同じ教科のコマで共有） ----
+  function isHs() { return state.settings.userType === 'hs'; }
+  function hsDay(n) { const t = new Date(); return fmtDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)); }
+  function hsSub(name) {
+    if (!state.hsSubj || typeof state.hsSubj !== 'object' || Array.isArray(state.hsSubj)) state.hsSubj = {};
+    const k = ttKey() + '|' + name, o = state.hsSubj[k] && typeof state.hsSubj[k] === 'object' ? state.hsSubj[k] : (state.hsSubj[k] = {});
+    ['todos', 'tests', 'memos'].forEach(x => { if (!Array.isArray(o[x])) o[x] = []; });
+    Object.values(state.timetable || {}).forEach(c => { // 前の形式でコマごとに入れたTODO・メモを教科へまとめる
+      if (!c || c.name !== name) return;
+      ['todos', 'memos'].forEach(x => { if (Array.isArray(c[x]) && c[x].length) { o[x].push(...c[x]); c[x] = []; } });
+    });
+    return o;
+  }
+  // 日付のある宿題とテストの一覧
+  function hsDated() {
+    if (!isHs() || !navOn('timetable')) return [];
+    const seen = {}; Object.values(state.timetable || {}).forEach(c => { if (c && c.name) seen[c.name] = c.color || '#3b82f6'; });
+    return Object.entries(seen).flatMap(([name, color]) => { const o = hsSub(name); return [
+      ...o.todos.filter(t => t.date).map(t => ({ kind: 'hw', id: t.id, name, color, date: t.date, done: t.done, title: `${name}：${t.text}` })),
+      ...o.tests.filter(t => t.date).map(t => ({ kind: 'ts', id: t.id, name, color, date: t.date, done: false, title: `${name}：${t.title}`, sub: t.range }))]; });
+  }
+  function openHsEdit(key) {
+    const ex = state.timetable[key], [d, p] = key.split('_').map(Number), DN = { 1: '月', 2: '火', 3: '水', 4: '木', 5: '金', 6: '土' };
+    const days = state.settings.showSat || d === 6 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5], ps = Array.from({ length: Math.max(maxPeriod(), p) }, (_, i) => i + 1);
+    const same = ex ? Object.keys(state.timetable).filter(k => k !== key && state.timetable[k] && state.timetable[k].name === ex.name) : [];
+    const extra = new Set(); let color = ex ? ex.color : '#3b82f6';
+    openModal(`${DN[d]}曜 ${pL(p)} の授業`, `<div class="form-group"><label class="form-label">教科・科目</label><input type="text" id="hsName" class="form-control" value="${ex ? esc(ex.name) : ''}" placeholder="例：数学Ⅰ"><div class="tpl-list" style="margin-top:6px">${['国語', '数学', '英語', '理科', '社会', '体育', '情報', '家庭科', '芸術', 'HR', '総合探究'].map(x => `<button type="button" class="sh-chip" data-hsn="${x}">${x}</button>`).join('')}</div></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">先生（任意）</label><input type="text" id="hsTeacher" class="form-control" value="${ex ? esc(ex.teacher || '') : ''}"></div><div class="form-group"><label class="form-label">教室（任意）</label><input type="text" id="hsRoom" class="form-control" value="${ex ? esc(ex.room || '') : ''}" placeholder="例：理科室"></div></div>
+      <div class="form-group"><label class="form-label">🎒 持ち物（任意）</label><input type="text" id="hsItems" class="form-control" value="${ex ? esc(ex.items || '') : ''}" placeholder="例：教科書、ワーク、体操服"></div>
+      <div class="form-group"><label class="form-label">色</label><div class="color-grid" id="hsColor">${COLORS.map(c => `<button type="button" class="color-dot ${c.hex === color ? 'selected' : ''}" data-color="${c.hex}" style="background:${c.hex};" aria-label="${c.name}"></button>`).join('')}</div></div>
+      <div class="form-group"><label class="form-label">同じ授業があるほかのコマ（まとめて登録）</label><div class="hs-slots" style="grid-template-columns:34px repeat(${days.length},1fr)"><span></span>${days.map(x => `<span>${DN[x]}</span>`).join('')}${ps.map(q => `<span>${q}</span>` + days.map(x => { const k = x + '_' + q, me = k === key, c = state.timetable[k]; return `<button type="button" data-slot="${k}" ${me || c ? 'disabled' : ''} class="${me ? 'on' : ''}" aria-label="${DN[x]}曜${pL(q)}">${me ? '✓' : c ? esc(String(c.name).slice(0, 2)) : ''}</button>`; }).join('')).join('')}</div></div>
+      ${same.length ? `<label class="ut-ck" style="border:0"><input type="checkbox" id="hsAllSame" checked>ほかの「${esc(ex.name)}」${same.length}コマも同じ内容に変える（教室は除く）</label>` : ''}
+      <button class="btn btn-primary btn-block" id="hsSave">${ex ? '更新する' : '登録する'}</button>`);
+    modalBody.querySelectorAll('[data-hsn]').forEach(b => b.onclick = () => { gid('hsName').value = b.dataset.hsn; });
+    modalBody.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { color = b.dataset.color; modalBody.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('selected', x === b)); });
+    modalBody.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const k = b.dataset.slot, on = !extra.has(k); on ? extra.add(k) : extra.delete(k); b.classList.toggle('on', on); b.textContent = on ? '✓' : ''; });
+    gid('hsSave').onclick = () => {
+      const name = gid('hsName').value.trim(); if (!name) { alert('教科・科目を入力してください'); return; }
+      const c = { name, teacher: gid('hsTeacher').value.trim(), items: gid('hsItems').value.trim(), color }, room = gid('hsRoom').value.trim();
+      const add = () => ({ ...c, room, attendance: {}, todos: [], memos: [] });
+      if (ex) {
+        const old = ex.name, all = same.length && gid('hsAllSame').checked;
+        const src = hsSub(old);
+        Object.assign(ex, c, { room }); if (all) same.forEach(k => Object.assign(state.timetable[k], c));
+        // 教科名を変えたら、宿題・テスト・メモも新しい名前へ移す
+        if (old !== name && !Object.values(state.timetable).some(x => x && x.name === old)) { const to = hsSub(name); ['todos', 'tests', 'memos'].forEach(x => to[x].push(...src[x])); delete state.hsSubj[ttKey() + '|' + old]; }
+      } else state.timetable[key] = add();
+      extra.forEach(k => { if (!state.timetable[k]) state.timetable[k] = add(); });
+      saveState(); closeModal(); renderTimetable();
+    };
+  }
+  function openHsDetail(key, tab) {
+    const cls = state.timetable[key]; if (!cls) return;
+    if (!['hw', 'ts', 'memo'].includes(tab)) tab = 'hw';
+    const o = hsSub(cls.name), [d, p] = key.split('_'), DN = { 1: '月', 2: '火', 3: '水', 4: '木', 5: '金', 6: '土' }, tS = todayStr();
+    const md = x => x ? `${Number(x.slice(5, 7))}/${Number(x.slice(8, 10))}（${RT_W[rtDow(x)]}）` : '';
+    const left = x => { const n = Math.round((new Date(x + 'T00:00:00') - new Date(tS + 'T00:00:00')) / 86400000); return n === 0 ? '今日' : n > 0 ? `あと${n}日` : ''; };
+    const byDate = (a, b) => (a.date || '9999').localeCompare(b.date || '9999');
+    let body = '';
+    if (tab === 'hw') body = `<div class="form-group"><input type="text" id="hwText" class="form-control" placeholder="例：ワーク p.20〜23"></div><div class="form-row" style="align-items:flex-end"><div class="form-group"><label class="form-label">提出日（任意）</label><input type="date" id="hwDate" class="form-control"></div><div class="form-group"><button class="btn btn-primary btn-block" id="hsAdd">追加</button></div></div>
+      ${[...o.todos].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || byDate(a, b)).map(t => `<div class="task-item"><button class="check-circle ${t.done ? 'checked' : ''}" data-hx="tog" data-id="${esc(t.id)}">${t.done ? '✓' : ''}</button><div class="task-body"><div class="task-title ${t.done ? 'done' : ''}">${esc(t.text)}</div>${t.date ? `<div class="task-meta">提出：${md(t.date)}${t.done ? '' : t.date < tS ? '・<span class="hm-late">期限切れ</span>' : '・' + left(t.date)}</div>` : ''}</div><button class="nav-del-btn" data-hx="del" data-id="${esc(t.id)}">🗑</button></div>`).join('') || '<div class="empty-state">宿題はありません</div>'}`;
+    else if (tab === 'ts') body = `<div class="form-row"><div class="form-group"><label class="form-label">テスト名</label><input type="text" id="tsTitle" class="form-control" placeholder="例：期末テスト"></div><div class="form-group"><label class="form-label">日にち</label><input type="date" id="tsDate" class="form-control"></div></div><div class="form-group"><label class="form-label">範囲（任意）</label><input type="text" id="tsRange" class="form-control" placeholder="例：教科書 p.40〜72"></div><button class="btn btn-primary btn-block" id="hsAdd" style="margin-bottom:10px">追加</button>
+      ${[...o.tests].sort(byDate).map(t => `<div class="task-item"><div class="task-body"><div class="task-title">📝 ${esc(t.title)}</div><div class="task-meta">${t.date ? md(t.date) + (left(t.date) ? '・' + left(t.date) : '') : '日にち未定'}${t.range ? '<br>範囲：' + esc(t.range) : ''}</div></div><input type="number" inputmode="numeric" class="form-control" data-score="${esc(t.id)}" value="${esc(t.score ?? '')}" placeholder="点" aria-label="点数" style="width:72px;flex:0 0 auto"><button class="nav-del-btn" data-hx="del" data-id="${esc(t.id)}">🗑</button></div>`).join('') || '<div class="empty-state">テストの予定はありません</div>'}`;
+    else body = `<div class="form-group"><textarea id="hsMemo" class="form-control" rows="2" placeholder="例：先生がテストに出ると言ったところ"></textarea></div><button class="btn btn-primary btn-block" id="hsAdd" style="margin-bottom:10px">メモを保存</button>
+      ${o.memos.map(m => `<div class="task-item"><div class="task-body"><div style="white-space:pre-wrap;font-size:14px">${esc(m.text)}</div><div class="task-meta">${esc(m.date || '')}</div></div><button class="nav-del-btn" data-hx="del" data-id="${esc(m.id)}">🗑</button></div>`).join('') || '<div class="empty-state">メモはありません</div>'}`;
+    openModal('授業', `<div style="background:${cls.color || '#3b82f6'};color:#fff;border-radius:12px;padding:12px;margin-bottom:12px"><div style="font-size:17px;font-weight:800">${esc(cls.name)}</div><div style="font-size:12px;margin-top:2px">${DN[d]}曜 ${pL(p)}（${esc((state.settings.periodTimes || {})[p] || '')}）</div>${cls.teacher || cls.room ? `<div style="font-size:12px;margin-top:4px">${[cls.teacher && '先生：' + esc(cls.teacher), cls.room && '教室：' + esc(cls.room)].filter(Boolean).join(' ／ ')}</div>` : ''}${cls.items ? `<div style="font-size:13px;margin-top:6px;font-weight:700">🎒 ${esc(cls.items)}</div>` : ''}</div>
+      <div class="sub-tabs">${[['hw', '宿題'], ['ts', 'テスト'], ['memo', 'メモ']].map(([k, l]) => `<button class="sub-tab ${tab === k ? 'active' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>${body}
+      <div style="display:flex;gap:8px;margin-top:14px;border-top:1px solid var(--border);padding-top:12px"><button class="btn btn-secondary btn-sm" id="hsEditBtn" style="flex:1">授業情報を編集</button><button class="btn btn-danger btn-sm" id="hsDelBtn" style="flex:1">このコマを削除</button></div>`);
+    const LIST = { hw: 'todos', ts: 'tests', memo: 'memos' }[tab], again = () => { saveState(); renderTimetable(); openHsDetail(key, tab); };
+    modalBody.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => openHsDetail(key, b.dataset.tab));
+    gid('hsAdd').onclick = () => {
+      if (tab === 'hw') { const t = gid('hwText').value.trim(); if (!t) return; o.todos.push({ id: uid(), text: t, date: gid('hwDate').value, done: false }); }
+      else if (tab === 'ts') { const t = gid('tsTitle').value.trim() || 'テスト', dt = gid('tsDate').value; if (!dt) { alert('テストの日にちを選んでください'); return; } o.tests.push({ id: uid(), title: t, date: dt, range: gid('tsRange').value.trim(), score: '' }); }
+      else { const t = gid('hsMemo').value.trim(); if (!t) return; o.memos.unshift({ id: uid(), text: t, date: tS }); }
+      again();
+    };
+    modalBody.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => {
+      if (b.dataset.hx === 'tog') { const t = o.todos.find(x => x.id === b.dataset.id); if (t) t.done = !t.done; }
+      else o[LIST] = o[LIST].filter(x => x.id !== b.dataset.id);
+      again();
+    });
+    modalBody.querySelectorAll('[data-score]').forEach(i => i.onchange = () => { const t = o.tests.find(x => x.id === i.dataset.score); if (t) { t.score = i.value; saveState(); } });
+    gid('hsEditBtn').onclick = () => openHsEdit(key);
+    gid('hsDelBtn').onclick = () => {
+      const last = Object.values(state.timetable).filter(c => c && c.name === cls.name).length === 1;
+      if (!confirm(last ? 'この授業を削除しますか？（宿題・テスト・メモも消えます）' : 'このコマだけを削除しますか？（ほかのコマと宿題・テストは残ります）')) return;
+      delete state.timetable[key]; if (last) delete state.hsSubj[ttKey() + '|' + cls.name];
+      saveState(); closeModal(); renderTimetable();
+    };
+  }
+
   function openEditClassModal(key) {
+    if (isHs()) { openHsEdit(key); return; }
     const existing = state.timetable[key];
     const selColor = existing ? existing.color : '#3b82f6';
     const maxAbs = existing && existing.maxAbsences ? existing.maxAbsences : 5;
@@ -2959,6 +3071,7 @@ if ('serviceWorker' in navigator) {
   }
 
   function openClassDetailModal(key, activeTab = 'att') {
+    if (isHs()) { openHsDetail(key, activeTab); return; }
     const cls = state.timetable[key];
     if (!cls) return;
     if (!cls.attendance) cls.attendance = {};
@@ -3697,13 +3810,16 @@ if ('serviceWorker' in navigator) {
     gid('pmSave').onclick = () => { const n = gid('pmName').value.trim(); if (!n) return; cp.name = n; saveState(); closeModal(); gid('currentPageBadge').textContent = n; renderDrawer(); renderCustomPage(); };
     if (gid('pmDel')) gid('pmDel').onclick = () => confirmDeletePage(cp.id);
   }
-  function tripLabel(t) { return t.target ? t.target + 'まで' : t.period ? pL(t.period) : '電車'; }
+  const MOVES = { car: ['🚗', '車', '例：駐車場、雨の日は＋15分'], bike: ['🚲', '自転車', '例：駐輪場、雨の日は電車'], walk: ['🚶', '徒歩', '例：近道、雨の日は＋5分'] };
+  const mvIcon = t => (MOVES[t.mode] || ['🚃'])[0];
+  const carDur = m => { m = Number(m) || 0; return (m >= 60 ? Math.floor(m / 60) + '時間' : '') + (m % 60 || m < 60 ? (m % 60) + '分' : ''); };
+  function tripLabel(t) { return t.target ? t.target + 'まで' : t.period ? pL(t.period) : '移動'; }
   let cmHelp = null; // 電車ページの使い方：null＝電車が未登録のときだけ開く
   const CM_HELP = `<ol class="cm-help">
-      <li>曜日を選んで「＋ 電車を追加」</li>
-      <li>%WHEN%・起床・出発・電車の時刻を入れて保存</li>
-      <li>乗り換えは「＋ 乗り換え・区間を追加」</li>
-    </ol><div class="cm-note">その曜日の「今日」の画面にも出ます。時刻は乗換案内などで調べて入れてください。</div>`;
+      <li>曜日を選んで、電車・車・自転車・徒歩のどれかを押す</li>
+      <li>%WHEN%・起床・出発などの時刻を入れて保存</li>
+      <li>電車の乗り換えは「＋ 乗り換え・区間を追加」。車・自転車・徒歩は、出発と所要時間を入れると到着が自動で出ます</li>
+    </ol><div class="cm-note">その曜日の「今日」の画面にも出ます。時刻や所要時間は、乗換案内や地図アプリで調べて入れてください。</div>`;
   function renderLayout(cp, lay, area) {
     if (!['check', 'cards', 'memo', 'progress', 'kanban', 'commute'].includes(lay)) lay = 'check';
     cp.items = cp.items || [];
@@ -3751,15 +3867,49 @@ if ('serviceWorker' in navigator) {
         return `<div class="cp-trip"><div class="row"><b>${esc(tripLabel(t))}${!t.target && st != null ? '（' + m2t(st) + '開始）' : ''}</b><button class="btn btn-secondary btn-sm" data-act="tedit" data-id="${t.id}">編集</button></div>
           <div class="cp-2" style="margin:8px 0"><div class="cp-big">⏰ 起床<br><b>${esc(t.wake || '--:--')}</b></div><div class="cp-big">🚪 家を出る<br><b>${esc(t.leave || '--:--')}</b></div></div>
           ${prep != null && prep >= 0 ? `<div style="font-size:12px;color:var(--text-sub)">準備時間 ${prep}分</div>` : ''}
+          ${MOVES[t.mode] ? `<div class="cp-leg" data-act="tedit" data-id="${t.id}">${MOVES[t.mode][0]} <b>${MOVES[t.mode][1]}</b>　${esc(t.leave || '--:--')} 出発 → ${esc(t.arr || '--:--')} ${esc(t.to || '')}着${t.dur ? `（約${carDur(t.dur)}）` : ''}</div>${t.note ? `<div class="cp-tr">📝 ${esc(t.note)}</div>` : ''}${(() => { const a = t2m(t.arr), g = st != null && a != null ? st - a : null; return a == null ? '' : `<div class="cp-goal">🎯 ${esc(t.to || '到着')} ${esc(t.arr)}着${g != null ? `<span style="font-weight:400;color:${g < 5 ? '#ef4444' : 'var(--text-sub)'}">（${t.target ? '目標時刻' : '授業開始'}の${g >= 0 ? g + '分前' : (-g) + '分遅れ'}${g < 5 ? '・余裕が少ないです' : ''}）</span>` : ''}</div>`; })()}` : ''}
           ${t.legs.map((l, i) => { const pv = t.legs[i - 1], w = pv && t2m(pv.arr) != null && t2m(l.dep) != null ? t2m(l.dep) - t2m(pv.arr) : null; return (pv ? `<div class="cp-tr">↪ ${esc(pv.to || '乗り換え駅')}で乗り換え（${esc(pv.arr || '--:--')}着 → ${esc(l.dep || '--:--')}発${w != null && w >= 0 ? '・待ち' + w + '分' : ''}）</div>` : '') + `<div class="cp-leg" data-act="ledit" data-id="${t.id}" data-i="${i}">🚃 <b>${esc(l.line || '路線')}</b>　${esc(l.dep || '--:--')} ${esc(l.from || '')}発 → ${esc(l.arr || '--:--')} ${esc(l.to || '')}着</div>`; }).join('')}
           ${last ? `<div class="cp-goal">🎯 目標駅 ${esc(last.to || '')} ${esc(last.arr || '--:--')}着${mg != null ? `<span style="font-weight:400;color:${mg < 5 ? '#ef4444' : 'var(--text-sub)'}">（${t.target ? '目標時刻' : '授業開始'}の${mg >= 0 ? mg + '分前' : (-mg) + '分遅れ'}${mg < 5 ? '・余裕が少ないです' : ''}）</span>` : ''}</div>` : ''}
-          <button class="btn btn-secondary btn-block" data-act="ladd" data-id="${t.id}">＋ 乗り換え・区間を追加</button></div>`;
+          ${MOVES[t.mode] ? '' : `<button class="btn btn-secondary btn-block" data-act="ladd" data-id="${t.id}">＋ 乗り換え・区間を追加</button>`}</div>`;
       };
-      body = `<div class="tt-sel cm-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-act="day" data-id="${d}" class="${d === cpDay ? 'on' : ''}">${N[d]}</button>`).join('')}</div>${list.map(card).join('') || empty(N[cpDay] + '曜の電車はまだありません')}<button class="btn btn-primary btn-block" data-act="tadd">＋ ${N[cpDay]}曜の電車を追加</button><details class="cp-det cm-det" id="cmHelp" ${(cmHelp ?? !cp.trips.length) ? 'open' : ''}><summary>❓ 使い方</summary>${CM_HELP.replace('%WHEN%', isWork() ? '着きたい時刻' : '時限')}</details>`;
+      body = `<div class="tt-sel cm-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-act="day" data-id="${d}" class="${d === cpDay ? 'on' : ''}">${N[d]}</button>`).join('')}</div>${list.map(card).join('') || empty(N[cpDay] + '曜の登録はまだありません')}<div class="cp-2"><button class="btn btn-primary" data-act="tadd">＋ 🚃 電車</button>${Object.entries(MOVES).map(([k, m]) => `<button class="btn btn-primary" data-act="cadd" data-id="${k}">＋ ${m[0]} ${m[1]}</button>`).join('')}</div><details class="cp-det cm-det" id="cmHelp" ${(cmHelp ?? !cp.trips.length) ? 'open' : ''}><summary>❓ 使い方</summary>${CM_HELP.replace('%WHEN%', isWork() ? '着きたい時刻' : '時限')}</details>`;
       const legF = l => fld('路線名（何線）', 'lLine', l.line, 'text', '例：東武スカイツリーライン') + '<div class="cp-2">' + fld('乗る駅', 'lFrom', l.from) + fld('発車時刻', 'lDep', l.dep, 'time') + '</div><div class="cp-2">' + fld('降りる駅（乗り換え駅・目標駅）', 'lTo', l.to) + fld('到着時刻', 'lArr', l.arr, 'time') + '</div>';
       const rdLeg = () => ({ line: gid('lLine').value.trim(), from: gid('lFrom').value.trim(), dep: gid('lDep').value, to: gid('lTo').value.trim(), arr: gid('lArr').value });
-      const tripModal = t => cpModal(t ? '電車を編集' : N[cpDay] + '曜の電車を追加', `${isWork() ? fld('🎯 着きたい時刻（始業など）', 'tTarget', t ? t.target || (pst(t.period) != null ? m2t(pst(t.period)) : '') : '09:00', 'time') : `<div class="form-group"><label class="form-label">${uT().unit === '限' ? '何限' : '何時間目'}に間に合わせる？</label><select id="tPeriod" class="form-control">${[1, 2, 3, 4, 5, 6, 7].map(p => `<option value="${p}" ${t && t.period === p ? 'selected' : ''}>${pL(p)}</option>`).join('')}</select></div>`}<div class="cp-2">${fld('⏰ 起床時刻', 'tWake', t && t.wake, 'time')}${fld('🚪 家を出る時刻', 'tLeave', t && t.leave, 'time')}</div>` + (t ? '' : '<b style="font-size:13px">最初の区間</b>' + legF({})), () => {
-        const d = { ...(isWork() ? { target: gid('tTarget').value } : { period: Number(gid('tPeriod').value), target: '' }), wake: gid('tWake').value, leave: gid('tLeave').value };
+      const goalF = t => `${isWork() ? fld('🎯 着きたい時刻（始業など）', 'tTarget', t ? t.target || (pst(t.period) != null ? m2t(pst(t.period)) : '') : '09:00', 'time') : `<div class="form-group"><label class="form-label">${uT().unit === '限' ? '何限' : '何時間目'}に間に合わせる？</label><select id="tPeriod" class="form-control">${[1, 2, 3, 4, 5, 6, 7].map(p => `<option value="${p}" ${t && t.period === p ? 'selected' : ''}>${pL(p)}</option>`).join('')}</select></div>`}`;
+      const goalV = () => isWork() ? { target: gid('tTarget').value } : { period: Number(gid('tPeriod').value), target: '' };
+      const moveModal = (t, mode) => {
+        const M = MOVES[mode];
+        const days = new Set([cpDay]);
+        cpModal(M[1] + (t ? 'の予定を編集' : 'の予定を追加'), `${t ? '' : `<div class="form-group"><label class="form-label">曜日（まとめて選べます）</label><div class="rt-dsel" style="margin-top:4px">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" data-cd="${d}">${N[d]}</button>`).join('')}</div></div>`}
+          ${goalF(t)}${fld(M[0] + ' 所要時間（分）', 'cDur', t && t.dur, 'number', '例：35')}
+          <button type="button" class="btn btn-secondary btn-block" id="cBack" style="margin-bottom:12px">10分前に着くように出発時刻を計算</button>
+          <div class="cp-2">${fld('🚪 出発', 'cLeave', t && t.leave, 'time')}${fld('🏁 到着', 'cArr', t && t.arr, 'time')}</div>
+          <div class="text-muted" style="margin:-4px 0 12px">出発と所要時間を入れると、到着は自動で入ります。</div>
+          ${fld('⏰ 起床時刻', 'tWake', t && t.wake, 'time')}${fld('行き先（任意）', 'cTo', t && t.to, 'text', isWork() ? '例：会社' : '例：大学')}${fld('メモ（任意）', 'cNote', t && t.note, 'text', M[2])}`, () => {
+          const d = { mode, ...goalV(), wake: gid('tWake').value, leave: gid('cLeave').value, arr: gid('cArr').value, dur: Math.max(0, Math.round(Number(gid('cDur').value)) || 0), to: gid('cTo').value.trim(), note: gid('cNote').value.trim() };
+          if (!d.leave && !d.arr) { alert('出発か到着の時刻を入れてください'); return false; }
+          if (t) { Object.assign(t, d); return; }
+          if (!days.size) { alert('曜日を1つ以上選んでください'); return false; }
+          days.forEach(day => cp.trips.push({ id: uid(), day, ...d, legs: [] }));
+          if (!days.has(cpDay)) cpDay = [...days][0];
+        }, t && (() => { cp.trips = cp.trips.filter(x => x !== t); }));
+        gid('cDur').inputMode = 'numeric'; gid('cDur').min = 0;
+        const paint = () => document.querySelectorAll('[data-cd]').forEach(b => { const on = days.has(Number(b.dataset.cd)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        document.querySelectorAll('[data-cd]').forEach(b => b.addEventListener('click', () => { const n = Number(b.dataset.cd); days.has(n) ? days.delete(n) : days.add(n); paint(); }));
+        paint();
+        // 出発・所要時間・到着は、2つそろえば残りを計算する
+        const L = gid('cLeave'), A = gid('cArr'), D = gid('cDur'), dur = () => Number(D.value) > 0 ? Math.round(Number(D.value)) : null;
+        const byLeave = () => { const l = t2m(L.value), a = t2m(A.value), d = dur(); if (l != null && d) A.value = m2t(l + d); else if (l == null && a != null && d) L.value = m2t(a - d); else if (l != null && a != null && !d) D.value = (a - l + 1440) % 1440 || ''; };
+        L.addEventListener('change', byLeave); D.addEventListener('input', byLeave);
+        A.addEventListener('change', () => { const l = t2m(L.value), a = t2m(A.value), d = dur(); if (a == null) return; if (l != null) D.value = (a - l + 1440) % 1440 || ''; else if (d) L.value = m2t(a - d); });
+        gid('cBack').onclick = () => {
+          const g = isWork() ? t2m(gid('tTarget').value) : pst(Number(gid('tPeriod').value)), d = dur();
+          if (g == null || !d) { alert(g == null ? '着きたい時刻を入れてください' : '所要時間（分）を入れてください'); return; }
+          A.value = m2t(g - 10); L.value = m2t(g - 10 - d);
+        };
+      };
+      const tripModal = t => cpModal(t ? '電車を編集' : N[cpDay] + '曜の電車を追加', `${goalF(t)}<div class="cp-2">${fld('⏰ 起床時刻', 'tWake', t && t.wake, 'time')}${fld('🚪 家を出る時刻', 'tLeave', t && t.leave, 'time')}</div>` + (t ? '' : '<b style="font-size:13px">最初の区間</b>' + legF({})), () => {
+        const d = { ...goalV(), wake: gid('tWake').value, leave: gid('tLeave').value };
         if (t) Object.assign(t, d); else cp.trips.push({ id: uid(), day: cpDay, ...d, legs: [rdLeg()] });
       }, t && (() => { cp.trips = cp.trips.filter(x => x !== t); }));
       const legModal = (t, i) => { const l = i >= 0 ? t.legs[i] : {}; cpModal(i >= 0 ? '区間を編集' : '乗り換え・区間を追加', legF(l), () => { if (i >= 0) t.legs[i] = rdLeg(); else t.legs.push(rdLeg()); }, i >= 0 && (() => { t.legs.splice(i, 1); })); };
@@ -3767,7 +3917,8 @@ if ('serviceWorker' in navigator) {
         const t = cp.trips.find(x => x.id === id);
         if (a === 'day') { cpDay = Number(id); renderCustomPage(); }
         else if (a === 'tadd') tripModal(null);
-        else if (a === 'tedit' && t) tripModal(t);
+        else if (a === 'cadd') { if (MOVES[id]) moveModal(null, id); }
+        else if (a === 'tedit' && t) (MOVES[t.mode] ? moveModal(t, t.mode) : tripModal(t));
         else if (a === 'ladd' && t) legModal(t, -1);
         else if (a === 'ledit' && t) legModal(t, Number(i));
       };
