@@ -1116,6 +1116,7 @@
   .drawer-header button{color:var(--text)!important}.nav-item:has(.ic){padding:8px 12px}.nav-item .ic+span{min-width:0;overflow-wrap:anywhere}.nav-item.active .ic{background:var(--card)}.header-btn .ic{width:34px;height:34px}.vo-i{display:flex;align-items:center;gap:10px}
   html[data-skin="night"] .ic{filter:brightness(1.25)}html[data-skin="night"] .ic::before{opacity:.26}
   .tt-tea{font-size:9.5px;line-height:1.25;color:var(--text);opacity:.78;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.tn-r{display:flex;gap:12px;border-top:1px solid var(--border);padding:10px 0;font-size:14px}.tn-r>b{flex:none;width:42px;color:var(--primary)}.tn-r>div{flex:1;min-width:0;font-weight:600}.tn-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.tn-l button{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;text-align:left}.tn-l small{display:block;font-size:11px;font-weight:500;color:var(--text-sub)}.tn-l .on{border-color:var(--primary);background:var(--primary-light);color:var(--primary)}.tn-e{display:block;border:0;background:none;color:var(--primary);padding:6px 0;font-size:13px}
+  .cd-f .jv-chips{flex-wrap:wrap}.ck{padding:0 0 12px}.ck-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}.ck-h button{border:0;background:var(--primary);color:#fff;border-radius:999px;padding:7px 16px;font-weight:700;font-size:13px}.ck-r{display:flex;align-items:center;gap:6px;margin-bottom:6px}.ck-r .form-control{flex:1;min-width:0;font-size:16px}.ck-i{flex:none;width:44px;height:44px;border:1.5px solid var(--border);background:var(--card);border-radius:12px;font-size:21px}.ck-m{flex:none;width:36px;height:44px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;font-size:12px}.ck-m:disabled{opacity:.3}.ck-p{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:var(--soft,#f3f4f6);border-radius:12px;padding:8px;margin-bottom:8px}.ck-p button{border:1.5px solid transparent;background:none;border-radius:9px;height:38px;font-size:20px;padding:0}.ck-p .on{border-color:var(--primary);background:var(--primary-light)}.ck-p input{grid-column:1/-1;font-size:16px}.ck-b{display:flex;align-items:center;gap:12px;margin-top:8px}.ck-b .btn{flex:1}.ck-x{border:0;background:none;color:var(--text-sub);font-size:12px;text-decoration:underline}.ck-e{border-style:dashed!important}
   /* 時間割の淡い色・色の選択 */
   .tt-table td{height:104px;padding:2px}.tt-table th.now{background:var(--primary-light);color:var(--primary)}.tt-class-card,.tt-soft{background:rgba(var(--c),var(--a));color:var(--text)}.tt-class-card{border-radius:12px;padding:6px 5px 5px;gap:3px}.tt-class-name{font-size:11px;font-weight:700;line-height:1.3;-webkit-line-clamp:3;overflow-wrap:anywhere}
   .tt-pills{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.tt-pills>div{font-size:9.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:1px 6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:flex-start;opacity:1;background:var(--card);border:1px solid transparent;color:var(--text)}.tt-pills .tt-att{font-size:9px;padding:1px 3px;letter-spacing:-.03em;color:#15803d;border-color:#22c55e}.tt-pills .tt-warn-caution{color:#b45309;border-color:#f59e0b}.tt-pills .tt-warn-danger{color:#dc2626;border-color:#ef4444}
@@ -2749,7 +2750,7 @@ if ('serviceWorker' in navigator) {
     `;
 
     openModal(ev ? '予定を編集' : cdNew ? '大事な予定を追加' : '予定・ToDo・シフトを追加', html);
-    initMultiPicker(); bindCd();
+    initMultiPicker(); bindCd(ev);
     const toShift = document.getElementById('evToShift');
     if (toShift) toShift.addEventListener('click', () => openShiftOn(document.getElementById('evDate').value));
 
@@ -2811,9 +2812,9 @@ if ('serviceWorker' in navigator) {
         if (!confirm('勤務先が未選択のため、給料計算には反映されません。このまま保存しますか？')) return;
       }
 
-      const cd = readCd();
+      const { cd, cdk } = readCd() || { cd: '', cdk: '' };
       if (ev) {
-        Object.assign(ev, { cd, title, date: baseDate, targetDate, startTime, endTime, category, jobId, color: chosenColor });
+        Object.assign(ev, { cd, cdk, title, date: baseDate, targetDate, startTime, endTime, category, jobId, color: chosenColor });
       } else {
         const dates = new Set([baseDate]);
         const weekly = Math.max(1, Math.min(52, Number(document.getElementById('evWeekly').value || 1)));
@@ -2838,14 +2839,14 @@ if ('serviceWorker' in navigator) {
         dates.forEach(dt => {
           state.events.push({
             id: uid(), title, date: dt, targetDate, startTime, endTime,
-            category, jobId, color: chosenColor, done: false, cd
+            category, jobId, color: chosenColor, done: false, cd, cdk
           });
         });
         weeklyList.forEach(w => {
           if (dates.has(w.date)) return;
           state.events.push({
             id: uid(), title, date: w.date, targetDate: w.target, startTime, endTime,
-            category, jobId, color: chosenColor, done: false, cd
+            category, jobId, color: chosenColor, done: false, cd, cdk
           });
         });
       }
@@ -4848,7 +4849,13 @@ if ('serviceWorker' in navigator) {
 
   // ===== 長期休暇・大事な予定のカウントダウン =====
   const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000), addD = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return fmtDate(d); };
-  const CD_ICONS = [['📝', '試験'], ['🎉', '催し'], ['✈️', '旅行'], ['🎂', '記念日'], ['💼', '面接・仕事'], ['⭐', 'その他']];
+  // 「あと何日」の種類。自分で追加・編集・削除できる（settings.cdKinds）。予定には絵文字(cd)と種類(cdk)を持たせる
+  const CD_DEF = [['exam', '📝', '試験'], ['report', '📄', 'レポート提出'], ['event', '🎉', '催し'], ['trip', '✈️', '旅行'], ['anniv', '🎂', '記念日'], ['work', '💼', '面接・仕事'], ['other', '⭐', 'その他']].map(([id, i, n]) => ({ id, i, n }));
+  const CD_EMO = '📝 📄 📚 ✏️ 💻 🎤 🎓 🏫 🎉 🎂 🎁 🎄 🎆 🎬 🎵 🎮 ✈️ 🚄 🚗 🏖️ ⛺ 🏃 ⚽ 🏆 💼 💰 💳 🏠 🏥 💊 🦷 💇 🍽️ ☕ 🐾 ❤️ ⭐ 🔥 ⏰ 📌'.split(' ');
+  const cdKinds = () => Array.isArray(state.settings.cdKinds) && state.settings.cdKinds.length ? state.settings.cdKinds : CD_DEF;
+  const cdOwn = () => { state.events.forEach(e => { if (e.cd && !e.cdk) { const k = cdKindOf(e); if (k) e.cdk = k.id; } }); if (!Array.isArray(state.settings.cdKinds) || !state.settings.cdKinds.length) state.settings.cdKinds = clone(CD_DEF); return state.settings.cdKinds; };
+  const cdKindOf = ev => ev && ev.cd ? cdKinds().find(k => k.id === ev.cdk) || cdKinds().find(k => k.i === ev.cd) : null;
+  const oneEmo = v => { v = String(v || '').trim(); if (!v) return ''; try { return [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(v)][0].segment; } catch (e) { return Array.from(v).slice(0, 2).join(''); } };
   // カレンダーのマスに付ける休みの帯。前後のつながりを見て、始まりと行の頭にだけ名前を出す
   function vacBand(ds, dow) {
     const at = d => { const v = vacOn(d); if (v) return { k: v.icon, n: `${v.icon}${v.name}`, c: { '🌸': 'sp', '🌻': 'su', '⛄': 'wi' }[v.icon] }; const b = (state.settings.breaks || []).find(x => x.from && x.to && x.from <= d && d <= x.to); return b ? { k: b.name, n: b.name || '休み', c: 'ot' } : null; };
@@ -4872,9 +4879,34 @@ if ('serviceWorker' in navigator) {
   }
   function cdClick(e) { const b = e.target.closest('[data-cd]'); if (!b) return false; const k = b.dataset.cd; if (k === 'vac') openTerms(); else openEventModal(k); return true; }
   gid('calCount').addEventListener('click', cdClick);
-  const cdField = v => `<div class="cd-f"><label class="vo"><span>「あと何日」を表示する<small style="display:block;color:var(--text-sub);font-weight:400">試験や催しなど、大事な予定に。カレンダーの一番上に大きく出ます</small></span><span class="jv-sw"><input type="checkbox" id="evCd" ${v ? 'checked' : ''}><span></span></span></label><div class="jv-chips" id="evCdI" style="${v ? '' : 'display:none'}">${CD_ICONS.map(([i, n]) => `<button type="button" data-ci="${i}" class="${(v || '📝') === i ? 'on' : ''}">${i} ${n}</button>`).join('')}</div></div>`;
-  function bindCd() { gid('evCd').onchange = e => { gid('evCdI').style.display = e.target.checked ? '' : 'none'; if (e.target.checked && gid('evCategory').value === 'バイト' && !gid('evJobId').value) gid('evCategory').value = 'その他'; }; gid('evCdI').onclick = e => { const b = e.target.closest('[data-ci]'); if (b) gid('evCdI').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; }
-  const readCd = () => gid('evCd').checked ? gid('evCdI').querySelector('.on').dataset.ci : '';
+  const cdField = v => `<div class="cd-f"><label class="vo"><span>「あと何日」を表示する<small style="display:block;color:var(--text-sub);font-weight:400">試験や催しなど、大事な予定に。カレンダーの一番上に大きく出ます</small></span><span class="jv-sw"><input type="checkbox" id="evCd" ${v ? 'checked' : ''}><span></span></span></label><div id="evCdI" style="${v ? '' : 'display:none'}"></div></div>`;
+  function bindCd(ev) {
+    const box = gid('evCdI'), k0 = cdKindOf(ev); let edit = false, emo = null, cur = k0 ? k0.id : ev && ev.cd ? '' : cdKinds()[0].id;
+    const draw = () => {
+      const K = cdKinds(); if (cur && !K.some(k => k.id === cur)) cur = ev && ev.cd && !cdKindOf(ev) ? '' : K[0].id;
+      const lost = ev && ev.cd && !cdKindOf(ev);
+      box.innerHTML = !edit ? `<div class="jv-chips">${lost ? `<button type="button" data-ci="${esc(ev.cd)}" data-ck="" class="${cur === '' ? 'on' : ''}">${esc(ev.cd)} 今の種類</button>` : ''}${K.map(k => `<button type="button" data-ci="${esc(k.i)}" data-ck="${k.id}" class="${cur === k.id ? 'on' : ''}">${esc(k.i)} ${esc(k.n)}</button>`).join('')}<button type="button" class="ck-e" data-cke="open">✏️ 種類を編集</button></div>`
+        : `<div class="ck"><div class="ck-h"><b>種類を編集</b><button type="button" data-cke="close">完了</button></div>${K.map((k, i) => `<div class="ck-r"><button type="button" class="ck-i" data-cke="emo" data-i="${i}" aria-label="${esc(k.n)}の絵文字を変える">${esc(k.i)}</button><input type="text" class="form-control" data-ckn="${i}" value="${esc(k.n)}" maxlength="14" aria-label="種類の名前"><button type="button" class="ck-m" data-cke="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="上へ">▲</button><button type="button" class="ck-m" data-cke="del" data-i="${i}" ${K.length > 1 ? '' : 'disabled'} aria-label="${esc(k.n)}を削除">✕</button></div>${emo === i ? `<div class="ck-p">${CD_EMO.map(e => `<button type="button" data-cke="set" data-v="${e}" class="${e === k.i ? 'on' : ''}">${e}</button>`).join('')}<input type="text" class="form-control" id="ckOwn" placeholder="ほかの絵文字をキーボードで入力"></div>` : ''}`).join('')}<div class="ck-b"><button type="button" class="btn btn-secondary" data-cke="add">＋ 種類を追加</button><button type="button" class="ck-x" data-cke="reset">最初の状態にもどす</button></div></div>`;
+    };
+    const setEmo = (k, v) => { k.i = v; state.events.forEach(e => { if (e.cd && e.cdk === k.id) e.cd = v; }); emo = null; saveState(); draw(); };
+    gid('evCd').onchange = e => { box.style.display = e.target.checked ? '' : 'none'; if (e.target.checked && gid('evCategory').value === 'バイト' && !gid('evJobId').value) gid('evCategory').value = 'その他'; };
+    // 名前は入力のたびに保存。空のままなら元の名前を残す
+    box.oninput = e => { const i = e.target.dataset.ckn; if (i == null) return; const v = e.target.value.trim(); if (v) { cdOwn()[i].n = v; saveState(); } };
+    box.onchange = e => { if (e.target.id === 'ckOwn') { const v = oneEmo(e.target.value); if (v) setEmo(cdOwn()[emo], v); } else if (e.target.dataset.ckn != null && !e.target.value.trim()) e.target.value = cdKinds()[e.target.dataset.ckn].n; };
+    box.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return; const a = b.dataset.cke, i = Number(b.dataset.i);
+      if (!a) { cur = b.dataset.ck; draw(); return; }
+      if (a === 'open') edit = true; else if (a === 'close') { edit = false; emo = null; } else if (a === 'emo') emo = emo === i ? null : i;
+      else if (a === 'set') { setEmo(cdOwn()[emo], b.dataset.v); return; }
+      else if (a === 'up') { const K = cdOwn(); K.splice(i - 1, 0, K.splice(i, 1)[0]); emo = null; saveState(); }
+      else if (a === 'del') { const K = cdOwn(), k = K[i], n = state.events.filter(x => x.cd && cdKindOf(x) === k).length; if (!confirm(`「${k.n}」を削除しますか？${n ? `\nこの種類の予定${n}件は消えず、絵文字もそのまま残ります。` : ''}`)) return; K.splice(i, 1); emo = null; saveState(); }
+      else if (a === 'reset') { if (!confirm('種類を最初の状態にもどしますか？\n自分で追加した種類は一覧から消えます。予定は消えません。')) return; delete state.settings.cdKinds; emo = null; saveState(); }
+      else if (a === 'add') { const K = cdOwn(), k = { id: uid(), i: '📌', n: '新しい種類' }; K.push(k); cur = k.id; emo = null; saveState(); draw(); const f = box.querySelector(`[data-ckn="${K.length - 1}"]`); f.focus(); f.select(); return; }
+      draw();
+    };
+    draw(); box.cdVal = () => { const k = cdKinds().find(x => x.id === cur); return k ? { cd: k.i, cdk: k.id } : { cd: ev && ev.cd || cdKinds()[0].i, cdk: '' }; };
+  }
+  const readCd = () => gid('evCd').checked ? gid('evCdI').cdVal() : null;
 
   // ===== 授業の一覧から選ぶ（設定ファイルを読み込んだ人だけに出る） =====
   const cat = () => state.catalog && Array.isArray(state.catalog.courses) && state.catalog.courses.length ? state.catalog : null;
