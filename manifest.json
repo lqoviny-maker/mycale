@@ -1,7 +1,7 @@
 {
   "name": "マイカレ",
   "short_name": "マイカレ",
-  "description": "大学生のための無料の手帳アプリ",
+  "description": "学生も社会人も使える無料の手帳アプリ",
   "lang": "ja",
   "start_url": "./",
   "display": "standalone",
