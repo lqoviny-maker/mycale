@@ -7543,6 +7543,223 @@ if ('serviceWorker' in navigator) {
   const KN = { 1: '月', 2: '火', 3: '水', 4: '木', 5: '金', 6: '土' },
     slotN = (d) => KN[d[0]] + d.slice(2) + '限',
     catKey = (c) => nmN(c.n) + '|' + nmN(c.t);
+  // ===== 時間割の共有 =====
+  // リンクの # の後ろに時間割を詰める。# 以降はサーバーに送られないので、どこにも保存されない。
+  // 入れるのは授業名・教室・講師・色だけ。出欠・メモ・ToDoは入れない。
+  const b64u = (bytes) => {
+    let s = '';
+    bytes.forEach((b) => (s += String.fromCharCode(b)));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const unb64u = (s) =>
+    Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  async function packShare(obj) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'function') {
+      const z = await new Response(
+        new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))
+      ).arrayBuffer();
+      return 'z' + b64u(new Uint8Array(z));
+    }
+    return 'j' + b64u(raw);
+  }
+  async function unpackShare(s) {
+    const kind = s[0],
+      bytes = unb64u(s.slice(1));
+    let raw = bytes;
+    if (kind === 'z') {
+      if (typeof DecompressionStream !== 'function') throw new Error('old');
+      raw = new Uint8Array(
+        await new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+        ).arrayBuffer()
+      );
+    } else if (kind !== 'j') throw new Error('bad');
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+  // 受け取ったデータは信用しない：形と長さを確かめて、使える分だけ取り出す
+  function cleanShare(d) {
+    const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    if (!d || d.v !== 1 || !Array.isArray(d.c)) return null;
+    const c = d.c
+      .filter((x) => Array.isArray(x) && /^[1-6]_[1-9]$/.test(x[0]) && str(x[1], 60).trim())
+      .slice(0, 60)
+      .map((x) => ({
+        k: x[0],
+        name: str(x[1], 60).trim(),
+        room: str(x[2], 40),
+        teacher: str(x[3], 40),
+        color: /^#[0-9a-f]{6}$/i.test(x[4]) ? x[4] : '#3b82f6',
+      }));
+    if (!c.length) return null;
+    return {
+      y: [1, 2, 3, 4].includes(Number(d.y)) ? Number(d.y) : state.settings.ttYear,
+      t: d.t === 'spring' ? 'spring' : 'autumn',
+      from: str(d.f, 20),
+      c,
+    };
+  }
+  function openShareTT() {
+    const T = state.timetable,
+      keys = Object.keys(T)
+        .filter((k) => T[k] && T[k].name)
+        .sort((a, b) => a.slice(2) - b.slice(2) || a[0] - b[0]);
+    if (!keys.length) {
+      toast('まだ時間割に授業がありません');
+      return;
+    }
+    openModal(
+      '友だちと時間割を共有',
+      `<p class="te-p" style="margin:0 0 10px"><b>${termName(ttKey())}</b>の${keys.length}コマを送ります。受け取った人は、自分のマイカレに取り込めます。</p>
+      <label class="tp-flip"><input type="checkbox" id="shRoom" checked> 教室・講師名も入れる</label>
+      <div class="form-group" style="margin-top:10px"><label class="form-label" for="shFrom">自分の名前（任意・相手に表示）</label><input type="text" id="shFrom" class="form-control" maxlength="20" placeholder="例：たろう"></div>
+      <p class="te-p" style="margin:0 0 12px">出欠・メモ・ToDoは入りません。リンクを知っている人なら誰でも開けるので、送る相手に気をつけてください。</p>
+      <button type="button" class="btn btn-primary btn-block" id="shLink">🔗 リンクを送る</button>
+      <button type="button" class="btn btn-secondary btn-block" id="shImg" style="margin-top:8px">🖼️ 画像で送る</button>`
+    );
+    gid('shLink').onclick = async () => {
+      const withRoom = gid('shRoom').checked,
+        data = {
+          v: 1,
+          y: state.settings.ttYear,
+          t: state.settings.ttTerm,
+          f: gid('shFrom').value.trim(),
+          c: keys.map((k) => [
+            k,
+            T[k].name,
+            withRoom ? T[k].room || '' : '',
+            withRoom ? T[k].teacher || '' : '',
+            T[k].color || '',
+          ]),
+        };
+      let url;
+      try {
+        url = location.origin + location.pathname + '#tt=' + (await packShare(data));
+      } catch (e) {
+        toast('リンクを作れませんでした');
+        return;
+      }
+      const text = `マイカレの時間割（${termName(ttKey())}）です。開くと自分のマイカレに取り込めます。`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'マイカレの時間割', text, url });
+          return;
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('リンクをコピーしました。LINEなどに貼り付けて送ってください');
+      } catch (e) {
+        prompt('このリンクをコピーして送ってください', url);
+      }
+    };
+    gid('shImg').onclick = () => {
+      closeModal();
+      openView();
+    };
+  }
+  gid('ttShareBtn').addEventListener('click', openShareTT);
+  // マイカレを開いたまま、共有リンクを押したとき
+  window.addEventListener('hashchange', () => checkShareLink());
+  // 開いたときに、共有リンクで来ていたら取り込みの画面を出す。出したら true
+  function checkShareLink() {
+    const m = /^#tt=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    unpackShare(m[1])
+      .then((d) => {
+        const sh = cleanShare(d);
+        if (!sh) throw new Error('bad');
+        openImportTT(sh);
+      })
+      .catch((e) => {
+        alert(
+          e.message === 'old'
+            ? 'このiPhoneでは時間割のリンクを開けませんでした。iOSを新しくするか、相手に画像で送ってもらってください。'
+            : '時間割のリンクが読み取れませんでした。リンクが途中で切れていないか確かめてください。'
+        );
+        if (FIRST_RUN) openSetup(true);
+      });
+    return true;
+  }
+  function openImportTT(sh) {
+    let y = sh.y,
+      t = sh.t,
+      mode = 'empty';
+    const pick = new Set(sh.c.map((x) => x.k)),
+      setOf = () => (`${y}-${t}` === ttKey() ? state.timetable : state.ttSets[`${y}-${t}`] || {});
+    const draw = () => {
+      const cur = setOf();
+      gid('imRoot').innerHTML =
+        `<p class="te-p" style="margin:0 0 10px">${sh.from ? `<b>${esc(sh.from)}</b>さんから` : ''}${sh.c.length}コマの時間割が届きました。取り込む授業を選んでください。</p>` +
+        `<div class="form-row"><div class="form-group"><label class="form-label" for="imY">入れる学年</label><select id="imY" class="form-control">${[1, 2, 3, 4].map((v) => `<option value="${v}" ${v === y ? 'selected' : ''}>${v}年</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="imT">学期</label><select id="imT" class="form-control"><option value="spring" ${t === 'spring' ? 'selected' : ''}>春学期</option><option value="autumn" ${t === 'autumn' ? 'selected' : ''}>秋学期</option></select></div></div>` +
+        `<div class="im-l">${sh.c
+          .map((x) => {
+            const o = cur[x.k] && cur[x.k].name;
+            return `<label class="im-r ${o && mode === 'empty' ? 'dis' : ''}"><input type="checkbox" data-ik="${x.k}" ${pick.has(x.k) && !(o && mode === 'empty') ? 'checked' : ''} ${o && mode === 'empty' ? 'disabled' : ''}><i style="background:${x.color}"></i><span><b>${slotN(x.k)}　${esc(x.name)}</b><small>${esc([x.room, x.teacher].filter(Boolean).join('・'))}${o ? `<em>今：${esc(o)}${mode === 'empty' ? '（このまま）' : '（入れかえ）'}</em>` : ''}</small></span></label>`;
+          })
+          .join('')}</div>` +
+        (sh.c.some((x) => cur[x.k] && cur[x.k].name)
+          ? `<label class="tp-flip"><input type="checkbox" id="imOver" ${mode === 'over' ? 'checked' : ''}> すでに授業が入っているコマも入れかえる</label>`
+          : '') +
+        `<p class="te-p" style="margin:8px 0 12px">出欠やメモは、自分の分が0から始まります。</p><button type="button" class="btn btn-primary btn-block" id="imGo">取り込む</button><button type="button" class="st-back" id="imNo">取り込まない</button>`;
+    };
+    openModal('時間割が届きました', '<div id="imRoot"></div>');
+    draw();
+    const R = gid('imRoot'),
+      done = () => {
+        closeModal();
+        if (FIRST_RUN && !state.settings.userType) openSetup(true);
+      };
+    R.onchange = (e) => {
+      const el = e.target;
+      if (el.id === 'imY') y = Number(el.value);
+      else if (el.id === 'imT') t = el.value;
+      else if (el.id === 'imOver') mode = el.checked ? 'over' : 'empty';
+      else if (el.dataset.ik) {
+        if (el.checked) pick.add(el.dataset.ik);
+        else pick.delete(el.dataset.ik);
+        return;
+      }
+      draw();
+    };
+    R.onclick = (e) => {
+      if (e.target.id === 'imNo') return done();
+      if (e.target.id !== 'imGo') return;
+      const k = `${y}-${t}`,
+        S = k === ttKey() ? state.timetable : state.ttSets[k] || (state.ttSets[k] = {});
+      let n = 0;
+      sh.c.forEach((x) => {
+        if (!pick.has(x.k) || (mode === 'empty' && S[x.k] && S[x.k].name)) return;
+        S[x.k] = {
+          name: x.name,
+          room: x.room,
+          teacher: x.teacher,
+          color: x.color,
+          maxAbsences: 5,
+          attendance: {},
+          todos: [],
+          memos: [],
+        };
+        n++;
+      });
+      if (!n) {
+        toast('取り込む授業が選ばれていません');
+        return;
+      }
+      state.ttSets[ttKey()] = state.timetable;
+      state.settings.ttYear = y;
+      state.settings.ttTerm = t;
+      state.timetable = state.ttSets[ttKey()] || (state.ttSets[ttKey()] = {});
+      saveState();
+      done();
+      navigateTo('timetable');
+      toast(`${n}コマを取り込みました`);
+    };
+  }
+
   // 同じ授業（組ちがい・コードちがい）は1つにまとめる
   function catFind(term, slot, q) {
     const m = new Map(),
@@ -10589,7 +10806,7 @@ if ('serviceWorker' in navigator) {
   initLock();
   applyMenu();
   renderCurrentPage();
-  if (FIRST_RUN) openSetup(true);
+  if (!checkShareLink() && FIRST_RUN) openSetup(true);
 })();
 
 // 最後まで読みこめた印（index.html が確認する）
