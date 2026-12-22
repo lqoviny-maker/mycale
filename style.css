@@ -5806,6 +5806,34 @@ u.e {
   margin: 4px 0 12px;
 }
 
+/* 「今日」の見出しのマーク */
+.hm-h {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.hm-h .ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+.hm-h .ic svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* お試しデータの案内 */
+.demo-bk {
+  background: var(--primary-light);
+  border: 1px solid var(--border);
+}
+.demo-b {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
 /* ヘッダーの「？」 */
 .hp-b {
   width: 24px;

@@ -549,6 +549,11 @@ if ('serviceWorker' in navigator) {
 
   /* 目次などのマーク（同じ線の形＋項目ごとの淡い色） */
   const ICONS = {
+    clock: ['#ef4444', '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
+    sprout: [
+      '#10b981',
+      '<path d="M12 20v-8"/><path d="M12 12c0-3.5 2.5-6 7-6 0 4-2.5 6-7 6z"/><path d="M12 14c0-3-2-5-6-5 0 3.5 2 5 6 5z"/>',
+    ],
     home: [
       '#3b82f6',
       '<path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/>',
@@ -1260,7 +1265,7 @@ if ('serviceWorker' in navigator) {
       tW = rtDow(tS),
       editing = rtEdit && full;
     if (!regd.length)
-      return `<div class="hm-empty">毎日くり返すことを登録すると、毎日チェックでき、翌日にはまた未チェックに戻ります。下から選ぶとすぐ追加できます。</div><div class="tpl-list" style="margin:8px 0">${RT_STARTERS.map((x) => `<button type="button" class="sh-chip" data-rt-starter="${x[0]}|${x[1]}|${x[2]}">${x[0]} ${x[1]}</button>`).join('')}</div><button class="btn btn-primary btn-block" data-rt="add">＋ 自分で追加する</button>`;
+      return `<div class="hm-empty">毎日のチェックを入れておけます。下から選ぶと、すぐ追加できます。</div><div class="tpl-list" style="margin:8px 0">${RT_STARTERS.map((x) => `<button type="button" class="sh-chip" data-rt-starter="${x[0]}|${x[1]}|${x[2]}">${x[0]} ${x[1]}</button>`).join('')}</div><button class="btn btn-primary btn-block" data-rt="add">＋ 自分で追加する</button>`;
     const vW = full && !editing && rtView !== null ? rtView : tW,
       preview = vW !== tW;
     const list = editing ? regd : regd.filter((r) => rtOn(r, vW)),
@@ -1508,6 +1513,10 @@ if ('serviceWorker' in navigator) {
       }
     })();
     hk = 'top';
+    if (state.settings.demo)
+      h.push(
+        `<div class="hm-bk demo-bk"><b>👀 お試しデータを表示中です</b><br><small>時間割・シフト・予定などは見本です。自由に触ってみてください。</small><div class="demo-b"><button class="btn btn-primary btn-sm" data-hm="demoEnd">消して自分で始める</button><button class="btn btn-secondary btn-sm" data-hm="demoKeep">このまま使う</button></div></div>`
+      );
     if (!state.settings.userType)
       h.push(
         `<div class="hm-bk" style="background:var(--primary-light);border:1px solid var(--border)">👤 学生・社会人などのタイプを選ぶと、メニューを合わせられます。<br><button class="btn btn-primary btn-sm" data-hm="setup" style="margin-top:6px">タイプを選ぶ</button> ${FIRST_RUN ? '' : '<button class="btn btn-secondary btn-sm" data-hm="setupx" style="margin-top:6px">このまま使う（大学生）</button>'}</div>`
@@ -1515,7 +1524,7 @@ if ('serviceWorker' in navigator) {
     hk = 'routine';
     if (menuOn('routine'))
       h.push(
-        `<div class="card"><div class="hm-tt"><b>✅ 毎日やること</b><button class="hm-more" data-hm="rtpage">管理 ›</button></div>${routineHtml(false)}</div>`
+        `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('routine')}毎日やること</b><button class="hm-more" data-hm="rtpage">管理 ›</button></div>${routineHtml(false)}</div>`
       );
 
     hk = 'trip';
@@ -1523,7 +1532,7 @@ if ('serviceWorker' in navigator) {
     const trips = tripsOn(tS);
     if (trips.length)
       h.push(
-        `<div class="card"><div class="hm-tt"><b>🚃 今日の移動</b><button class="hm-more" data-hm="commute">開く ›</button></div>${trips
+        `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('commute')}今日の移動</b><button class="hm-more" data-hm="commute">開く ›</button></div>${trips
           .map((t, i) => {
             const c = calcTrip(t),
               lg = t.legs[t.legs.length - 1] || {};
@@ -1537,13 +1546,13 @@ if ('serviceWorker' in navigator) {
       cnote = dayNote(tS);
     if (menuOn('timetable'))
       h.push(
-        `<div class="card"><div class="hm-tt"><b>🎓 今日の授業</b><span><button class="hm-more" data-hm="dayc">休講・変更</button>　<button class="hm-more" data-hm="tt">時間割 ›</button></span></div>${cnote ? `<div class="dc-n">${esc(cnote)}</div>` : ''}${cs.length ? cs.map((x, i) => `<div class="hm-row ${i ? '' : 'first'}"><div class="hm-time">${x.p}限 ${esc(x.time)}</div><div class="hm-main"><b>${esc(x.c.name)}</b>${x.c.room ? `<small>${esc(x.c.room)}</small>` : ''}</div></div>`).join('') : cnote ? '' : '<div class="hm-empty">今日の授業はありません</div>'}</div>`
+        `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('timetable')}今日の授業</b><span><button class="hm-more" data-hm="dayc">休講・変更</button>　<button class="hm-more" data-hm="tt">時間割 ›</button></span></div>${cnote ? `<div class="dc-n">${esc(cnote)}</div>` : ''}${cs.length ? cs.map((x, i) => `<div class="hm-row ${i ? '' : 'first'}"><div class="hm-time">${x.p}限 ${esc(x.time)}</div><div class="hm-main"><b>${esc(x.c.name)}</b>${x.c.room ? `<small>${esc(x.c.room)}</small>` : ''}</div></div>`).join('') : cnote ? '' : '<div class="hm-empty">今日の授業はありません</div>'}</div>`
       );
 
     hk = 'event';
     const evs = getEventsForDate(tS);
     h.push(
-      `<div class="card"><div class="hm-tt"><b>📅 今日の予定</b><span class="text-muted">${evs.length}件</span></div>${
+      `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('calendar')}今日の予定</b><span class="text-muted">${evs.length}件</span></div>${
         evs.length
           ? evs
               .map((it, i) => {
@@ -1584,7 +1593,7 @@ if ('serviceWorker' in navigator) {
     tasks.sort((a, b) => a.diff - b.diff);
     if (tasks.length)
       h.push(
-        `<div class="card"><div class="hm-tt"><b>⏰ 期限が近い・過ぎたタスク</b><span class="text-muted">${tasks.length}件</span></div>${tasks
+        `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('clock')}期限が近い・過ぎたタスク</b><span class="text-muted">${tasks.length}件</span></div>${tasks
           .slice(0, 8)
           .map(
             (t, i) =>
@@ -1612,7 +1621,7 @@ if ('serviceWorker' in navigator) {
       };
       const yi = calcYearIncome(now.getFullYear()),
         left = 1300000 - yi.si;
-      h.push(`<div class="card"><div class="hm-tt"><b>💴 ${state.jobs.length ? 'バイト' : '収入'}</b><button class="hm-more" data-hm="salary">詳しく ›</button></div>
+      h.push(`<div class="card"><div class="hm-tt"><b class="hm-h">${icon('salary')}${state.jobs.length ? 'バイト' : '収入'}</b><button class="hm-more" data-hm="salary">詳しく ›</button></div>
         ${!state.jobs.length ? '' : `<div class="hm-row first"><div class="hm-main">今週の労働時間 <b>${fh(hrs)}</b><small>週20時間の目安まで ${hrs >= 20 ? '<span class="hm-late">超えています</span>' : 'あと' + fh(20 - hrs)}</small></div></div>`}
         <div class="hm-row"><div class="hm-main">${now.getFullYear()}年の見込み収入 <b>${yen(yi.cash)}</b>${yi.o.rest ? `<small>うちバイト以外 ${yen(yi.o.rest)}</small>` : ''}<small>130万円（社会保険の扶養）まで ${left > 0 ? 'あと' + yen(left) : '<span class="hm-late">超えています</span>'}</small></div></div></div>`);
     }
@@ -1687,7 +1696,7 @@ if ('serviceWorker' in navigator) {
         );
       if (items.length)
         h.push(
-          `<div class="card"><div class="hm-tt"><b>🌱 今月のがんばり・記録</b></div>${items.join('')}</div>`
+          `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('sprout')}今月のがんばり・記録</b></div>${items.join('')}</div>`
         );
     })();
     hk = 'end';
@@ -1732,6 +1741,19 @@ if ('serviceWorker' in navigator) {
       }
       if (d.hm === 'dayc') {
         openDayClass(tS);
+        return;
+      }
+      if (d.hm === 'demoEnd' && state.settings.demo) {
+        if (!confirm('お試しデータを消して、最初から始めますか？\nお試し中に入れた内容も消えます。')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+        return;
+      }
+      if (d.hm === 'demoKeep') {
+        delete state.settings.demo;
+        saveState();
+        renderHome();
+        toast('お試しデータをそのまま使います');
         return;
       }
       if (d.hm === 'setup') {
@@ -8034,6 +8056,111 @@ if ('serviceWorker' in navigator) {
           `<button type="button" data-ut="${k}" class="${cur === k ? 'on' : ''}"><i>${v[0]}</i>${v[1]}</button>`
       )
       .join('')}</div>`;
+  // お試しデータ（初めて開いた人が、中身の入った状態を見られる）。日付は今日を基準に作る
+  function demoState() {
+    const st = defaultState(),
+      t = new Date(),
+      ds = (n) => fmtDate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)),
+      Y = t.getFullYear(),
+      ev = (o) => ({ id: uid(), color: '#3b82f6', category: 'その他', ...o });
+    Object.assign(st.settings, { userType: 'univ', ttYear: 1, demo: true, menuOff: [] });
+    const cls = (name, room, color) => ({
+      name,
+      room,
+      color,
+      teacher: '',
+      maxAbsences: 5,
+      attendance: {},
+      todos: [],
+      memos: [],
+    });
+    st.timetable = {
+      '1_1': cls('ミクロ経済学', 'A-201', '#f59e0b'),
+      '1_3': cls('英語リーディング', 'B-305', '#10b981'),
+      '2_2': cls('経営学', 'A-302', '#8b5cf6'),
+      '2_4': cls('日本経済論', 'C-101', '#06b6d4'),
+      '3_2': cls('簿記', 'B-102', '#f43f5e'),
+      '3_3': cls('English', 'E-410', '#ec4899'),
+      '4_1': cls('統計学', 'A-105', '#3b82f6'),
+      '4_3': cls('ゼミ', 'C-505', '#a855f7'),
+      '5_2': cls('マクロ経済学', 'A-201', '#eab308'),
+    };
+    Object.values(st.timetable).forEach((c, i) => {
+      [1, 2, 3].forEach(
+        (n) => (c.attendance[n] = { status: n === 2 && i % 4 === 0 ? 'absent' : 'present', date: '' })
+      );
+    });
+    const job = (id, name, color, o) => ({
+      id,
+      name,
+      color,
+      hourlyRate: 1100,
+      rates: [{ from: '', rate: 1100 }],
+      status: 'active',
+      transport: 300,
+      breakRule: 'legal',
+      ...o,
+    });
+    st.jobs = [
+      job(uid(), 'カフェ（お試し）', '#f59e0b', { closingType: 'eom', payTiming: 'next', payDay: 25 }),
+      job(uid(), '塾講師（お試し）', '#3b82f6', {
+        hourlyRate: 1400,
+        rates: [{ from: '', rate: 1400 }],
+        closingType: 'custom',
+        closingDay: 15,
+        payTiming: 'next',
+        payDay: 10,
+      }),
+    ];
+    for (let n = -240; n <= 21; n++) {
+      const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + n),
+        w = d.getDay();
+      if (w === 2 || w === 6)
+        st.events.push(
+          ev({
+            jobId: st.jobs[0].id,
+            date: fmtDate(d),
+            title: st.jobs[0].name,
+            startTime: w === 6 ? '10:00' : '17:00',
+            endTime: w === 6 ? '16:00' : '22:00',
+            category: 'バイト',
+            color: '#f59e0b',
+          })
+        );
+      if (w === 4)
+        st.events.push(
+          ev({
+            jobId: st.jobs[1].id,
+            date: fmtDate(d),
+            title: st.jobs[1].name,
+            startTime: '18:00',
+            endTime: '21:00',
+            category: 'バイト',
+            color: '#3b82f6',
+          })
+        );
+    }
+    st.events.push(
+      ev({ date: ds(1), title: 'ゼミ発表', startTime: '13:00', endTime: '14:30', category: '勉強' }),
+      ev({ date: ds(2), title: 'レポート提出', category: '提出期限' }),
+      ev({ date: ds(5), title: '友だちとカラオケ', startTime: '19:00', endTime: '21:00', category: '遊び' }),
+      ev({ date: ds(30), title: '期末試験', cd: '📝', cdk: 'exam' }),
+      ev({ date: ds(52), title: '旅行', cd: '✈️', cdk: 'trip' })
+    );
+    st.otherIncomes = [
+      { id: uid(), kind: 'otoshi', tx: 'none', date: `${Y}-01-02`, amount: 20000, cost: 0, title: 'お年玉' },
+    ];
+    st.routines = [
+      { id: uid(), name: '水を飲む', icon: '💧', band: 'morning', created: ds(-7) },
+      { id: uid(), name: '勉強30分', icon: '📖', band: 'day', created: ds(-7) },
+    ];
+    st.shopping = [
+      { id: uid(), title: 'ノートを買う', date: ds(3), cat: 'buy', done: false },
+      { id: uid(), title: '学生証', date: '', cat: 'bag', done: false },
+    ];
+    return st;
+  }
+
   // 最初の案内でえらぶ機能の説明
   const FEAT_DESC = {
     routine: '水を飲む・薬など、毎日のチェック',
@@ -8064,7 +8191,7 @@ if ('serviceWorker' in navigator) {
         return;
       }
       gid('stRoot').innerHTML =
-        `<p class="te-p" style="margin:0 0 10px">あてはまるものを選ぶと、メニューや年収の壁がそれに合わせて変わります。あとから設定で変えられます。</p>${typeBtns(t)}${t && first ? `<p class="te-p" style="margin:8px 0 0">年収の壁は「${{ student1922: '19〜22歳の学生', general: '19〜22歳以外の扶養内', none: '扶養に入らない人' }[USER_TYPES[t][2]]}」向けにします。年齢などが違うときは、バイトの画面で変えられます。</p>` : ''}<button class="btn btn-primary btn-block" data-go ${t ? '' : 'disabled'} style="margin-top:12px">${first ? '次へ' : '保存する'}</button>${first ? '<label class="btn btn-secondary btn-block tp-pick" style="margin-top:8px">📁 前のスマホのデータをもどす<input type="file" id="stFile"></label><p class="te-p" style="margin:6px 0 0;text-align:center">機種変更したときは、前のスマホで保存したバックアップを選びます。</p>' : ''}`;
+        `<p class="te-p" style="margin:0 0 10px">あてはまるものを選ぶと、メニューや年収の壁がそれに合わせて変わります。あとから設定で変えられます。</p>${typeBtns(t)}${t && first ? `<p class="te-p" style="margin:8px 0 0">年収の壁は「${{ student1922: '19〜22歳の学生', general: '19〜22歳以外の扶養内', none: '扶養に入らない人' }[USER_TYPES[t][2]]}」向けにします。年齢などが違うときは、バイトの画面で変えられます。</p>` : ''}<button class="btn btn-primary btn-block" data-go ${t ? '' : 'disabled'} style="margin-top:12px">${first ? '次へ' : '保存する'}</button>${first ? '<button type="button" class="btn btn-secondary btn-block" data-demo style="margin-top:8px">👀 お試しデータで見てみる</button><label class="btn btn-secondary btn-block tp-pick" style="margin-top:8px">📁 前のスマホのデータをもどす<input type="file" id="stFile"></label><p class="te-p" style="margin:6px 0 0;text-align:center">機種変更したときは、前のスマホで保存したバックアップを選びます。</p>' : ''}`;
     };
     openModal(first ? 'マイカレへようこそ' : '使う人のタイプ', '<div id="stRoot"></div>');
     draw();
@@ -8094,6 +8221,10 @@ if ('serviceWorker' in navigator) {
         closeModal();
         navigateTo('home');
         toast('設定しました');
+      } else if ('demo' in b.dataset && first) {
+        // 初めて開いたときだけ。データが空なので、上書きしても消えるものはない
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(demoState()));
+        location.reload();
       } else if ('back' in b.dataset) {
         step = 1;
         draw();
