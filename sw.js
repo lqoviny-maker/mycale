@@ -1,7 +1,7 @@
 // マイカレ Service Worker
 // 通信できるときは、いつも最新のファイルを使う。オフラインのときは、保存しておいたファイルで開く。
-// ファイルを増やしたり名前を変えたりしたら、FILES と CACHE の名前（v2 → v3）を直す。
-const CACHE = 'mycale-v2';
+// 直して出すときは、ここの CACHE の番号と、index.html の ?v= を一緒に上げる。
+const CACHE = 'mycale-v4';
 const FILES = [
   './',
   './index.html',

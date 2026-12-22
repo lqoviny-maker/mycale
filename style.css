@@ -5806,6 +5806,38 @@ u.e {
   margin: 4px 0 12px;
 }
 
+/* 出欠の日付（1週間ずつ動かすボタン） */
+.att-dt {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.att-dt .form-control {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+.att-wk {
+  flex: none;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.att-hint {
+  font-size: 12.5px;
+  color: var(--text-sub);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.att-hint:empty {
+  display: none;
+}
+
 /* 祝日の表示 */
 .cal-cell.holiday:not(.selected) {
   background: linear-gradient(rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.08)), var(--card);

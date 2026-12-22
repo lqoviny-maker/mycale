@@ -2897,11 +2897,27 @@ if ('serviceWorker' in navigator) {
 
   function openAttPickerModal(key, num) {
     const cls = state.timetable[key];
-    const rec = cls.attendance[num] || { date: todayStr(), status: '' };
+    const rec = cls.attendance[num] || { date: '', status: '' };
+    // 日付の候補：前の回で日付が入っている一番近い回から、回の差×1週間後
+    let prev = 0;
+    for (let i = num - 1; i >= 1; i--) {
+      const d = cls.attendance[i] && cls.attendance[i].date;
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        prev = i;
+        break;
+      }
+    }
+    const guess = prev ? nDate(dNum(cls.attendance[prev].date) + 7 * (num - prev)) : '';
+    const start = rec.date || guess || todayStr();
     const html = `
       <div class="form-group">
-        <label class="form-label">授業日</label>
-        <input type="date" id="attDateInput" class="form-control" value="${rec.date || todayStr()}">
+        <label class="form-label" for="attDateInput">授業日</label>
+        <div class="att-dt">
+          <button type="button" class="att-wk" data-wk="-7" aria-label="1週間前にする">◀ 1週</button>
+          <input type="date" id="attDateInput" class="form-control" value="${start}">
+          <button type="button" class="att-wk" data-wk="7" aria-label="1週間後にする">1週 ▶</button>
+        </div>
+        <div class="att-hint" id="attHint"></div>
       </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
         ${Object.entries(ATT_TYPES)
@@ -2917,10 +2933,30 @@ if ('serviceWorker' in navigator) {
       </div>
     `;
     openModal(`第${num}回 の出欠を記録`, html);
+    const dIn = document.getElementById('attDateInput');
+    const hint = () => {
+      const v = dIn.value,
+        hol = v && window.mykaleHoliday(v);
+      const why =
+        !rec.date && guess && v === guess
+          ? `第${prev}回（${mdw(cls.attendance[prev].date)}）の${num - prev === 1 ? '1週間後' : `${num - prev}週間後`}を入れました。`
+          : '';
+      document.getElementById('attHint').textContent = (
+        why + (hol ? ` この日は祝日（${hol}）です。` : '')
+      ).trim();
+    };
+    hint();
+    dIn.addEventListener('change', hint);
+    modalBody.querySelectorAll('[data-wk]').forEach((b) =>
+      b.addEventListener('click', () => {
+        dIn.value = nDate(dNum(dIn.value || todayStr()) + Number(b.dataset.wk));
+        hint();
+      })
+    );
     modalBody.querySelectorAll('[data-set-att]').forEach((b) =>
       b.addEventListener('click', () => {
         const st = b.dataset.setAtt;
-        const dt = document.getElementById('attDateInput').value;
+        const dt = dIn.value;
         if (st === 'clear') delete cls.attendance[num];
         else cls.attendance[num] = { status: st, date: dt };
         saveState();
@@ -3289,7 +3325,6 @@ if ('serviceWorker' in navigator) {
       el.innerHTML = `<div class="empty-state">勤務先が未登録です</div>`;
       return;
     }
-    const ruleLabels = { legal: '法定休憩(6h超45/8h超60)', '6h60': '6h以上60分引', none: '休憩なし' };
     el.innerHTML = state.jobs.map(jobCardHtml).join('');
     el.querySelectorAll('[data-jgo]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -6907,19 +6942,17 @@ if ('serviceWorker' in navigator) {
       else if (k === 'up') keep(() => c.groups.splice(i - 1, 0, c.groups.splice(i, 1)[0]));
       else if (k === 'gt')
         keep(() => {
-          kinds
-            .slice(0, 3)
-            .forEach((n) =>
-              c.groups.push({
-                id: uid(),
-                name: n + '科目',
-                kind: n,
-                need: 0,
-                cap: false,
-                req: false,
-                courses: [],
-              })
-            );
+          kinds.slice(0, 3).forEach((n) =>
+            c.groups.push({
+              id: uid(),
+              name: n + '科目',
+              kind: n,
+              need: 0,
+              cap: false,
+              req: false,
+              courses: [],
+            })
+          );
         });
       else if (k === 'gs')
         keep(() => {
