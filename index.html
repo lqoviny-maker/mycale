@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>マイカレ - 予定・時間割・バイトの手帳</title>
-<link rel="stylesheet" href="./style.css?v=20261222c">
+<link rel="stylesheet" href="./style.css?v=20261222d">
 </head>
 <body>
 
@@ -49,6 +49,7 @@
   <div class="header-center">
     <span class="app-title">マイカレ</span>
     <span class="page-badge" id="currentPageBadge">今日</span>
+    <button type="button" class="hp-b" id="helpBtn" aria-label="この画面の使い方" aria-expanded="false" hidden>?</button>
   </div>
   <div style="display:flex"><button class="header-btn" id="viewBtn" aria-label="閲覧・PDF・写真で保存">📤</button>
   <button class="header-btn" id="settingsBtn" aria-label="設定">⚙️</button></div>
@@ -125,6 +126,7 @@
 
   <!-- PAGE 3: Part-time Job & Tax Walls -->
   <section id="page-salary" class="page">
+    <div class="card sal-sum" id="salSum"></div>
     <div class="card" id="shiftQuick"></div>
     <button class="jv-fab" id="salaryFab" style="bottom:calc(24px + var(--safe-bottom))" aria-label="シフトを登録">＋</button>
     <div class="card">
@@ -150,9 +152,12 @@
         <span id="wallTitle"></span>
         <button class="btn btn-secondary btn-sm" id="toggleWallConfigBtn">表示設定</button>
       </div>
-      <p class="text-muted" style="margin-bottom:8px;">
+      <p class="wl-rule" id="wallRule"></p>
+      <details class="wl-note"><summary>計算のきまり</summary>
+      <p class="text-muted" style="margin:6px 0 0;">
         ※税金系は<strong>交通費を除く給与（1〜12月の暦年）</strong>と、バイト以外の利益、社会保険(130万・150万)は本来<strong>今後1年間の見込み収入（交通費含む）</strong>で判定されます。この画面は暦年合計での目安としてご確認ください。
       </p>
+      </details>
       <div class="preset-chips" id="wallPresets">
         <button class="chip" data-preset="student1922">大学生19〜22歳(扶養内)</button>
         <button class="chip" data-preset="general">一般扶養内(19〜22歳外)</button>
@@ -342,6 +347,7 @@
         <p class="bento-panel-desc">データはこの端末の中だけにあります。機種変更や、もしものときのために、ファイルに保存しておきましょう（パスコードは入りません）。</p>
         <div id="backupInfo" style="font-size:13px;margin-bottom:8px"></div>
         <button type="button" class="btn btn-primary btn-block" id="bkFileBtn">📁 ファイルに保存する</button>
+        <button type="button" class="btn btn-secondary btn-block" id="bkMoveBtn" style="margin-top:8px">📲 新しいスマホへ移す</button>
         <label class="btn btn-secondary btn-block tp-pick" style="margin:8px 0 14px">↩️ ファイルからもどす<input type="file" id="bkFileIn"></label>
         <div class="form-group"><label class="form-label">バックアップのお知らせ（「今日」画面の一番下に表示）</label><select id="backupDaysSel" class="form-control"><option value="3">3日たったら</option><option value="7">7日たったら</option><option value="0">お知らせしない</option></select></div>
         <details class="te-rec"><summary>文字でコピー・貼り付けする（前の方法）</summary><div class="bento-actions-row" style="margin-bottom:10px;">
@@ -386,7 +392,7 @@
   <p>GitHubに <b>index.html・app.js・style.css・sw.js</b> の4つがそろっているか確認してください。データは消えていません。</p>
   <p>そろっている場合は、少し待ってから開き直してください。</p>
 </div>
-<script src="./app.js?v=20261222c"></script>
+<script src="./app.js?v=20261222d"></script>
 <script>if (!window.mycaleOK) document.getElementById('loadErr').hidden = false;</script>
 </body>
 </html>

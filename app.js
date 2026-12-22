@@ -888,6 +888,9 @@ if ('serviceWorker' in navigator) {
     progress: '「＋」「−」で進み具合を更新します。名前を押すと目標を変えられます。',
     kanban: '矢印でカードを「未着手→進行中→完了」と動かします。カードを押すと編集できます。',
   };
+  // 使い方の説明は、ヘッダーの「？」を押したときだけ出す
+  let helpOpen = false,
+    helpKey = '';
   function drawHint() {
     const cp = currentPage === 'custom' && state.customPages.find((c) => c.id === currentCustomPageId),
       k = cp
@@ -903,16 +906,27 @@ if ('serviceWorker' in navigator) {
       el.id = 'pageHint';
       document.querySelector('main.container').prepend(el);
     }
-    const show = isShown('hints') && PAGE_HINTS[k] && !(state.settings.hintOff || {})[k];
+    if (helpKey !== k) helpOpen = false;
+    helpKey = k;
+    const can = isShown('hints') && !!PAGE_HINTS[k],
+      hb = document.getElementById('helpBtn');
+    hb.hidden = !can;
+    hb.classList.toggle('on', can && helpOpen);
+    hb.setAttribute('aria-expanded', String(can && helpOpen));
+    const show = can && helpOpen;
     el.style.display = show ? '' : 'none';
     if (!show) return;
-    el.innerHTML = `<span>💡</span><p>${PAGE_HINTS[k]}</p><button type="button" aria-label="この説明を隠す">✕</button>`;
+    el.innerHTML = `<span>💡</span><p>${PAGE_HINTS[k]}</p><button type="button" aria-label="説明を閉じる">✕</button>`;
     el.querySelector('button').onclick = () => {
-      state.settings.hintOff = { ...(state.settings.hintOff || {}), [k]: true };
-      saveState();
+      helpOpen = false;
       drawHint();
     };
   }
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    helpOpen = !helpOpen;
+    drawHint();
+    if (helpOpen) window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
   function renderCurrentPage() {
     drawHint();
     if (currentPage === 'home') renderHome();
@@ -3175,6 +3189,9 @@ if ('serviceWorker' in navigator) {
     renderShiftQuick();
     renderActual();
     document.getElementById('wallTitle').textContent = `${salaryYear}年分「年収の壁」チェック`;
+    document.getElementById('wallRule').textContent = wallDefsForYear(salaryYear)
+      ? `${WALL_DATA_CHECKED.slice(0, 4)}年${Number(WALL_DATA_CHECKED.slice(5, 7))}月時点の制度で計算しています${salaryYear > Number(WALL_DATA_CHECKED.slice(0, 4)) ? `（${salaryYear}年分も同じ制度として計算）` : ''}。制度は毎年変わることがあるので、年が変わったら確認してください。`
+      : '';
 
     const yearSel = document.getElementById('salaryYearSelect');
     const curY = new Date().getFullYear();
@@ -3264,6 +3281,7 @@ if ('serviceWorker' in navigator) {
         state.settings.selectedWalls = Array.from(set);
         saveState();
         renderWallsOnly(totalWage, totalAll);
+        renderSalSum(totalWage, totalAll);
       };
     });
 
@@ -3273,8 +3291,48 @@ if ('serviceWorker' in navigator) {
     renderOther();
     renderJobsList();
     renderManualIncomeList();
+    renderSalSum(totalWage, totalAll);
   }
-
+  // バイト画面の一番上：今月・今年・次の壁まで
+  function renderSalSum(totalWage, totalAll) {
+    const el = document.getElementById('salSum');
+    if (!el) return;
+    const Y = salaryYear,
+      td = todayStr(),
+      m = Number(td.slice(5, 7)),
+      oth = otherSum(Y);
+    let mon = null;
+    if (Y === Number(td.slice(0, 4)))
+      mon =
+        payLedger(Y)
+          .filter((r) => r.month === m)
+          .reduce((a, r) => a + r.uw + r.ut, 0) +
+        oth.L.filter((x) => Number(x.date.slice(5, 7)) === m).reduce((a, x) => a + oiNet(x), 0) +
+        state.manualIncomes
+          .filter((x) => Number(x.year) === Y && Number(x.month) === m)
+          .reduce((a, x) => a + Number(x.amount || 0), 0);
+    const defs = wallDefsForYear(Y),
+      sel = defs ? defs.filter((w) => state.settings.selectedWalls.includes(w.id)) : [],
+      rows = sel.map((w) => ({ w, left: w.amount - wallVal(w, Y, totalWage, totalAll - totalWage, oth) })),
+      next = rows.filter((r) => r.left >= 0).sort((a, b) => a.left - b.left)[0],
+      over = rows.filter((r) => r.left < 0).length;
+    el.innerHTML =
+      `<div class="ss-g">${mon != null ? `<button type="button" class="ss-t" data-ss="m"><small>${m}月に入る見込み</small><b>${yen(mon)}</b></button>` : ''}` +
+      `<button type="button" class="ss-t" data-ss="y"><small>${Y}年の見込み</small><b>${yen(calcYearIncome(Y).cash)}</b></button>` +
+      (sel.length
+        ? `<button type="button" class="ss-t ${next ? '' : 'over'}" data-ss="w"><small>${next ? `${esc(next.w.label.replace(/（.*）/, ''))}まで` : '年収の壁'}</small><b>${next ? `あと${yen(next.left)}` : 'すべて超過'}</b></button>`
+        : '') +
+      `</div>${over && next ? `<p class="ss-n">選んだ壁のうち${over}つを超えています。下の「年収の壁」で確認してください。</p>` : ''}`;
+    el.onclick = (e) => {
+      const b = e.target.closest('[data-ss]');
+      if (!b) return;
+      const k = b.dataset.ss;
+      if (k === 'm') openIncome({ m });
+      else if (k === 'y') openIncome({});
+      else
+        document.getElementById('wallsDisplayList').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  }
   function renderWallsOnly(totalWage, totalAll) {
     const list = document.getElementById('wallsDisplayList');
     const defs = wallDefsForYear(salaryYear);
@@ -5070,7 +5128,7 @@ if ('serviceWorker' in navigator) {
   }
   // ===== 表示の切り替え =====
   const VIEW_OPTS = [
-    ['hints', '各ページの上の「使い方の説明」'],
+    ['hints', '画面上の「？」（使い方の説明）'],
     ['soon', 'カレンダーの上の「もうすぐの予定」'],
     ['vac', '長期休暇の表示（残り日数とカレンダーの帯）'],
     ['count', '大事な予定の「あと何日」'],
@@ -7901,6 +7959,20 @@ if ('serviceWorker' in navigator) {
     gid('bkNo').onclick = closeModal;
   }
   gid('bkFileBtn').addEventListener('click', backupFile);
+  // 機種変更の手順をまとめて見せる
+  gid('bkMoveBtn').addEventListener('click', () => {
+    openModal(
+      '新しいスマホへ移す',
+      `<ol class="mv-l">
+        <li><b>このスマホで、バックアップを送る</b><span>下のボタンを押して、LINEの自分あて（Keepメモ）、AirDrop、メールなどで新しいスマホに送ります。</span></li>
+        <li><b>新しいスマホで、マイカレを開く</b><span>Safariで開いて、共有ボタンから「ホーム画面に追加」します。</span></li>
+        <li><b>最初の画面で「前のスマホのデータをもどす」</b><span>送ったファイルを選ぶと、予定・時間割・給料などがそのままもどります。すでに使い始めていたら、設定の「バックアップ」→「ファイルからもどす」からでもできます。</span></li>
+      </ol>
+      <p class="te-p" style="margin:0 0 12px">パスコードは引き継がれないので、新しいスマホで設定しなおしてください。ファイルには全部のデータが入っているので、ほかの人には送らないでください。</p>
+      <button type="button" class="btn btn-primary btn-block" id="mvSend">📤 バックアップを送る</button>`
+    );
+    gid('mvSend').onclick = backupFile;
+  });
   gid('bkFileIn').addEventListener('change', (e) => {
     const f = e.target.files[0];
     e.target.value = '';
@@ -7962,17 +8034,48 @@ if ('serviceWorker' in navigator) {
           `<button type="button" data-ut="${k}" class="${cur === k ? 'on' : ''}"><i>${v[0]}</i>${v[1]}</button>`
       )
       .join('')}</div>`;
+  // 最初の案内でえらぶ機能の説明
+  const FEAT_DESC = {
+    routine: '水を飲む・薬など、毎日のチェック',
+    timetable: '授業・出欠・欠席の上限',
+    credits: '取った単位と、卒業までの残り',
+    salary: 'シフト・給料・年収の壁',
+    shopping: '持ち物や、買う物のメモ',
+    links: 'よく開くサイトをまとめる',
+    commute: '電車の時刻・起きる時間',
+    view: '予定や時間割を、PDFや写真で保存',
+  };
   function openSetup(first) {
-    let t = state.settings.userType || '';
+    let t = state.settings.userType || '',
+      step = 1,
+      picks = null;
+    const defPicks = () => {
+      const off = new Set();
+      if (t === 'work') off.add('timetable');
+      if (t === 'work' || t === 'high') off.add('credits');
+      return new Set(MENU_ITEMS.map(([k]) => k).filter((k) => !off.has(k)));
+    };
     const draw = () => {
+      if (step === 2) {
+        gid('stRoot').innerHTML =
+          `<p class="te-p" style="margin:0 0 10px">使うものだけ選んでください。選ばなかったものは目次にかくれます。あとから目次の「並べかえ・表示」で出せます。「今日」と「カレンダー・ToDo」はいつも使えます。</p>` +
+          `<div class="st-f">${MENU_ITEMS.map(([k, l]) => `<label class="st-r"><input type="checkbox" data-pk="${k}" ${picks.has(k) ? 'checked' : ''}>${icon(k)}<span><b>${esc(noMark(menuLabel(k, l)))}</b><small>${FEAT_DESC[k] || ''}</small></span></label>`).join('')}</div>` +
+          `<button class="btn btn-primary btn-block" data-go2 style="margin-top:12px">はじめる</button><button type="button" class="st-back" data-back>← タイプを選びなおす</button>`;
+        return;
+      }
       gid('stRoot').innerHTML =
-        `<p class="te-p" style="margin:0 0 10px">あてはまるものを選ぶと、メニューや年収の壁がそれに合わせて変わります。あとから設定で変えられます。</p>${typeBtns(t)}${t && first ? `<p class="te-p" style="margin:8px 0 0">年収の壁は「${{ student1922: '19〜22歳の学生', general: '19〜22歳以外の扶養内', none: '扶養に入らない人' }[USER_TYPES[t][2]]}」向けにします。年齢などが違うときは、バイトの画面で変えられます。</p>` : ''}<button class="btn btn-primary btn-block" data-go ${t ? '' : 'disabled'} style="margin-top:12px">${first ? 'はじめる' : '保存する'}</button>${first ? '<label class="btn btn-secondary btn-block tp-pick" style="margin-top:8px">📁 バックアップからもどす<input type="file" id="stFile"></label>' : ''}`;
+        `<p class="te-p" style="margin:0 0 10px">あてはまるものを選ぶと、メニューや年収の壁がそれに合わせて変わります。あとから設定で変えられます。</p>${typeBtns(t)}${t && first ? `<p class="te-p" style="margin:8px 0 0">年収の壁は「${{ student1922: '19〜22歳の学生', general: '19〜22歳以外の扶養内', none: '扶養に入らない人' }[USER_TYPES[t][2]]}」向けにします。年齢などが違うときは、バイトの画面で変えられます。</p>` : ''}<button class="btn btn-primary btn-block" data-go ${t ? '' : 'disabled'} style="margin-top:12px">${first ? '次へ' : '保存する'}</button>${first ? '<label class="btn btn-secondary btn-block tp-pick" style="margin-top:8px">📁 前のスマホのデータをもどす<input type="file" id="stFile"></label><p class="te-p" style="margin:6px 0 0;text-align:center">機種変更したときは、前のスマホで保存したバックアップを選びます。</p>' : ''}`;
     };
     openModal(first ? 'マイカレへようこそ' : '使う人のタイプ', '<div id="stRoot"></div>');
     draw();
     const R = gid('stRoot');
     R.onchange = (e) => {
       if (e.target.id === 'stFile' && e.target.files[0]) pickBackup(e.target.files[0]);
+      const k = e.target.dataset.pk;
+      if (k) {
+        if (e.target.checked) picks.add(k);
+        else picks.delete(k);
+      }
     };
     R.onclick = (e) => {
       const b = e.target.closest('button');
@@ -7982,9 +8085,25 @@ if ('serviceWorker' in navigator) {
         draw();
       } else if ('go' in b.dataset && t) {
         setUserType(t, first);
+        if (first) {
+          picks = defPicks();
+          step = 2;
+          draw();
+          return;
+        }
         closeModal();
         navigateTo('home');
         toast('設定しました');
+      } else if ('back' in b.dataset) {
+        step = 1;
+        draw();
+      } else if ('go2' in b.dataset) {
+        state.settings.menuOff = MENU_ITEMS.map(([k]) => k).filter((k) => !picks.has(k));
+        saveState();
+        applyMenu();
+        closeModal();
+        navigateTo('home');
+        toast('準備ができました');
       }
     };
   }

@@ -1,7 +1,7 @@
 // マイカレ Service Worker
 // 通信できるときは、いつも最新のファイルを使う。オフラインのときは、保存しておいたファイルで開く。
 // 直して出すときは、ここの CACHE の番号と、index.html の ?v= を一緒に上げる。
-const CACHE = 'mycale-v4';
+const CACHE = 'mycale-v5';
 const FILES = [
   './',
   './index.html',
