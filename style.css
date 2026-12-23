@@ -6249,3 +6249,54 @@ html[data-skin='night'] .ac-ok {
 .mp-d.mp-hol:not(.mp-on) {
   color: #ef4444;
 }
+
+/* バイト画面のタブと、たたんだ欄 */
+.sal-tabs {
+  margin-bottom: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.sal-tabs button {
+  padding: 10px 4px;
+  font-size: 14px;
+}
+.sal-tabs button.on {
+  background: var(--primary);
+  color: #fff;
+}
+.sal-d > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 4px 0;
+}
+.sal-d[open] > summary {
+  margin-bottom: 8px;
+}
+#manualWrap {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+#otherCard > .card-title {
+  justify-content: flex-end;
+}
+#otherCard > .card-title > span {
+  display: none;
+}
+/* 「今日」の移動：起床・出発・電車 */
+.tr-t {
+  display: flex;
+  gap: 16px;
+}
+.tr-t span {
+  display: flex;
+  flex-direction: column;
+}
+.tr-t small {
+  margin: 0;
+}
+.tr-t b {
+  font-size: 20px;
+  line-height: 1.3;
+}

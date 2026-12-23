@@ -260,6 +260,13 @@ if ('serviceWorker' in navigator) {
     workingStudent: ['res', 'w150', 'work', 'tax'],
     none: ['res', 'tax'],
   };
+  // 社会保険の扶養の上限。19〜22歳（150万円の壁を選んでいる人）は150万円、それ以外は130万円
+  function siLimit() {
+    const s = state.settings,
+      w = s.selectedWalls || [],
+      young = w.includes('w150') !== w.includes('w130') ? w.includes('w150') : ['student1922', 'workingStudent'].includes(s.wallPreset);
+    return young ? 1500000 : 1300000;
+  }
   const OLD_WALL_IDS = {
     w119: 'res',
     w130: 'w130',
@@ -877,7 +884,7 @@ if ('serviceWorker' in navigator) {
       '空いたコマを押すと授業を登録、登録済みのコマを押すと出欠やメモを開きます。写真からの入力もできます。',
     credits: '取った科目と成績を入れると、卒業まであと何単位かが分かります。科目は時間割から取り込めます。',
     salary:
-      '「＋」でシフトを登録すると、給料と年収の壁までの残りを自動で計算します。お年玉やボーナスは「バイト以外の収入」に入れられます。',
+      '「＋」でシフトを登録すると、給料と年収の壁までの残りを自動で計算します。お年玉やボーナスは「給料」の一番下に入れられます。',
     jobs: '日付を押すとその日のシフトと予定が出ます。白抜きの丸は下書き、塗りの丸は登録済みです。',
     sheet: '日ごとに ○・時間・× を選びます。できた文章をコピーして、勤務先に送れます。',
     wish: '入れる曜日や時間の希望を決めておくと、シフトの自動作成に使われます。',
@@ -1606,18 +1613,22 @@ if ('serviceWorker' in navigator) {
       );
 
     hk = 'trip';
-    const cm = state.customPages.find((c) => c.layout === 'commute');
-    const trips = tripsOn(tS);
-    if (trips.length)
-      h.push(
-        `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('commute')}今日の移動</b><button class="hm-more" data-hm="commute">開く ›</button></div>${trips
-          .map((t, i) => {
-            const c = calcTrip(t),
-              lg = t.legs[t.legs.length - 1] || {};
-            return `<div class="hm-row ${i ? '' : 'first'} ${c.leave != null && c.leave < nowMin ? 'hm-past' : ''}"><div class="hm-time">${esc(goalName(t))}${goalTime(t) ? `<br>${goalTime(t)}` : ''}</div><div class="hm-main">⏰ 起床 <b>${hm(c.wake)}</b> → 🚪 出発 <b>${hm(c.leave)}</b>${((k) => (k ? `<small>🎓 ${esc(k.name)}</small>` : ''))(goalClass(t, dow))}<small>${t.legs.map((l) => MODES[l.mode].i).join('→')} 🎯 ${esc(lg.to || t.goal.place || '')} ${hm(c.end)}着</small></div></div>`;
-          })
-          .join('')}</div>`
-      );
+    const tm1 = fmtDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)),
+      trips = tripsOn(tS),
+      left = trips.some((t) => (calcTrip(t).leave ?? -1) >= nowMin),
+      tripRow = (t, i, today) => {
+        const c = calcTrip(t),
+          lg = t.legs[t.legs.length - 1] || {},
+          ride = t.legs.findIndex((l) => MODES[l.mode].timed),
+          rl = ride < 0 ? null : t.legs[ride],
+          cl = goalClass(t, today ? dow : (dow + 1) % 7);
+        return `<div class="hm-row ${i ? '' : 'first'} ${today && c.leave != null && c.leave < nowMin ? 'hm-past' : ''}"><div class="hm-time">${esc(goalName(t))}${goalTime(t) ? `<br>${goalTime(t)}` : ''}</div><div class="hm-main"><div class="tr-t">${c.wake != null ? `<span><small>⏰ 起床</small><b>${hm(c.wake)}</b></span>` : ''}<span><small>🚪 出発</small><b>${hm(c.leave)}</b></span>${rl ? `<span><small>${MODES[rl.mode].i} ${MODES[rl.mode].n}</small><b>${hm(c.dep[ride])}</b></span>` : ''}</div>${rl && (rl.line || rl.from) ? `<small>${esc([rl.line, rl.from && rl.from + '発'].filter(Boolean).join('　'))}</small>` : ''}<small>${cl ? `🎓 ${esc(cl.name)}　` : ''}🎯 ${esc(lg.to || t.goal.place || '')} ${hm(c.end)}着</small></div></div>`;
+      },
+      tripCard = (title, L, today) =>
+        `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('commute')}${title}</b><button class="hm-more" data-hm="commute">開く ›</button></div>${L.map((t, i) => tripRow(t, i, today)).join('')}</div>`,
+      next = left ? [] : tripsOn(tm1);
+    if (next.length) h.push(tripCard('明日の移動', next, false));
+    if (trips.length) h.push(tripCard('今日の移動', trips, true));
 
     hk = 'class';
     const cs = classesOn(tS),
@@ -1698,10 +1709,10 @@ if ('serviceWorker' in navigator) {
         return Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '');
       };
       const yi = calcYearIncome(now.getFullYear()),
-        left = 1300000 - yi.si;
+        left = siLimit() - yi.si;
       h.push(`<div class="card"><div class="hm-tt"><b class="hm-h">${icon('salary')}${state.jobs.length ? 'バイト' : '収入'}</b><button class="hm-more" data-hm="salary">詳しく ›</button></div>
         ${!state.jobs.length ? '' : `<div class="hm-row first"><div class="hm-main">今週の労働時間 <b>${fh(hrs)}</b><small>週20時間の目安まで ${hrs >= 20 ? '<span class="hm-late">超えています</span>' : 'あと' + fh(20 - hrs)}</small></div></div>`}
-        <div class="hm-row"><div class="hm-main">${now.getFullYear()}年の見込み収入 <b>${yen(yi.cash)}</b>${yi.o.rest ? `<small>うちバイト以外 ${yen(yi.o.rest)}</small>` : ''}<small>130万円（社会保険の扶養）まで ${left > 0 ? 'あと' + yen(left) : '<span class="hm-late">超えています</span>'}</small></div></div></div>`);
+        <div class="hm-row"><div class="hm-main">${now.getFullYear()}年の見込み収入 <b>${yen(yi.cash)}</b>${yi.o.rest ? `<small>うちバイト以外 ${yen(yi.o.rest)}</small>` : ''}<small>${siLimit() / 10000}万円（社会保険の扶養）まで ${left > 0 ? 'あと' + yen(left) : '<span class="hm-late">超えています</span>'}</small></div></div></div>`);
     }
     hk = 'record';
     (function () {
@@ -1887,7 +1898,7 @@ if ('serviceWorker' in navigator) {
           closeModal();
           renderHome();
         });
-      } else if (d.hm === 'commute' && cm) navigateTo('custom', cm.id);
+      } else if (d.hm === 'commute' && cmPage()) navigateTo('custom', cmPage().id);
       else if (d.hEv) {
         const ev = state.events.find((x) => x.id === d.hEv);
         if (ev) {
@@ -3449,10 +3460,10 @@ if ('serviceWorker' in navigator) {
         return `<div class="hr-lim"><div class="row"><span>${t}</span><b class="${r >= 100 ? 'hr-over' : ''}">${r >= 100 ? '超過 ' + fmtH(tot - v) : 'あと ' + fmtH(v - tot)}</b></div><div class="sub" style="font-size:12px;color:var(--text-sub)">上限 ${fmtH(v)}</div><div class="hr-bar"><div class="${r >= 100 ? 'o' : r >= 80 ? 'w' : ''}" style="width:${Math.min(100, r)}%"></div></div></div>`;
       })
       .join('');
-    const left = 1300000 - totalAll;
+    const left = siLimit() - totalAll;
     const remain =
       yH > 0
-        ? `<div class="income-breakdown">${salaryYear}年の130万円（社会保険の扶養）まで、平均時給（約${yen(yW / yH)}）で計算すると${left > 0 ? 'あと約' + fmtH(left / (yW / yH)) : '<b class="hr-over">すでに超えています</b>'}</div>`
+        ? `<div class="income-breakdown">${salaryYear}年の${siLimit() / 10000}万円（社会保険の扶養）まで、平均時給（約${yen(yW / yH)}）で計算すると${left > 0 ? 'あと約' + fmtH(left / (yW / yH)) : '<b class="hr-over">すでに超えています</b>'}</div>`
         : '';
     el.innerHTML = `<div class="card-title"><span>労働時間</span><div class="hr-tabs"><button data-hm="w" class="${hrMode === 'w' ? 'on' : ''}">週</button><button data-hm="m" class="${hrMode === 'm' ? 'on' : ''}">月</button></div></div>
       <div class="hr-nav"><button data-ho="-1">◀</button><b>${label}</b><button data-ho="1">▶</button></div>
@@ -3474,10 +3485,33 @@ if ('serviceWorker' in navigator) {
     };
   }
 
+  // バイト画面のタブ（給料／年収の壁／勤務先）
+  let salTab = 'pay';
+  function showSalTab(k) {
+    salTab = k;
+    document
+      .querySelectorAll('#salTabs [data-st]')
+      .forEach((b) => b.classList.toggle('on', b.dataset.st === k));
+    document
+      .querySelectorAll('#page-salary [data-sp]')
+      .forEach((d) => (d.style.display = d.dataset.sp === k ? '' : 'none'));
+  }
+  document.getElementById('salTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-st]');
+    if (b) showSalTab(b.dataset.st);
+  });
+  let salOpened = false;
   function renderSalaryPage() {
+    showSalTab(salTab);
+    if (!salOpened) {
+      // すでに入力がある人には、最初から開いて見せる
+      salOpened = true;
+      document.getElementById('otherWrap').open = (state.otherIncomes || []).length > 0;
+      document.getElementById('manualWrap').open = state.manualIncomes.length > 0;
+    }
     renderShiftQuick();
     renderActual();
-    document.getElementById('wallTitle').textContent = `${salaryYear}年分「年収の壁」チェック`;
+    document.getElementById('wallTitle').textContent = `ほかの壁もまとめて見る（${salaryYear}年分）`;
     document.getElementById('wallRule').textContent = wallDefsForYear(salaryYear)
       ? `${WALL_DATA_CHECKED.slice(0, 4)}年${Number(WALL_DATA_CHECKED.slice(5, 7))}月時点の制度で計算しています${salaryYear > Number(WALL_DATA_CHECKED.slice(0, 4)) ? `（${salaryYear}年分も同じ制度として計算）` : ''}。制度は毎年変わることがあるので、年が変わったら確認してください。`
       : '';
@@ -3571,6 +3605,7 @@ if ('serviceWorker' in navigator) {
         saveState();
         renderWallsOnly(totalWage, totalAll);
         renderSalSum(totalWage, totalAll);
+        renderHoursCard(totalAll + oth.misc);
       };
     });
 
@@ -3611,15 +3646,14 @@ if ('serviceWorker' in navigator) {
       (sel.length
         ? `<button type="button" class="ss-t ${next ? '' : 'over'}" data-ss="w"><small>${next ? `${esc(next.w.label.replace(/（.*）/, ''))}まで` : '年収の壁'}</small><b>${next ? `あと${yen(next.left)}` : 'すべて超過'}</b></button>`
         : '') +
-      `</div>${over && next ? `<p class="ss-n">選んだ壁のうち${over}つを超えています。下の「年収の壁」で確認してください。</p>` : ''}`;
+      `</div>${over && next ? `<p class="ss-n">選んだ壁のうち${over}つを超えています。「年収の壁」で確認してください。</p>` : ''}`;
     el.onclick = (e) => {
       const b = e.target.closest('[data-ss]');
       if (!b) return;
       const k = b.dataset.ss;
       if (k === 'm') openIncome({ m });
       else if (k === 'y') openIncome({});
-      else
-        document.getElementById('wallsDisplayList').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else showSalTab('wall');
     };
   }
   function renderWallsOnly(totalWage, totalAll) {
@@ -4872,12 +4906,6 @@ if ('serviceWorker' in navigator) {
     return JSON.stringify(copy);
   }
 
-  document.getElementById('generateBackupBtn').addEventListener('click', () => {
-    document.getElementById('backupTextarea').value = buildBackupJson();
-    state.settings.lastBackup = new Date().toISOString();
-    saveState();
-    updateBackupInfo();
-  });
   function updateBackupInfo() {
     const el = document.getElementById('backupInfo');
     if (!el) return;
@@ -4905,19 +4933,6 @@ if ('serviceWorker' in navigator) {
         }
       };
   }
-  document.getElementById('copyBackupBtn').addEventListener('click', async () => {
-    const json = buildBackupJson();
-    document.getElementById('backupTextarea').value = json;
-    try {
-      await navigator.clipboard.writeText(json);
-      state.settings.lastBackup = new Date().toISOString();
-      saveState();
-      updateBackupInfo();
-      alert('バックアップJSONをクリップボードにコピーしました！メモアプリなどに貼り付けて保存してください。');
-    } catch {
-      alert('テキスト欄に出力しました。手動で選択してコピーしてください。');
-    }
-  });
   // バックアップの文字列からデータをもどす。成功したら true
   function restoreFrom(raw) {
     try {
@@ -5006,19 +5021,6 @@ if ('serviceWorker' in navigator) {
       return false;
     }
   }
-  document.getElementById('restoreBackupBtn').addEventListener('click', () => {
-    const raw = document.getElementById('backupTextarea').value.trim();
-    if (!raw) {
-      alert('バックアップの文字を貼り付けてください');
-      return;
-    }
-    if (
-      !confirm('現在のデータを上書きして復元しますか？（直前のデータは自動で保管され、あとで取り消せます）')
-    )
-      return;
-    if (restoreFrom(raw)) toast('データをもどしました');
-  });
-
   // Init
   const bdSel = document.getElementById('backupDaysSel');
   bdSel.value = String(state.settings.backupDays ?? 7);
@@ -5083,8 +5085,12 @@ if ('serviceWorker' in navigator) {
           ''
         )}${j.holPrem && Object.values(j.holDays || {}).some(Boolean) ? `<div class="jb-note">土日祝の時給 ${premText(j)}</div>` : ''}
       ${j.allowAmt ? `<div class="jb-note">時間帯手当 +${j.allowAmt}円（${j.allowFrom ?? 17}〜${j.allowTo ?? 22}時）</div>` : ''}
-      <button class="jb-row" data-jgo="shifts:${j.id}">📅 <span>登録シフトを見る</span><i>›</i></button>
-      <button class="jb-row ai" data-jgo="sheet:${j.id}">📝 <span>シフト希望表を作る（提出用）</span><i>›</i></button>
+      ${
+        // 働いている勤務先は「給料」の上のシフト欄から開けるので、ここでは出さない
+        j.status === 'active' && isShown('salaryQuick')
+          ? ''
+          : `<button class="jb-row" data-jgo="shifts:${j.id}">📅 <span>登録シフトを見る</span><i>›</i></button><button class="jb-row ai" data-jgo="sheet:${j.id}">📝 <span>シフト希望表を作る（提出用）</span><i>›</i></button>`
+      }
       <button class="jb-row" data-jgo="wish:${j.id}">⚙️ <span>希望条件・シフト枠を設定</span><i>›</i></button></div>`;
   }
   function jobsGo(view, id) {
@@ -6434,7 +6440,7 @@ if ('serviceWorker' in navigator) {
       done = L.filter((r) => r.act),
       df = done.reduce((s, r) => s + Number(r.act.total) - r.w - r.t, 0);
     el.innerHTML =
-      `<div class="card-title"><span>実際の給料とくらべる</span>${state.jobs.length ? '<button class="btn btn-secondary btn-sm" data-ap="new">＋ 入力</button>' : ''}</div><div class="te-p" style="margin:0 0 6px">給料明細の「総支給額」を入れると、見込みとの差が分かります。入れた月は、年収の計算も実際の額になります。</div>` +
+      `<div class="card-title"><span>給料の記録</span>${state.jobs.length ? '<button class="btn btn-secondary btn-sm" data-ap="new">＋ 入力</button>' : ''}</div><div class="te-p" style="margin:0 0 6px">給料明細の「総支給額」を入れると、見込みとの差が分かります。入れた月は、年収の計算も実際の額になります。</div>` +
       (L.length
         ? (actAll ? L : L.slice(0, 4))
             .map((r) => {
@@ -8347,13 +8353,13 @@ if ('serviceWorker' in navigator) {
 
   // ===== 「今日」に出すものの編集 =====
   const HOME_ITEMS = [
+    ['trip', '移動（起きる・家を出る時刻）'],
     ['vac', '長期休暇の残り日数'],
     ['count', '大事な予定の「あと何日」'],
     ['quick', '追加・カレンダーなどのボタン'],
     ['punch', '今日のシフト（出勤・退勤の記録）'],
     ['wall', '年収の壁が近いときの注意'],
     ['routine', '毎日やること'],
-    ['trip', '今日の移動'],
     ['class', '今日の授業'],
     ['event', '今日の予定'],
     ['task', '期限が近い・過ぎたタスク'],
@@ -10866,21 +10872,6 @@ if ('serviceWorker' in navigator) {
       avg = Math.round(reg / el12),
       one = M.reduce((a, m) => a + m.po + (incl === 'all' ? m.so : 0), 0) + tmp,
       yr = cmp(avg * 12 + one);
-    const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-      .map((m) => {
-        const a = amt(M[m]),
-          s2 = sch(M[m]);
-        const badge =
-          a && s2
-            ? '<span class="wf-b p">支給済み</span><span class="wf-b s">予定</span>'
-            : a
-              ? '<span class="wf-b p">支給済み</span>'
-              : s2
-                ? '<span class="wf-b s">予定</span>'
-                : '';
-        return `<div class="wf-r"><b>${m}月</b><span>${badge}</span><b>${yen(a + (incl === 'all' ? s2 : 0))}</b></div>`;
-      })
-      .join('');
     el.innerHTML =
       nav +
       `<div class="wf-chipw"><button class="wf-chip" data-wf="pick">年収の壁 <b>${w.amount / 10000}万円</b> ▾</button></div>
@@ -10891,7 +10882,7 @@ if ('serviceWorker' in navigator) {
       <div class="wall-sub"><span>${remain < 0 ? yen(-remain) + ' 超過' : 'あと ' + yen(remain)}</span><span>${pct}% ／ 壁 ${yen(w.amount)}</span></div>
       <p class="text-muted" style="margin:6px 0">${esc(w.desc)}。年収は支給日ベース（翌月払いの12月勤務は翌年分）です。</p>
       <div class="wf-pace"><div><b>今年の平均ペース</b><span class="wf-st ${yr > w.amount ? 'over' : 'ok'}">${yr > w.amount ? '見込みで超過' : '見込みで壁内'}</span></div><div><small>平均月収</small><b>${yen(avg)}</b></div><div><small>年換算${one ? '（ほかも込み）' : ''}</small><b>${yen(avg * 12 + one)}</b></div></div>
-      ${val > total ? `<p class="text-muted" style="margin:6px 0">税金の計算では、給料から引ける${wageDed(salaryYear) / 10000}万円を、バイト以外の利益からは引けません。そのため、残りは年収の差より少なく出ます。</p>` : ''}<div class="jv-h">計算の内訳（月別・支給月ベース）</div>${rows}${tmp ? `<div class="wf-r"><b>一時所得</b><span></span><b>${yen(tmp)}</b></div>` : ''}`;
+      ${val > total ? `<p class="text-muted" style="margin:6px 0">税金の計算では、給料から引ける${wageDed(salaryYear) / 10000}万円を、バイト以外の利益からは引けません。そのため、残りは年収の差より少なく出ます。</p>` : ''}<button type="button" class="sm-link" data-wf="months">月ごとの金額を見る ›</button>`;
     wfBind(el, defs, w);
   }
   function wfBind(el, defs, w) {
@@ -10900,6 +10891,10 @@ if ('serviceWorker' in navigator) {
       if (!t) return;
       const k = t.dataset.wf,
         S = state.settings;
+      if (k === 'months') {
+        openIncome({});
+        return;
+      }
       if (k === 'prev' || k === 'next') {
         salaryYear += k === 'next' ? 1 : -1;
         renderSalaryPage();

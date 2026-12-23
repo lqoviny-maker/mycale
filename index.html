@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>マイカレ - 予定・時間割・バイトの手帳</title>
-<link rel="stylesheet" href="./style.css?v=20261224a">
+<link rel="stylesheet" href="./style.css?v=20261224b">
 </head>
 <body>
 
@@ -134,6 +134,10 @@
   <!-- PAGE 3: Part-time Job & Tax Walls -->
   <section id="page-salary" class="page">
     <div class="card sal-sum" id="salSum"></div>
+    <div class="jv-segs sal-tabs" id="salTabs"><button type="button" data-st="pay">給料</button><button type="button" data-st="wall">年収の壁</button><button type="button" data-st="job">勤務先</button></div>
+
+    <!-- 給料 -->
+    <div data-sp="pay">
     <div class="card" id="shiftQuick"></div>
     <button class="jv-fab" id="salaryFab" style="bottom:calc(24px + var(--safe-bottom))" aria-label="シフトを登録">＋</button>
     <div class="card">
@@ -145,21 +149,29 @@
       <div class="months-12-grid" id="allMonthsGrid"></div>
     </div>
 
-    <div class="card" id="otherCard"></div>
-
-    <div class="card" id="actualCard"></div>
-
-    <div class="card" id="hoursCard"></div>
-
-    <div class="card" id="wallFocus"></div>
-
-    <!-- Year-dependent Walls -->
     <div class="card">
-      <div class="card-title">
-        <span id="wallTitle"></span>
-        <button class="btn btn-secondary btn-sm" id="toggleWallConfigBtn">表示設定</button>
-      </div>
+      <div id="actualCard"></div>
+      <details class="sal-d" id="manualWrap">
+        <summary>アプリを使う前の給料を入れる</summary>
+        <p class="te-p" style="margin:8px 0">シフトを登録していない月の給料を、月ごとの合計で入れます。年収の計算に足されます。</p>
+        <button class="btn btn-secondary btn-sm" id="openAddManualIncomeBtn">＋ 月の合計を入れる</button>
+        <div id="manualIncomeList"></div>
+      </details>
+    </div>
+
+    <details class="card sal-d" id="otherWrap">
+      <summary>バイト以外の収入（お年玉・ボーナスなど）</summary>
+      <div id="otherCard"></div>
+    </details>
+    </div>
+
+    <!-- 年収の壁 -->
+    <div data-sp="wall">
       <p class="wl-rule" id="wallRule"></p>
+    <div class="card" id="wallFocus"></div>
+    <details class="card sal-d" id="wallAll">
+      <summary id="wallTitle"></summary>
+      <div style="text-align:right;margin:4px 0 8px"><button class="btn btn-secondary btn-sm" id="toggleWallConfigBtn">表示する壁を選ぶ</button></div>
       <details class="wl-note"><summary>計算のきまり</summary>
       <p class="text-muted" style="margin:6px 0 0;">
         ※税金系は<strong>交通費を除く給与（1〜12月の暦年）</strong>と、バイト以外の利益、社会保険(130万・150万)は本来<strong>今後1年間の見込み収入（交通費含む）</strong>で判定されます。この画面は暦年合計での目安としてご確認ください。
@@ -173,8 +185,12 @@
       </div>
       <div id="wallCheckboxArea" style="display:none; background:var(--soft,#f9fafb); padding:10px; border-radius:10px; margin-bottom:10px; font-size:12px;"></div>
       <div id="wallsDisplayList"></div>
+    </details>
+    <div class="card" id="hoursCard"></div>
     </div>
 
+    <!-- 勤務先 -->
+    <div data-sp="job">
     <!-- Jobs -->
     <div class="card">
       <div class="card-title">
@@ -183,14 +199,6 @@
       </div>
       <div id="jobsList"></div>
     </div>
-
-    <!-- Manual Past Income -->
-    <div class="card">
-      <div class="card-title">
-        <span>過去月給料の手入力</span>
-        <button class="btn btn-secondary btn-sm" id="openAddManualIncomeBtn">＋ 手入力</button>
-      </div>
-      <div id="manualIncomeList"></div>
     </div>
   </section>
 
@@ -357,12 +365,6 @@
         <button type="button" class="btn btn-secondary btn-block" id="bkMoveBtn" style="margin-top:8px">📲 新しいスマホへ移す</button>
         <label class="btn btn-secondary btn-block tp-pick" style="margin:8px 0 14px">↩️ ファイルからもどす<input type="file" id="bkFileIn"></label>
         <div class="form-group"><label class="form-label">バックアップのお知らせ（「今日」画面の一番下に表示）</label><select id="backupDaysSel" class="form-control"><option value="3">3日たったら</option><option value="7">7日たったら</option><option value="0">お知らせしない</option></select></div>
-        <details class="te-rec"><summary>文字でコピー・貼り付けする（前の方法）</summary><div class="bento-actions-row" style="margin-bottom:10px;">
-          <button type="button" class="btn btn-primary btn-sm" id="copyBackupBtn" style="flex:1;">バックアップをコピー</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="generateBackupBtn" style="flex:1;">テキスト欄に出力</button>
-        </div>
-        <textarea id="backupTextarea" class="form-control" rows="4" placeholder="ここにバックアップJSONを貼り付けて「復元」を押してください"></textarea>
-        <button type="button" class="btn btn-danger btn-sm btn-block" style="margin-top:8px;" id="restoreBackupBtn">貼り付けたデータから復元する</button></details>
       </div>
     </div>
   </section>
@@ -399,7 +401,7 @@
   <p>GitHubに <b>index.html・app.js・style.css・sw.js</b> の4つがそろっているか確認してください。データは消えていません。</p>
   <p>そろっている場合は、少し待ってから開き直してください。</p>
 </div>
-<script src="./app.js?v=20261224a"></script>
+<script src="./app.js?v=20261224b"></script>
 <script>if (!window.mycaleOK) document.getElementById('loadErr').hidden = false;</script>
 </body>
 </html>
