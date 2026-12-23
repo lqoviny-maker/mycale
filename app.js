@@ -927,6 +927,40 @@ if ('serviceWorker' in navigator) {
       drawHint();
     };
   }
+  // ---- 画面上の時計：iPhoneの時計を秒まで表示。画面を見ていないあいだは止める ----
+  let clkTimer = 0,
+    clkLast = '';
+  const clkW = ['日', '月', '火', '水', '木', '金', '土'];
+  function clkTick() {
+    const d = new Date(),
+      p = (n) => String(n).padStart(2, '0'),
+      t = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    if (t === clkLast) return;
+    clkLast = t;
+    document.getElementById('clkTime').textContent = t;
+    document.getElementById('clkDate').textContent =
+      `${d.getMonth() + 1}/${d.getDate()}（${clkW[d.getDay()]}）`;
+  }
+  function applyClock() {
+    const on = isShown('clock') && !document.hidden;
+    document.getElementById('clockBar').hidden = !isShown('clock');
+    document.documentElement.classList.toggle('clock-on', isShown('clock'));
+    clearInterval(clkTimer);
+    clkTimer = 0;
+    if (on) {
+      clkTick();
+      clkTimer = setInterval(clkTick, 200);
+    }
+  }
+  document.addEventListener('visibilitychange', applyClock);
+  document.getElementById('clkHide').addEventListener('click', () => {
+    state.settings.hidden = { ...(state.settings.hidden || {}), clock: true };
+    saveState();
+    applyClock();
+    toast('時計をかくしました。設定の「表示」から、また出せます');
+  });
+  applyClock();
+
   document.getElementById('helpBtn').addEventListener('click', () => {
     helpOpen = !helpOpen;
     drawHint();
@@ -5396,6 +5430,7 @@ if ('serviceWorker' in navigator) {
   }
   // ===== 表示の切り替え =====
   const VIEW_OPTS = [
+    ['clock', '画面上の時計'],
     ['hints', '画面上の「？」（使い方の説明）'],
     ['soon', 'カレンダーの上の「もうすぐの予定」'],
     ['vac', '長期休暇の表示（残り日数とカレンダーの帯）'],
@@ -5418,6 +5453,7 @@ if ('serviceWorker' in navigator) {
       state.settings.hidden = { ...(state.settings.hidden || {}), [k]: !e.target.checked };
       if (k === 'hints' && e.target.checked) state.settings.hintOff = {};
       saveState();
+      applyClock();
       drawHint();
       if (currentPage !== 'settings') renderCurrentPage();
     };
