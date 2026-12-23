@@ -1487,6 +1487,50 @@ if ('serviceWorker' in navigator) {
     h.push(
       `<div class="hm-quick"><button class="btn btn-primary" data-hm="add">＋ 予定を追加</button><button class="btn btn-secondary" data-hm="cal">📅 カレンダー</button>${activeJobs().length && menuOn('salary') && isShown('homeShift') ? '<button class="btn btn-secondary" style="grid-column:1/-1" data-hm="shift">💼 シフト登録</button>' : ''}</div>`
     );
+    hk = 'punch';
+    if (menuOn('salary')) {
+      const yd = fmtDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)),
+        d3 = fmtDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3)),
+        isShift = (e) => e.jobId && e.startTime && e.endTime && jobById(e.jobId),
+        today = state.events.filter(
+          (e) =>
+            isShift(e) &&
+            (e.date === tS || (e.date === yd && e.endTime <= e.startTime && !(e.act && e.act.out)))
+        ),
+        left = state.events.filter(
+          (e) => isShift(e) && e.date >= d3 && e.date < tS && !today.includes(e) && !e.act
+        );
+      const row = (e) => {
+        const j = jobById(e.jobId),
+          c = shiftPay(e, j),
+          f = c.eff,
+          a = e.act || {};
+        const st = !f
+          ? `予定 ${e.startTime}〜${e.endTime}`
+          : f.absent
+            ? '<span class="ac-bad">当欠</span>'
+            : `${a.in || '--:--'}〜${a.out || ''}${effText(f) ? `　<span class="${f.late || f.early ? 'ac-bad' : 'ac-ok'}">${effText(f)}</span>` : ''}`;
+        const btn = !f
+          ? `<button class="btn btn-primary btn-sm" data-pin="${e.id}">出勤した</button><button class="btn btn-secondary btn-sm" data-pc="${e.id}">記録する</button>`
+          : !f.absent && !a.out
+            ? `<button class="btn btn-primary btn-sm" data-pout="${e.id}">退勤した</button><button class="btn btn-secondary btn-sm" data-pc="${e.id}">直す</button>`
+            : `<button class="btn btn-secondary btn-sm" data-pc="${e.id}">直す</button>`;
+        return `<div class="pc-r"><i class="jb-dot" style="background:${j.color || '#f59e0b'}"></i><div class="pc-m"><b>${esc(j.name)}${e.date !== tS ? `<small>（${mdw(e.date)}から）</small>` : ''}</b><small>${st}${f && !f.absent && a.out ? `・${yen(c.total)}` : ''}</small></div><div class="pc-b">${btn}</div></div>`;
+      };
+      if (today.length || left.length)
+        h.push(
+          `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('clock')}今日のシフト</b></div>${today.map(row).join('')}${
+            left.length
+              ? `<div class="pc-l">まだ記録していないシフト</div>${left
+                  .map((e) => {
+                    const j = jobById(e.jobId);
+                    return `<div class="pc-r"><i class="jb-dot" style="background:${j.color || '#f59e0b'}"></i><div class="pc-m"><b>${esc(j.name)}</b><small>${mdw(e.date)}　予定 ${e.startTime}〜${e.endTime}</small></div><div class="pc-b"><button class="btn btn-secondary btn-sm" data-pc="${e.id}">記録する</button></div></div>`;
+                  })
+                  .join('')}`
+              : ''
+          }</div>`
+        );
+    }
     hk = 'wall';
     (function () {
       const yr = now.getFullYear(),
@@ -1560,7 +1604,7 @@ if ('serviceWorker' in navigator) {
                   job = ev.jobId ? state.jobs.find((j) => j.id === ev.jobId) : null;
                 let pay = '';
                 if (job && ev.startTime && ev.endTime) {
-                  const c = calcShiftPay(ev.startTime, ev.endTime, job, ev.date);
+                  const c = shiftPay(ev, job);
                   pay = `実働${c.workHours.toFixed(2).replace(/\.00$/, '')}h・${yen(c.total)}`;
                 }
                 const tm = ev.startTime
@@ -1613,7 +1657,7 @@ if ('serviceWorker' in navigator) {
       state.events.forEach((ev) => {
         if (!ev.jobId || !ev.startTime || !ev.endTime || ev.date < A || ev.date > B) return;
         const job = state.jobs.find((j) => j.id === ev.jobId);
-        if (job) hrs += calcShiftPay(ev.startTime, ev.endTime, job, ev.date).workHours;
+        if (job) hrs += shiftPay(ev, job).workHours;
       });
       const fh = (x) => {
         const m = Math.round(x * 60);
@@ -1640,7 +1684,7 @@ if ('serviceWorker' in navigator) {
           if (!ev.jobId || !ev.startTime || !ev.endTime || ev.date.slice(0, 7) !== ym) return;
           const job = state.jobs.find((j) => j.id === ev.jobId);
           if (!job) return;
-          const c = calcShiftPay(ev.startTime, ev.endTime, job, ev.date);
+          const c = shiftPay(ev, job);
           mn++;
           mWork += c.total;
           if (ev.date <= tS) {
@@ -1737,6 +1781,20 @@ if ('serviceWorker' in navigator) {
       }
       if (d.hm === 'edit') {
         openHomeEdit();
+        return;
+      }
+      // 出勤・退勤：「今」の時刻で記録
+      if (d.pin || d.pout) {
+        const ev = state.events.find((x) => x.id === (d.pin || d.pout));
+        if (!ev) return;
+        ev.act = { ...(ev.act && !ev.act.absent ? ev.act : {}), [d.pin ? 'in' : 'out']: nowHM() };
+        saveState();
+        renderHome();
+        toast(d.pin ? `${ev.act.in} に出勤を記録しました` : `${ev.act.out} に退勤を記録しました`);
+        return;
+      }
+      if (d.pc) {
+        openPunch(d.pc);
         return;
       }
       if (d.hm === 'dayc') {
@@ -1946,7 +2004,7 @@ if ('serviceWorker' in navigator) {
         const job = ev.jobId ? state.jobs.find((j) => j.id === ev.jobId) : null;
         let shiftInfo = '';
         if (job && ev.startTime && ev.endTime) {
-          const calc = calcShiftPay(ev.startTime, ev.endTime, job, ev.date);
+          const calc = shiftPay(ev, job);
           const brk = calc.breakMins > 0 ? `(休憩${calc.breakMins}分引)` : '';
           shiftInfo = `・実働${calc.workHours.toFixed(2).replace(/\.00$/, '')}h${brk} / ${yen(calc.total)}`;
         }
@@ -2129,6 +2187,7 @@ if ('serviceWorker' in navigator) {
           <select id="evJobId" class="form-control">${jobOptions}</select>
         </div>
       </div>
+      ${ev ? `<div class="form-group" id="evActW"><span class="form-label">実際の勤務（あとから記録）</span>${actHtml(ev.act)}</div>` : ''}
       ${
         !ev
           ? `
@@ -2159,6 +2218,20 @@ if ('serviceWorker' in navigator) {
     `;
 
     openModal(ev ? '予定を編集' : cdNew ? '大事な予定を追加' : '予定・ToDo・シフトを追加', html);
+    // 実際の勤務の欄（既存のシフトだけ）。勤務先がないときはかくす
+    let evAct = null;
+    if (ev && document.getElementById('evActW')) {
+      const tmpEv = () => ({
+          ...ev,
+          startTime: document.getElementById('evStart').value,
+          endTime: document.getElementById('evEnd').value,
+        }),
+        jobNow = () => jobById(document.getElementById('evJobId').value);
+      evAct = actBind(document.getElementById('evActW'), tmpEv, jobNow);
+      const vis = () => (document.getElementById('evActW').style.display = jobNow() ? '' : 'none');
+      vis();
+      document.getElementById('evJobId').addEventListener('change', vis);
+    }
     initMultiPicker();
     bindCd(ev);
     const toShift = document.getElementById('evToShift');
@@ -2257,6 +2330,11 @@ if ('serviceWorker' in navigator) {
       }
 
       const { cd, cdk } = readCd() || { cd: '', cdk: '' };
+      if (ev && evAct) {
+        const a = evAct();
+        if (a) ev.act = a;
+        else delete ev.act;
+      }
       if (ev) {
         Object.assign(ev, {
           cd,
@@ -3050,8 +3128,163 @@ if ('serviceWorker' in navigator) {
         (allowAmt && inR(mod, aF, aT) ? allowAmt : 0);
       pay += (rate / 60) * (inR(mod, nF, nT) ? 1 + nightRate : 1);
     }
-    const wage = Math.round(totalMins > 0 ? pay * (workMins / totalMins) : 0);
+    let wage = Math.round(totalMins > 0 ? pay * (workMins / totalMins) : 0);
+    // 法律の残業：1日8時間をこえた分は、時給の25%を上乗せ（勤務先の設定で外せる）
+    if (job.ot8 !== false && workMins > 480) wage += Math.round((((workMins - 480) * baseRate) / 60) * 0.25);
     return { totalMins, breakMins, workHours: workMins / 60, wage, transport, total: wage + transport };
+  }
+
+  // 実際の勤務を入れる部品（シフトの編集画面と「今日」で共通）
+  function actHtml(a) {
+    const st = !a ? 'none' : a.absent ? 'absent' : 'work';
+    return `<div class="ac" data-st="${st}"><div class="ac-s">${[
+      ['none', '記録しない'],
+      ['work', '出勤した'],
+      ['absent', '当欠'],
+    ]
+      .map(([v, l]) => `<button type="button" data-acs="${v}" class="${v === st ? 'on' : ''}">${l}</button>`)
+      .join('')}</div>
+      <div class="ac-t"><label>出勤<span class="ac-r"><input type="time" class="form-control" data-act="in" value="${a && a.in ? a.in : ''}"><button type="button" data-now="in">今</button></span></label><label>退勤<span class="ac-r"><input type="time" class="form-control" data-act="out" value="${a && a.out ? a.out : ''}"><button type="button" data-now="out">今</button></span></label></div>
+      <div class="ac-i"></div></div>`;
+  }
+  // 部品に動きをつけ、入力を読む関数を返す（記録しないときは null）
+  function actBind(box, getEv, getJob) {
+    const el = box.querySelector('.ac'),
+      val = (k) => el.querySelector(`[data-act="${k}"]`).value;
+    const read = () => {
+      const st = el.dataset.st;
+      if (st === 'absent') return { absent: true };
+      if (st === 'work' && (val('in') || val('out')))
+        return { ...(val('in') ? { in: val('in') } : {}), ...(val('out') ? { out: val('out') } : {}) };
+      return null;
+    };
+    const info = () => {
+      const j = getJob(),
+        e = getEv(),
+        a = read();
+      el.querySelector('.ac-i').innerHTML =
+        !j || !a || !e.startTime || !e.endTime
+          ? ''
+          : (() => {
+              const c = shiftPay({ ...e, act: a }, j),
+                f = c.eff;
+              return f && f.absent
+                ? '当欠として記録します。この日の給料は0円になります。'
+                : `${effText(f, true) ? `<b>${effText(f, true)}</b>　` : ''}この日の給料 <b>${yen(c.total)}</b>${!f || !f.out ? '<br>退勤の時刻を入れると、残業を計算します。' : ''}`;
+            })();
+    };
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.acs) {
+        el.dataset.st = b.dataset.acs;
+        el.querySelectorAll('[data-acs]').forEach((x) => x.classList.toggle('on', x === b));
+      } else if (b.dataset.now) {
+        el.querySelector(`[data-act="${b.dataset.now}"]`).value = nowHM();
+        el.dataset.st = 'work';
+        el.querySelectorAll('[data-acs]').forEach((x) => x.classList.toggle('on', x.dataset.acs === 'work'));
+      }
+      info();
+    });
+    el.addEventListener('input', () => {
+      if (el.dataset.st !== 'work') {
+        el.dataset.st = 'work';
+        el.querySelectorAll('[data-acs]').forEach((x) => x.classList.toggle('on', x.dataset.acs === 'work'));
+      }
+      info();
+    });
+    info();
+    return read;
+  }
+  // 「今日」などから開く、出勤・退勤の記録画面
+  function openPunch(id) {
+    const ev = state.events.find((e) => e.id === id),
+      j = ev && jobById(ev.jobId);
+    if (!ev || !j) return;
+    openModal(
+      `${esc(j.name)}　${mdw(ev.date)}`,
+      `<p class="te-p" style="margin:0 0 10px">予定 ${ev.startTime}〜${ev.endTime}</p><div id="pcW">${actHtml(ev.act)}</div><button type="button" class="btn btn-primary btn-block" id="pcSave" style="margin-top:12px">保存する</button>`
+    );
+    const read = actBind(
+      gid('pcW'),
+      () => ev,
+      () => j
+    );
+    gid('pcSave').onclick = () => {
+      const a = read();
+      if (a) ev.act = a;
+      else delete ev.act;
+      saveState();
+      closeModal();
+      renderCurrentPage();
+      toast('記録しました');
+    };
+  }
+
+  // ---- 実際の出勤・退勤（ev.act = { in, out } または { absent: true }） ----
+  const toMin = (t) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    },
+    toHM = (m) => {
+      m = ((m % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    },
+    nowHM = () => toHM(new Date().getHours() * 60 + new Date().getMinutes());
+  // 予定と実際から、給料を計算する時刻・残業・遅刻などを出す。記録がなければ null
+  function shiftEff(ev, job) {
+    const a = ev.act;
+    if (!a || !ev.startTime || !ev.endTime) return null;
+    if (a.absent) return { absent: true };
+    if (!a.in && !a.out) return null;
+    const S = toMin(ev.startTime);
+    let E = toMin(ev.endTime);
+    if (E <= S) E += 1440;
+    // 日をまたいでも、予定にいちばん近い時刻として読む
+    const near = (x, ref) =>
+      [x - 1440, x, x + 1440].reduce((b, v) => (Math.abs(v - ref) < Math.abs(b - ref) ? v : b));
+    const I = a.in ? near(toMin(a.in), S) : S,
+      O0 = a.out ? near(toMin(a.out), E) : E,
+      O = Math.max(I, O0),
+      unit = Math.max(1, Number(job.otUnit || 1)),
+      otRaw = Math.max(0, O - E),
+      ot = Math.floor(otRaw / unit) * unit,
+      ps = job.earlyPaid ? I : Math.max(I, S),
+      pe = O > E ? E + ot : O;
+    return {
+      in: !!a.in,
+      out: !!a.out,
+      late: Math.max(0, I - S),
+      early: a.out ? Math.max(0, E - O) : 0,
+      before: Math.max(0, S - I),
+      otRaw,
+      ot,
+      unit,
+      s: toHM(ps),
+      e: toHM(pe),
+      zero: pe <= ps,
+    };
+  }
+  // シフト1回分の給料。実際の時刻が入っていれば、そちらで計算する
+  function shiftPay(ev, job) {
+    const f = shiftEff(ev, job);
+    if (f && (f.absent || f.zero))
+      return { totalMins: 0, breakMins: 0, workHours: 0, wage: 0, transport: 0, total: 0, eff: f };
+    const c = calcShiftPay(f ? f.s : ev.startTime, f ? f.e : ev.endTime, job, ev.date);
+    c.eff = f;
+    return c;
+  }
+  // 残業・遅刻などを短い言葉で
+  function effText(f, full) {
+    if (!f) return '';
+    if (f.absent) return '当欠';
+    const L = [];
+    if (f.late) L.push(`遅刻${f.late}分`);
+    if (f.early) L.push(`早退${f.early}分`);
+    if (f.otRaw)
+      L.push(f.ot === f.otRaw || !full ? `残業${f.ot}分` : `残業${f.otRaw}分（${f.unit}分単位で${f.ot}分）`);
+    if (full && f.before) L.push(`${f.before}分早く出勤`);
+    return L.join('・') || (f.in && f.out ? '予定どおり' : '');
   }
 
   // ---- 締め日・支給日。1回の支給ごとに「いつからいつまでの勤務が、いつ支給されるか」を決める ----
@@ -3160,7 +3393,7 @@ if ('serviceWorker' in navigator) {
       if (!ev.jobId || !ev.startTime || !ev.endTime) return;
       const job = state.jobs.find((j) => j.id === ev.jobId);
       if (!job) return;
-      const p = calcShiftPay(ev.startTime, ev.endTime, job, ev.date);
+      const p = shiftPay(ev, job);
       if (ev.date >= A && ev.date <= B) {
         tot += p.workHours;
         n++;
@@ -3467,6 +3700,13 @@ if ('serviceWorker' in navigator) {
           <option value="none" ${j && j.breakRule === 'none' ? 'selected' : ''}>休憩を自動で引かない</option>
         </select>
       </div>
+      <div class="jv-h">実際の出勤・退勤の数え方</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="jobOtUnit">残業代がつく単位</label><select id="jobOtUnit" class="form-control">${[1, 5, 10, 15, 30].map((v) => `<option value="${v}" ${Number((j && j.otUnit) || 1) === v ? 'selected' : ''}>${v}分ごと</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label" for="jobEarly">予定より早く出勤した分</label><select id="jobEarly" class="form-control"><option value="">給料に入れない</option><option value="1" ${j && j.earlyPaid ? 'selected' : ''}>給料に入れる</option></select></div>
+      </div>
+      <label class="tp-flip"><input type="checkbox" id="jobOt8" ${!j || j.ot8 !== false ? 'checked' : ''}> 1日8時間をこえた分は25%増し（法律のきまり）</label>
+      <p class="te-p" style="margin:4px 0 12px">残業は、単位に足りない分を切り捨てて計算します。遅刻・早退は実際の時刻で引きます。法律では1分単位で払うのが原則なので、職場のきまりと違うときは確認してください。</p>
       <div class="form-group">
         <label class="form-label">時間帯手当（任意）</label>
         <div class="form-row">
@@ -3619,6 +3859,9 @@ if ('serviceWorker' in navigator) {
           [...document.querySelectorAll('[data-hp]')].map((x) => [x.dataset.hp, x.checked])
         ),
         breakRule: document.getElementById('jobBreakRule').value,
+        otUnit: Number(document.getElementById('jobOtUnit').value) || 1,
+        earlyPaid: document.getElementById('jobEarly').value === '1',
+        ot8: document.getElementById('jobOt8').checked,
         nightBonusRate: Number(document.getElementById('jobNight').value || 25),
         nightFrom: Number(document.getElementById('jobNightFrom').value || 22),
         nightTo: Number(document.getElementById('jobNightTo').value || 5),
@@ -3731,7 +3974,10 @@ if ('serviceWorker' in navigator) {
               .map((q) => {
                 const rt = rateOn(j, q.e.date),
                   ex = q.c.wage - Math.round(rt * q.c.workHours);
-                return `<div class="inc-s"><span><b>${mdw(q.e.date)}　${q.e.startTime}〜${q.e.endTime}</b><small>時給${yen(rt)}×${Math.round(q.c.workHours * 100) / 100}時間${q.c.breakMins ? `（休憩${q.c.breakMins}分）` : ''}${ex > 1 ? `・手当など${yen(ex)}` : ''}${q.c.transport ? `・交通費${yen(q.c.transport)}` : ''}</small></span><b>${yen(q.c.total)}</b></div>`;
+                const f = q.c.eff;
+                if (f && f.absent)
+                  return `<div class="inc-s"><span><b>${mdw(q.e.date)}　${q.e.startTime}〜${q.e.endTime}</b><small class="ac-bad">当欠</small></span><b>${yen(0)}</b></div>`;
+                return `<div class="inc-s"><span><b>${mdw(q.e.date)}　${f && f.in && f.out ? `${q.e.act.in}〜${q.e.act.out}` : `${q.e.startTime}〜${q.e.endTime}`}</b>${f ? `<small>予定 ${q.e.startTime}〜${q.e.endTime}${effText(f) ? `・<span class="${f.late || f.early ? 'ac-bad' : 'ac-ok'}">${effText(f)}</span>` : ''}</small>` : ''}<small>時給${yen(rt)}×${Math.round(q.c.workHours * 100) / 100}時間${q.c.breakMins ? `（休憩${q.c.breakMins}分）` : ''}${ex > 1 ? `・手当など${yen(ex)}` : ''}${q.c.transport ? `・交通費${yen(q.c.transport)}` : ''}</small></span><b>${yen(q.c.total)}</b></div>`;
               })
               .join('') ||
             '<div class="te-p" style="margin:6px 0">この期間のシフトは登録されていません。</div>'
@@ -5645,7 +5891,7 @@ if ('serviceWorker' in navigator) {
                   .filter((e) => e.date >= todayStr() && !e.done)
                   .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))[0],
                 dr = (state.shiftDrafts || []).filter((x) => x.jobId === j.id).length;
-              return `<div class="sq-job"><div class="sq-n"><i class="jb-dot" style="background:${j.color || '#3b82f6'}"></i><b>${esc(j.name)}</b><small>今月${m.length}回・${yen(m.reduce((s, e) => s + calcShiftPay(e.startTime, e.endTime, j, e.date).total, 0))}</small></div>
+              return `<div class="sq-job"><div class="sq-n"><i class="jb-dot" style="background:${j.color || '#3b82f6'}"></i><b>${esc(j.name)}</b><small>今月${m.length}回・${yen(m.reduce((s, e) => s + shiftPay(e, j).total, 0))}</small></div>
         <div class="text-muted">次のシフト：${next ? `${dayLabel(next.date)} ${next.startTime}〜${next.endTime}` : 'なし'}${dr ? `　下書き${dr}件` : ''}</div>
         <div class="sq-b"><button data-q="add" data-id="${j.id}">＋ 登録</button><button data-q="tbl" data-id="${j.id}">📅 シフト表</button><button data-q="sheet" data-id="${j.id}">📝 希望表</button></div></div>`;
             })
@@ -6060,12 +6306,14 @@ if ('serviceWorker' in navigator) {
       if (!j) return;
       const p = payOf(e.date, j);
       if (p.pay.slice(0, 4) !== Y) return;
-      const c = calcShiftPay(e.startTime, e.endTime, j, e.date),
+      const c = shiftPay(e, j),
         x = mk(j, p);
       x.w += c.wage;
       x.t += c.transport;
       x.n++;
       x.h += c.workHours;
+      if (c.eff && c.eff.absent) x.abs = (x.abs || 0) + 1;
+      else if (c.eff && c.eff.late) x.late = (x.late || 0) + 1;
       x.shifts.push({ e, c });
     });
     const sumAct = (L) => ({
@@ -8066,6 +8314,7 @@ if ('serviceWorker' in navigator) {
     ['vac', '長期休暇の残り日数'],
     ['count', '大事な予定の「あと何日」'],
     ['quick', '追加・カレンダーなどのボタン'],
+    ['punch', '今日のシフト（出勤・退勤の記録）'],
     ['wall', '年収の壁が近いときの注意'],
     ['routine', '毎日やること'],
     ['trip', '今日の移動'],
@@ -9921,7 +10170,7 @@ if ('serviceWorker' in navigator) {
     const hit = (id) => jobById(id) && (!one || id === one.id),
       rows = state.events
         .filter((e) => hit(e.jobId) && e.startTime && e.endTime && e.date.slice(0, 7) === vw.ym)
-        .map((e) => ({ date: e.date, s: e.startTime, e: e.endTime, j: jobById(e.jobId), c: e.color }))
+        .map((e) => ({ date: e.date, s: e.startTime, e: e.endTime, j: jobById(e.jobId), c: e.color, ev: e }))
         .concat(
           vw.opt.draft
             ? (state.shiftDrafts || [])
@@ -9944,7 +10193,7 @@ if ('serviceWorker' in navigator) {
     let h = 0,
       p = 0;
     rows.forEach((r) => {
-      r.k = calcShiftPay(r.s, r.e, r.j, r.date);
+      r.k = r.ev ? shiftPay(r.ev, r.j) : calcShiftPay(r.s, r.e, r.j, r.date);
       h += r.k.workHours;
       p += r.k.total;
     });
