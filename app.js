@@ -876,7 +876,7 @@ if ('serviceWorker' in navigator) {
 
   // 各ページの使い方（短い説明）。✕で隠し、「表示の切り替え」でもどせる
   const PAGE_HINTS = {
-    home: '今日の予定・授業・移動・バイトをまとめて見る画面です。くわしい内容は「開く」から見られます。',
+    home: '今日の予定・授業・移動・バイトと、明日の予定をまとめて見る画面です。くわしい内容は「開く」から見られます。',
     routine: '毎日くり返すことを登録します。チェックは翌日に自動で外れます。',
     calendar:
       '日付をタップすると、その日の予定と授業が開きます。試験や催しは、予定を追加するときに「あと何日」を出せます。',
@@ -1639,9 +1639,8 @@ if ('serviceWorker' in navigator) {
       );
 
     hk = 'event';
-    const evs = getEventsForDate(tS);
-    h.push(
-      `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('calendar')}今日の予定</b><span class="text-muted">${evs.length}件</span></div>${
+    const evCard = (title, evs, none) =>
+      `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('calendar')}${title}</b><span class="text-muted">${evs.length}件</span></div>${
         evs.length
           ? evs
               .map((it, i) => {
@@ -1660,9 +1659,12 @@ if ('serviceWorker' in navigator) {
                 return `<div class="hm-row ${i ? '' : 'first'}"><button class="check-circle ${ev.done ? 'checked' : ''}" data-h-ev="${ev.id}">${ev.done ? '✓' : ''}</button><div class="hm-time">${esc(tm)}</div><div class="hm-main ${ev.done ? 'hm-past' : ''}">${it.isTarget ? '🎯 ' : ''}${esc(ev.title)}<small>${esc(ev.category || '予定')}${pay ? '・<span style="color:#ef4444;font-weight:700">' + pay + '</span>' : ''}</small></div></div>`;
               })
               .join('')
-          : '<div class="hm-empty">今日の予定はありません</div>'
-      }</div>`
-    );
+          : `<div class="hm-empty">${none}</div>`
+      }</div>`;
+    h.push(evCard('今日の予定', getEventsForDate(tS), '今日の予定はありません'));
+
+    hk = 'tomorrow';
+    h.push(evCard(`明日の予定<small class="text-muted">${mdw(tm1)}</small>`, getEventsForDate(tm1), '明日の予定はありません'));
 
     hk = 'task';
     const todayD = new Date(tS + 'T00:00:00'),
@@ -1670,6 +1672,7 @@ if ('serviceWorker' in navigator) {
     state.events.forEach((ev) => {
       if (ev.done || ev.jobId || (ev.cd && isShown('count'))) return;
       const d = Math.round((new Date(ev.date + 'T00:00:00') - todayD) / 86400000);
+      if (d === 1 && !homeOff('tomorrow')) return; // 「明日の予定」に出しているので、ここには出さない
       if (d !== 0 && d <= lim && d >= -14)
         tasks.push({ kind: 'ev', id: ev.id, title: ev.title, diff: d, tag: ev.category || '予定' });
     });
@@ -8362,6 +8365,7 @@ if ('serviceWorker' in navigator) {
     ['routine', '毎日やること'],
     ['class', '今日の授業'],
     ['event', '今日の予定'],
+    ['tomorrow', '明日の予定'],
     ['task', '期限が近い・過ぎたタスク'],
     ['work', 'バイトの労働時間・収入'],
     ['record', '今月のがんばり・記録'],
