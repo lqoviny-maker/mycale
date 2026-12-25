@@ -2485,6 +2485,7 @@ if ('serviceWorker' in navigator) {
     );
   }
   const ICS_LEADS = [
+    ['eve', '前日の20時（すべての予定）'],
     ['none', '通知なし'],
     ['0', '開始時刻ちょうど'],
     ['10', '10分前'],
@@ -2495,7 +2496,8 @@ if ('serviceWorker' in navigator) {
   function icsAlarm(lead, minutesOfDay, allDay, title) {
     if (lead === 'none') return [];
     let trig;
-    if (allDay)
+    if (lead === 'eve') trig = '-PT' + (minutesOfDay + 4 * 60) + 'M'; // 前日20時＝当日0時の4時間前
+    else if (allDay)
       trig = lead === 'day' ? '-PT15H' : 'PT9H'; // 終日: 前日21時でなく前日9時/当日9時
     else if (lead === 'day') trig = '-PT' + (minutesOfDay + 15 * 60) + 'M';
     else trig = Number(lead) === 0 ? 'PT0M' : '-PT' + Number(lead) + 'M';
@@ -2508,6 +2510,7 @@ if ('serviceWorker' in navigator) {
     ];
   }
   function leadFor(ev, opt) {
+    if (opt.lead === 'eve') return 'eve'; // 一律20時のときは、勤務先ごとの通知より優先する
     const jb = ev.jobId && state.jobs.find((x) => x.id === ev.jobId);
     return (jb && jb.notify) || opt.lead;
   }
@@ -2606,7 +2609,7 @@ if ('serviceWorker' in navigator) {
   }
   document.getElementById('exportIcsBtn').addEventListener('click', () => {
     const st = state.settings;
-    const lead = st.icsLead || '30',
+    const lead = (st.icsEve && st.icsLead) || 'eve', // はじめは前日20時。選び直したら、それを覚える
       train = st.icsTrain !== false;
     openModal(
       '🔔 iPhoneのカレンダーに送る',
@@ -2614,7 +2617,7 @@ if ('serviceWorker' in navigator) {
       <p class="text-muted" style="margin-bottom:10px">アプリを閉じている間は、このアプリ自体は通知を出せません。そこで、予定を<b>iPhone標準のカレンダー</b>に渡して、そちらの通知で知らせてもらいます。</p>
       <div class="form-group"><label class="form-label">通知のタイミング</label><select id="icsLead" class="form-control">${ICS_LEADS.map(([v, l]) => `<option value="${v}" ${v === lead ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" id="icsTrain" ${train ? 'checked' : ''}> 🚃 移動・通学の起床・出発時刻も毎週の予定として入れる（20週分）</label>
-      <p class="text-muted" style="margin-bottom:10px">対象：今日以降の未完了の予定。もう一度送っても、同じ予定は重複せず上書きされます。</p>
+      <p class="text-muted" style="margin-bottom:10px">対象：今日以降の未完了の予定。もう一度送っても、同じ予定は重複せず上書きされます。予定を足したり変えたりしたら、もう一度送ってください。「前日の20時」は、勤務先ごとの通知の設定に関係なく、シフトも20時に知らせます。</p>
       <button class="btn btn-primary btn-block" id="icsGo">カレンダーに送る</button>
       <p class="text-muted" style="margin-top:10px">送ったあと、表示される画面で「カレンダーに追加」を押してください。</p>`
     );
@@ -2624,6 +2627,7 @@ if ('serviceWorker' in navigator) {
         train: document.getElementById('icsTrain').checked,
       };
       st.icsLead = opt.lead;
+      st.icsEve = true;
       st.icsTrain = opt.train;
       saveState();
       const r = buildIcs(opt);
