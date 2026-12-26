@@ -120,8 +120,8 @@ body {
   transition:
     transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
     visibility 0.25s;
-  padding-top: calc(16px + var(--safe-top));
-  padding-bottom: calc(16px + var(--safe-bottom));
+  padding-top: calc(4px + var(--safe-top));
+  padding-bottom: calc(10px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
@@ -131,7 +131,7 @@ body {
   visibility: visible;
 }
 .drawer-header {
-  padding: 12px 20px 16px;
+  padding: 8px 16px 8px 20px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -145,16 +145,18 @@ body {
 .drawer-nav {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 10px;
+  padding: 6px 10px;
   display: flex;
   flex-direction: column;
 }
-/* 項目は親指の届く下側に寄せる */
-.drawer:not(.ed) .drawer-nav > :first-child {
-  margin-top: auto;
-}
 .drawer-nav > * {
   flex: none;
+}
+/* 項目の高さを画面に合わせてのばし、すき間を残さない */
+.drawer:not(.ed) .drawer-nav > * {
+  flex: 1 0 auto;
+  max-height: 84px;
+  margin-bottom: 0;
 }
 .nav-item {
   display: flex;
@@ -6268,4 +6270,62 @@ html[data-skin='night'] .ac-ok {
 }
 html[data-skin='night'] .tabs button:not(.on) .ic::before {
   opacity: 0;
+}
+
+/* 行き方を予定とつなげるボタン */
+.mv-lk {
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+  border-radius: 10px;
+  padding: 11px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mv-lk.sub {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+.lp-h {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin: 12px 0 6px;
+}
+.lp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.lp button {
+  max-width: 100%;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.lp .on {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.lp-in {
+  display: flex;
+  gap: 8px;
+}
+.lp-in .form-control {
+  flex: 1;
+  min-width: 0;
+}
+.lp-in .btn {
+  flex: none;
 }

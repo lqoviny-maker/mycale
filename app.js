@@ -2162,7 +2162,7 @@ if ('serviceWorker' in navigator) {
           ride = t.legs.findIndex((l) => MODES[l.mode].timed),
           rl = ride < 0 ? null : t.legs[ride],
           cl = goalClass(t, today ? dow : (dow + 1) % 7);
-        return `<div class="hm-row ${i ? '' : 'first'} ${today && c.leave != null && c.leave < nowMin ? 'hm-past' : ''}"><div class="hm-time">${esc(goalName(t))}${goalTime(t) ? `<br>${goalTime(t)}` : ''}</div><div class="hm-main"><div class="tr-t">${c.wake != null ? `<span><small>⏰ 起床</small><b>${hm(c.wake)}</b></span>` : ''}<span><small>🚪 出発</small><b>${hm(c.leave)}</b></span>${rl ? `<span><small>${MODES[rl.mode].i} ${MODES[rl.mode].n}</small><b>${hm(c.dep[ride])}</b></span>` : ''}</div>${rl && (rl.line || rl.from) ? `<small>${esc([rl.line, rl.from && rl.from + '発'].filter(Boolean).join('　'))}</small>` : ''}<small>${cl ? `🎓 ${esc(cl.name)}　` : ''}🎯 ${esc(lg.to || t.goal.place || '')} ${hm(c.end)}着</small></div></div>`;
+        return `<div class="hm-row ${i ? '' : 'first'} ${today && c.leave != null && c.leave < nowMin ? 'hm-past' : ''}"><div class="hm-time">${esc(goalName(t))}${goalTime(t) ? `<br>${goalTime(t)}` : ''}</div><div class="hm-main"><div class="tr-t">${c.wake != null ? `<span><small>⏰ 起床</small><b>${hm(c.wake)}</b></span>` : ''}<span><small>🚪 出発</small><b>${hm(c.leave)}</b></span>${rl ? `<span><small>${MODES[rl.mode].i} ${MODES[rl.mode].n}</small><b>${hm(c.dep[ride])}</b></span>` : ''}</div>${rl && (rl.line || rl.from) ? `<small>${esc([rl.line, rl.from && rl.from + '発'].filter(Boolean).join('　'))}</small>` : ''}<small>${cl ? `🎓 ${esc(cl.name)}　` : ''}🎯 ${esc(lg.to || t.goal.place || '')} ${hm(c.end)}着</small>${t.ev && t.ev.startTime ? `<small>📅 ${esc(t.ev.title)} ${t.ev.startTime}${t.ev.endTime ? '〜' + t.ev.endTime : ''}</small>` : ''}${t.warn ? `<small class="hm-soon">⚠️ ${esc(t.warn)}</small>` : ''}</div></div>`;
       },
       tripCard = (title, L, today) =>
         `<div class="card"><div class="hm-tt"><b class="hm-h">${icon('commute')}${title}</b><button class="hm-more" data-hm="commute">開く ›</button></div>${L.map((t, i) => tripRow(t, i, today)).join('')}</div>`,
@@ -3109,6 +3109,38 @@ if ('serviceWorker' in navigator) {
       const cm = cmPage(),
         BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
       (cm ? normTrips(cm) : []).forEach((t) => {
+        if (t.link && !t.date) {
+          // 予定とつながる行き方は、予定がある日だけ1日ずつ入れる
+          const q = new Date(tS + 'T00:00:00');
+          for (let n = 0; n < 140; n++, q.setDate(q.getDate() + 1)) {
+            const ds = fmtDate(q);
+            tripsOn(ds)
+              .filter((x) => x.src === t)
+              .forEach((x) => {
+                const c = calcTrip(x);
+                [
+                  ['wake', '⏰ 起床'],
+                  ['leave', '🚪 家を出る'],
+                ].forEach(([k, lb]) => {
+                  if (c[k] == null) return;
+                  const day = new Date(q.getFullYear(), q.getMonth(), q.getDate() + Math.floor(c[k] / 1440)), // 夜中の出発は次の日
+                    at = `${fmtDate(day).replace(/-/g, '')}T${hm(c[k]).replace(':', '')}00`;
+                  count++;
+                  lines.push(
+                    'BEGIN:VEVENT',
+                    `UID:train-${t.id}-${x.ev.id}-${k}@mycale`,
+                    `DTSTAMP:${dtstamp}`,
+                    `SUMMARY:${escapeIcsText(lb + '（' + goalName(x) + '）')}`,
+                    `DTSTART:${at}`,
+                    `DTEND:${at}`
+                  );
+                  icsAlarm('0', 0, false, lb).forEach((y) => lines.push(y));
+                  lines.push('END:VEVENT');
+                });
+              });
+          }
+          return;
+        }
         if (t.date ? t.date < tS : !t.days.length) return;
         const c = calcTrip(t),
           cand = [],
@@ -9378,6 +9410,11 @@ if ('serviceWorker' in navigator) {
       if (!t.goal) t.goal = { type: 'period', period: Number(t.period) || 1, label: '', time: '' };
       if (!t.days && !t.date) t.days = [Number(t.day ?? 1)];
       t.days = t.days || [];
+      if (t.link && !Array.isArray(t.link.any))
+        t.link = {
+          any: t.link.v ? [{ kind: t.link.kind, v: t.link.v }] : [],
+          ...(t.link.at ? { at: t.link.at } : {}),
+        };
     });
     return cp.trips;
   }
@@ -9416,7 +9453,10 @@ if ('serviceWorker' in navigator) {
           ? null
           : Number(l.min) + (MODES[l.mode].extra ? Number(l.extra || 0) : 0)
       ),
-      goal = t2m(goalTime(t));
+      goal = t2m(goalTime(t)),
+      out = t2m(t.leave) == null ? null : t2m(t.leave) + (t.nextDay ? 1440 : 0); // nextDay＝日付が変わってからの出発
+    // 着く時刻が決まっていない（帰りなど）ときは、出る時刻から先へ計算する
+    if (n && goal == null && dep[0] == null && dur[0] != null) dep[0] = out;
     for (let i = 0; i < n; i++) {
       if (dur[i] == null) continue;
       if (dep[i] == null && i && arr[i - 1] != null) dep[i] = arr[i - 1];
@@ -9428,7 +9468,7 @@ if ('serviceWorker' in navigator) {
       if (arr[i] != null) dep[i] = arr[i] - dur[i];
     }
     const autoLeave = n ? dep[0] : null,
-      leave = t2m(t.leave) ?? autoLeave,
+      leave = out ?? autoLeave,
       autoWake = leave != null && t.prep !== '' && t.prep != null ? leave - Number(t.prep) : null,
       wake = t2m(t.wake) ?? autoWake,
       end = n ? arr[n - 1] : null;
@@ -9459,29 +9499,215 @@ if ('serviceWorker' in navigator) {
     const c = calcTrip(t);
     return c.leave ?? c.goal ?? 9999;
   };
+  // ---- カレンダーの予定とつながる行き方（t.link） ----
+  // link.any: つなげる予定（どれか1つでもある日に出す）。link.at: 'end'＝帰り
+  //   kind: job＝その勤務先のシフト／cat＝その種類の予定／title＝名前にその言葉が入る予定
+  const LINK_CATS = ['部活', '提出期限', '勉強', '遊び', 'その他'];
+  const plain = (x) =>
+    String(x || '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/\s/g, '');
+  const linkOk = (l) => !!l && l.any.some((x) => (x.kind === 'job' ? !!jobById(x.v) : !!plain(x.v)));
+  const linkName1 = (x) =>
+    x.kind === 'job'
+      ? `「${(jobById(x.v) || { name: '削除した勤務先' }).name}」のシフト`
+      : x.kind === 'cat'
+        ? `種類が「${x.v}」の予定`
+        : `「${x.v}」の予定`;
+  const linkName = (l) => l.any.map(linkName1).join('か、') || '（まだ選んでいません）';
+  const linkHit = (l, e) =>
+    !e.done &&
+    !(e.act && e.act.absent) &&
+    l.any.some((x) =>
+      x.kind === 'job'
+        ? !!x.v && e.jobId === x.v
+        : x.kind === 'cat'
+          ? !e.jobId && e.category === x.v
+          : !!plain(x.v) && plain(e.title).includes(plain(x.v))
+    );
+  // つなげる予定を選ぶ部品。box に描き、押すたびに link.any を書きかえる
+  function linkPicker(box, link, changed = () => {}) {
+    const same = (a, b) => a.kind === b.kind && a.v === b.v,
+      n = {},
+      a = new Date(),
+      from = fmtDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() - 60));
+    state.events.forEach((e) => {
+      const t = String(e.title || '').trim();
+      if (t && !e.jobId && e.date >= from) n[t] = (n[t] || 0) + 1;
+    });
+    const titles = Object.keys(n)
+        .sort((x, y) => n[y] - n[x])
+        .slice(0, 12),
+      groups = [
+        ['バイトのシフト', activeJobs().map((j) => ({ kind: 'job', v: j.id, l: j.name }))],
+        ['カレンダーに書いてある予定', titles.map((t) => ({ kind: 'title', v: t, l: t }))],
+        ['予定の種類', LINK_CATS.map((c) => ({ kind: 'cat', v: c, l: c }))],
+      ];
+    const draw = () => {
+      const known = groups.flatMap((g) => g[1]),
+        more = link.any
+          .filter((x) => !known.some((y) => same(x, y)))
+          .map((x) => ({ ...x, l: x.kind === 'job' ? '削除した勤務先' : x.v }));
+      const all = [...groups, ['自分で追加した言葉', more]].filter((g) => g[1].length),
+        opts = all.flatMap((g) => g[1]);
+      let i = 0;
+      box.innerHTML =
+        all
+          .map(
+            ([h, L]) =>
+              `<div class="lp-h">${h}</div><div class="lp">${L.map((x) => {
+                const on = link.any.some((y) => same(x, y));
+                return `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" data-lp="${i++}">${on ? '✓ ' : ''}${esc(x.l)}</button>`;
+              }).join('')}</div>`
+          )
+          .join('') +
+        `<div class="lp-h">ほかの予定の名前（一部でもよい）</div><div class="lp-in"><input class="form-control" id="lpIn" placeholder="例：ゼミ" autocomplete="off" aria-label="予定の名前"><button type="button" class="btn btn-secondary" data-lp-add>追加</button></div>`;
+      const add = () => {
+        const v = gid('lpIn').value.trim();
+        if (!v) return;
+        const x = { kind: 'title', v };
+        if (!link.any.some((y) => same(x, y))) link.any.push(x);
+        draw();
+        changed();
+      };
+      box.querySelector('[data-lp-add]').onclick = add;
+      gid('lpIn').onkeydown = (e) => {
+        if (e.key === 'Enter' && !e.isComposing) add();
+      };
+      box.querySelectorAll('[data-lp]').forEach((b) => {
+        b.onclick = () => {
+          const { kind, v } = opts[Number(b.dataset.lp)],
+            k = link.any.findIndex((y) => same({ kind, v }, y));
+          if (k < 0) link.any.push({ kind, v });
+          else link.any.splice(k, 1);
+          draw();
+          changed();
+        };
+      });
+    };
+    draw();
+  }
+  // 行き方のカードから開く「予定とつなげる」
+  function openLink(t, done) {
+    const link = t.link ? clone(t.link) : { any: [] };
+    openModal(
+      '予定とつなげる',
+      `<p class="te-p" style="margin:0 0 4px">選んだ予定がカレンダーにある日だけ、この行き方（${esc(goalName(t))}）を出します。いくつでも選べます。</p><div id="lkBox"></div><div class="sm-bar"><div class="sm-btns">${t.link ? '<button type="button" class="btn btn-secondary" id="lkOff">つながりを外す</button>' : ''}<button type="button" class="btn btn-primary" id="lkOk">保存する</button></div></div>`
+    );
+    linkPicker(gid('lkBox'), link);
+    const end = (msg) => {
+      saveState();
+      closeModal();
+      done();
+      toast(msg);
+    };
+    gid('lkOk').onclick = () => {
+      const w = gid('lpIn').value.trim(); // 「追加」を押し忘れた言葉も入れる
+      if (w) link.any.push({ kind: 'title', v: w });
+      if (!linkOk(link)) {
+        toast('つなげる予定を選んでください');
+        return;
+      }
+      t.link = link;
+      end('予定がある日だけ出すようにしました');
+    };
+    if (t.link)
+      gid('lkOff').onclick = () => {
+        delete t.link;
+        if (!t.days.length) t.days = [new Date().getDay()];
+        end(`${tripWhen(t)}に出すようにもどしました`);
+      };
+  }
+  // 電車などの決まった時刻がなければ、予定の開始に合わせて起床・出発をずらせる
+  const tripFlex = (t) => !t.wake && !t.leave && !t.legs.some((l) => MODES[l.mode].timed && (l.dep || l.arr));
+  // その日の予定に合う行き方。時刻がぴったりのもの → 時刻をずらせるもの → いちばん近いもの（注意つき）の順に選ぶ
+  function linkedTrips(all, ds) {
+    const L = all.filter((t) => t.link && !t.date && t.goal.type === 'time'),
+      out = [];
+    if (!L.length) return out;
+    getEventsForDate(ds).forEach(({ ev, isTarget }) => {
+      if (isTarget) return;
+      const st = t2m(ev.startTime);
+      let hit = L.filter((t) => linkHit(t.link, ev));
+      // 帰り：予定が終わる時刻に出発する
+      hit
+        .filter((t) => t.link.at === 'end')
+        .forEach((t) => {
+          const en = t2m(ev.endTime),
+            nextDay = en != null && st != null && en <= st,
+            dep = MODES[t.legs[0].mode].timed ? t2m(t.legs[0].dep) : null;
+          out.push({
+            ...t,
+            src: t,
+            ev,
+            leave: dep == null && ev.endTime ? ev.endTime : t.leave,
+            nextDay: dep == null && nextDay,
+            goal: { ...t.goal, time: dep == null && ev.endTime ? '' : t.goal.time },
+            warn:
+              dep != null && en != null && dep + (nextDay && dep < 720 ? 1440 : 0) < en + (nextDay ? 1440 : 0)
+                ? `予定は${ev.endTime}までです。発車時刻に間に合いません`
+                : '',
+          });
+        });
+      hit = hit.filter((t) => t.link.at !== 'end');
+      if (!hit.length) return;
+      const put = (t, time, warn) =>
+        out.push({ ...t, src: t, ev, warn, goal: { ...t.goal, time, label: (t.link.any.length < 2 && t.goal.label) || ev.title } });
+      const same = hit.filter((t) => st == null || t.goal.time === ev.startTime),
+        flex = hit.filter(tripFlex);
+      if (same.length) same.forEach((t) => put(t, t.goal.time));
+      else if (flex.length) flex.forEach((t) => put(t, ev.startTime));
+      else {
+        const gap = (t) => (t2m(t.goal.time) == null ? 9999 : Math.abs(t2m(t.goal.time) - st)),
+          t = hit.slice().sort((a, b) => gap(a) - gap(b))[0];
+        put(
+          t,
+          t.goal.time,
+          `予定は${ev.startTime}からです。この行き方は${t.goal.time || '決まった時刻'}用です`
+        );
+      }
+    });
+    return out;
+  }
+  // 「バイト」などの固定の行き方に、合いそうな勤務先をさがす（1つに決まるときだけ）
+  function linkGuess(t) {
+    if (t.link || t.date || t.goal.type !== 'time') return null;
+    const last = t.legs[t.legs.length - 1] || {},
+      w = [t.goal.label, t.goal.place, last.to].map(plain).filter((x) => x.length > 1),
+      J = activeJobs(),
+      hit = J.filter((j) => w.some((x) => plain(j.name).includes(x) || x.includes(plain(j.name))));
+    if (hit.length === 1) return hit[0];
+    return !hit.length && J.length === 1 && plain(t.goal.label) === 'バイト' ? J[0] : null;
+  }
+
   // 授業に合わせた行き方は、休みの日や休講のコマには出さない（振替の日は、振り替えた曜日で見る）
   const tripsOn = (ds) => {
     const cp = cmPage();
     if (!cp || !menuOn('commute')) return [];
     const d = new Date(ds + 'T00:00:00').getDay(),
       i = dayInfo(ds);
-    return normTrips(cp)
+    const all = normTrips(cp);
+    return all
       .filter((t) =>
         t.date
           ? t.date === ds
           : t.goal.type === 'period'
             ? !i.off && t.days.includes(i.dow) && !i.skip.includes(t.goal.period)
-            : t.days.includes(d)
+            : !t.link && t.days.includes(d)
       )
+      .concat(linkedTrips(all, ds))
       .sort((a, b) => tripKey(a) - tripKey(b));
   };
   const tripWhen = (t) =>
     t.date
       ? dayLabel(t.date)
-      : '毎週 ' +
-        CM_DAYS.filter((d) => t.days.includes(d))
-          .map((d) => DOWN[d])
-          .join('・');
+      : t.link
+        ? `${esc(linkName(t.link))}がある日${t.link.at === 'end' ? '（帰り）' : ''}`
+        : '毎週 ' +
+          CM_DAYS.filter((d) => t.days.includes(d))
+            .map((d) => DOWN[d])
+            .join('・');
   const marginHtml = (c) =>
     c.margin == null
       ? ''
@@ -9529,9 +9755,16 @@ if ('serviceWorker' in navigator) {
   function renderCommute(cp, area) {
     const all = normTrips(cp),
       td = todayStr(),
-      cnt = (k) => all.filter((t) => (k === 'date' ? t.date : !t.date && t.days.includes(Number(k)))).length;
+      inTab = (t, k) =>
+        k === 'date'
+          ? !!t.date
+          : k === 'link'
+            ? !t.date && !!t.link
+            : !t.date && !t.link && t.days.includes(Number(k)),
+      isDay = /^\d$/.test(cmTab),
+      cnt = (k) => all.filter((t) => inTab(t, k)).length;
     const list = all
-      .filter((t) => (cmTab === 'date' ? t.date : !t.date && t.days.includes(Number(cmTab))))
+      .filter((t) => inTab(t, cmTab))
       .sort((a, b) =>
         cmTab === 'date'
           ? (a.date < td) - (b.date < td) || a.date.localeCompare(b.date) || tripKey(a) - tripKey(b)
@@ -9540,21 +9773,21 @@ if ('serviceWorker' in navigator) {
     const card = (t) => {
       const c = calcTrip(t),
         ms = [...new Set(t.legs.map((l) => MODES[l.mode].i))].join('');
-      return `<div class="card mv-card ${t.date && t.date < td ? 'past' : ''}"><div class="mv-h"><div><b>${ms} ${esc(goalName(t))}${goalTime(t) ? `<span>${goalTime(t)}</span>` : ''}</b>${((k) => (k ? `<small class="cl">🎓 ${esc(k.name)}${k.room ? '・' + esc(k.room) : ''}</small>` : ''))(goalClass(t, cmTab === 'date' ? null : Number(cmTab)))}<small>${t.goal.ptime ? 'この行き方だけの時刻・' : ''}${tripWhen(t)}${t.goal.type === 'time' && t.goal.place ? '・' + esc(t.goal.place) : ''}</small></div><button class="btn btn-secondary btn-sm" data-m="edit" data-id="${t.id}">✏️ 編集</button></div>
-        <div class="mv-big"><div><small>⏰ 起床</small><b>${hm(c.wake)}</b></div><div><small>🚪 出発</small><b>${hm(c.leave)}</b></div><div><small>🎯 到着</small><b>${hm(c.end)}</b></div></div>${marginHtml(c)}${tripLineHtml(t, c)}
-        <div class="mv-f"><button data-m="copy" data-id="${t.id}">📋 コピーして作る</button><button data-m="back" data-id="${t.id}">⇄ 帰りを作る</button></div></div>`;
+      return `<div class="card mv-card ${t.date && t.date < td ? 'past' : ''}"><div class="mv-h"><div><b>${ms} ${esc(goalName(t))}${goalTime(t) ? `<span>${goalTime(t)}</span>` : ''}</b>${((k) => (k ? `<small class="cl">🎓 ${esc(k.name)}${k.room ? '・' + esc(k.room) : ''}</small>` : ''))(goalClass(t, isDay ? Number(cmTab) : null))}<small>${t.goal.ptime ? 'この行き方だけの時刻・' : ''}${tripWhen(t)}${t.goal.type === 'time' && t.goal.place ? '・' + esc(t.goal.place) : ''}</small></div><button class="btn btn-secondary btn-sm" data-m="edit" data-id="${t.id}">✏️ 編集</button></div>
+        <div class="mv-big"><div><small>⏰ 起床</small><b>${hm(c.wake)}</b></div><div><small>🚪 出発</small><b>${hm(c.leave)}</b></div><div><small>🎯 到着</small><b>${hm(c.end)}</b></div></div>${marginHtml(c)}${t.link && t.link.at === 'end' ? '<p class="te-p">その日の予定が終わる時刻に出発する計算になります。</p>' : t.link && tripFlex(t) ? '<p class="te-p">起床と出発は、その日の予定の開始時刻に合わせて変わります。</p>' : ''}${tripLineHtml(t, c)}
+        ${((j) => (j ? `<button class="mv-lk" data-m="link" data-id="${t.id}" data-j="${j.id}">🔗 「${esc(j.name)}」のシフトがある日だけ出す</button>` : ''))(linkGuess(t))}${t.goal.type === 'time' && !t.date ? `<button class="mv-lk sub" data-m="pick" data-id="${t.id}">🔗 ${t.link ? 'つなげる予定を変える' : 'ほかの予定とつなげる'}</button>` : ''}<div class="mv-f"><button data-m="copy" data-id="${t.id}">📋 コピーして作る</button><button data-m="back" data-id="${t.id}">⇄ 帰りを作る</button></div></div>`;
     };
     area.innerHTML = `<div class="row" style="margin-bottom:10px"><b style="font-size:17px">${esc(cp.name)}</b><button class="btn btn-secondary btn-sm" data-m="menu">⋯ 管理</button></div>
-      <div class="mv-tabs">${CM_DAYS.map((d) => `<button data-m="tab" data-k="${d}" class="${cmTab === String(d) ? 'on' : ''}">${DOWN[d]}${cnt(d) ? '<i></i>' : ''}</button>`).join('')}<button data-m="tab" data-k="date" class="w ${cmTab === 'date' ? 'on' : ''}">日付${cnt('date') ? '<i></i>' : ''}</button></div>
-      <button class="btn btn-primary btn-block" data-m="add" style="margin-bottom:12px">＋ ${cmTab === 'date' ? '日付を決めて' : DOWN[Number(cmTab)] + '曜の'}行き方を追加</button>
+      <div class="mv-tabs">${CM_DAYS.map((d) => `<button data-m="tab" data-k="${d}" class="${cmTab === String(d) ? 'on' : ''}">${DOWN[d]}${cnt(d) ? '<i></i>' : ''}</button>`).join('')}<button data-m="tab" data-k="date" class="w ${cmTab === 'date' ? 'on' : ''}">日付${cnt('date') ? '<i></i>' : ''}</button><button data-m="tab" data-k="link" class="w ${cmTab === 'link' ? 'on' : ''}">予定${cnt('link') ? '<i></i>' : ''}</button></div>
+      <button class="btn btn-primary btn-block" data-m="add" style="margin-bottom:12px">＋ ${cmTab === 'date' ? '日付を決めて' : cmTab === 'link' ? '予定がある日だけの' : DOWN[Number(cmTab)] + '曜の'}行き方を追加</button>
       ${(() => {
-        const f = cmTab === 'date' ? null : firstClass(Number(cmTab)),
+        const f = isDay ? firstClass(Number(cmTab)) : null,
           ps = list.filter((t) => t.goal.type === 'period').map((t) => t.goal.period);
         return !f || ps.includes(f.p) || (ps.length && Math.min(...ps) < f.p)
           ? ''
           : `<div class="mv-tip">🎓 時間割では、${DOWN[Number(cmTab)]}曜は<b>${f.p}限「${esc(f.c.name)}」</b>（${periodStart(f.p) || '時刻なし'}）からです。「＋」を押すと、この授業に合わせて作れます。</div>`;
       })()}
-      ${list.map(card).join('') || `<div class="card empty-state">${cmTab === 'date' ? '待ち合わせや予定など、1回だけの行き方をここに登録できます。' : DOWN[Number(cmTab)] + '曜の行き方はまだありません。'}</div>`}`;
+      ${list.map(card).join('') || `<div class="card empty-state">${cmTab === 'date' ? '待ち合わせや予定など、1回だけの行き方をここに登録できます。' : cmTab === 'link' ? 'バイトのシフトや部活など、カレンダーに予定がある日だけ出す行き方を登録できます。' : DOWN[Number(cmTab)] + '曜の行き方はまだありません。'}</div>`}`;
     area.onclick = (e) => {
       const b = e.target.closest('[data-m]');
       if (!b) return;
@@ -9564,7 +9797,18 @@ if ('serviceWorker' in navigator) {
       else if (a === 'tab') {
         cmTab = b.dataset.k;
         renderCommute(cp, area);
-      } else if (a === 'add') openTrip(cp, null);
+      } else if (a === 'link') {
+        t.link = { any: [{ kind: 'job', v: b.dataset.j }] };
+        saveState();
+        cmTab = 'link';
+        renderCommute(cp, area);
+        toast('シフトがある日だけ出すようにしました');
+      } else if (a === 'pick')
+        openLink(t, () => {
+          cmTab = t.link ? 'link' : String(t.days[0]);
+          renderCommute(cp, area);
+        });
+      else if (a === 'add') openTrip(cp, null);
       else if (a === 'edit') openTrip(cp, t);
       else if (a === 'copy') openTrip(cp, null, { ...clone(t), id: '' });
       else if (a === 'back') {
@@ -9573,6 +9817,7 @@ if ('serviceWorker' in navigator) {
         x.goal = { type: 'time', label: '帰宅', time: '', place: '', period: x.goal.period };
         x.wake = x.leave = x.prep = '';
         x.early = 0;
+        if (x.link) x.link.at = 'end'; // 帰りは、予定の終わりに合わせる
         x.legs = x.legs.reverse().map((l) => ({ ...l, from: l.to, to: l.from, dep: '', arr: '', memo: '' }));
         openTrip(cp, null, x);
       }
@@ -9584,11 +9829,12 @@ if ('serviceWorker' in navigator) {
       ? clone(t)
       : preset || {
           id: '',
-          days: cmTab === 'date' ? [] : [Number(cmTab)],
+          days: /^\d$/.test(cmTab) ? [Number(cmTab)] : [],
+          ...(cmTab === 'link' ? { link: { any: [] } } : {}),
           date: cmTab === 'date' ? todayStr() : '',
           goal: {
-            type: cmTab === 'date' || !menuOn('timetable') ? 'time' : 'period',
-            period: (firstClass(cmTab === 'date' ? new Date().getDay() : Number(cmTab)) || { p: 1 }).p,
+            type: !/^\d$/.test(cmTab) || !menuOn('timetable') ? 'time' : 'period',
+            period: (firstClass(/^\d$/.test(cmTab) ? Number(cmTab) : new Date().getDay()) || { p: 1 }).p,
             label: '',
             time: '',
             place: '',
@@ -9643,6 +9889,7 @@ if ('serviceWorker' in navigator) {
       Object.assign(te.x.goal, { type: 'time', label: ev.title, time: ev.startTime });
       te.x.date = ev.date;
       te.x.days = [];
+      delete te.x.link;
       teTop();
       teBar();
     });
@@ -9657,6 +9904,13 @@ if ('serviceWorker' in navigator) {
   }
   const teIn = (label, f, v, type = 'text', o = {}) =>
     `<label class="te-f"><span>${label}</span><input class="form-control" type="${type}" data-f="${f}" ${o.i != null ? `data-i="${o.i}"` : ''} value="${esc(String(v ?? ''))}" placeholder="${esc(o.ph || '')}" ${o.pl ? 'list="tePl"' : ''} ${type === 'number' ? 'inputmode="numeric" min="0" max="999"' : ''} autocomplete="off"></label>`;
+  // 「予定がある日」のときの、つなげる予定の選択
+  function teLink(x) {
+    const l = x.link;
+    return `<p class="te-p" style="margin:0">どの予定がある日に出すかを、いくつでも選べます。</p><div id="teLk" style="margin-bottom:12px"></div>
+      <div class="te-seg"><button data-e="la" data-v="" class="${l.at === 'end' ? '' : 'on'}">行き（始まりに合わせる）</button><button data-e="la" data-v="end" class="${l.at === 'end' ? 'on' : ''}">帰り（終わりに合わせる）</button></div>
+      <p class="te-p">${l.at === 'end' ? '予定が終わる時刻に出発する計算になります。電車の発車時刻を入れたときは、その時刻のまま出ます。' : tripFlex(x) ? '起床と出発は、その日の予定の開始時刻に合わせて自動で変わります。上の「時刻」は、予定に開始時刻がない日に使います。' : '電車の時刻や、起床・出発の時刻が決まっているので、時刻は変わりません。開始時刻がちがうシフトがあるときは、時刻ごとに行き方を作ると、近いほうが出ます。'}</p>`;
+  }
   function teTop() {
     const x = te.x,
       g = x.goal,
@@ -9673,8 +9927,9 @@ if ('serviceWorker' in navigator) {
           : `${evs.length ? `<select id="teEv" class="form-control" aria-label="カレンダーの予定から選ぶ" style="margin-bottom:8px"><option value="">📅 カレンダーの予定から選ぶ（任意）</option>${evs.map((e) => `<option value="${e.id}">${dayLabel(e.date)} ${e.startTime} ${esc(e.title)}</option>`).join('')}</select>` : ''}<div class="te-2 w">${teIn('予定の名前', 'goal.label', g.label, 'text', { ph: '例：駅前で待ち合わせ' })}${teIn('時刻', 'goal.time', g.time, 'time')}</div><div class="jv-chips" style="margin:0 0 8px">${['待ち合わせ', 'バイト', '試験', '部活・サークル', '病院', '帰宅'].map((s) => `<button data-e="lb" data-v="${s}">${s}</button>`).join('')}</div>${teIn('場所（任意）', 'goal.place', g.place, 'text', { pl: 1 })}`
       }
       ${teIn('何分前に着きたい？', 'early', x.early ?? '', 'number')}
-      <div class="te-h">② いつ？</div><p class="te-p">曜日は何日でも選べます。1回だけの予定は「日付を決める」を選びます。</p><div class="te-seg"><button data-e="wh" data-v="w" class="${!x.date ? 'on' : ''}">毎週</button><button data-e="wh" data-v="d" class="${x.date ? 'on' : ''}">日付を決める</button></div>
-      ${x.date ? `<input type="date" class="form-control" data-f="date" value="${x.date}" aria-label="日付" style="margin-bottom:8px">` : `<div class="mv-tabs">${CM_DAYS.map((d) => `<button data-e="dy" data-v="${d}" class="${x.days.includes(d) ? 'on' : ''}">${DOWN[d]}</button>`).join('')}</div>`}`;
+      <div class="te-h">② いつ？</div><p class="te-p">${g.type === 'time' ? '「予定がある日」にすると、カレンダーに予定がない日は出ません。' : '曜日は何日でも選べます。1回だけの予定は「日付」を選びます。'}</p><div class="te-seg"><button data-e="wh" data-v="w" class="${!x.date && !x.link ? 'on' : ''}">毎週</button><button data-e="wh" data-v="d" class="${x.date ? 'on' : ''}">日付</button>${g.type === 'time' ? `<button data-e="wh" data-v="l" class="${x.link && !x.date ? 'on' : ''}">予定がある日</button>` : ''}</div>
+      ${x.date ? `<input type="date" class="form-control" data-f="date" value="${x.date}" aria-label="日付" style="margin-bottom:8px">` : x.link ? teLink(x) : `<div class="mv-tabs">${CM_DAYS.map((d) => `<button data-e="dy" data-v="${d}" class="${x.days.includes(d) ? 'on' : ''}">${DOWN[d]}</button>`).join('')}</div>`}`;
+    if (gid('teLk')) linkPicker(gid('teLk'), x.link);
   }
   function teLegs() {
     const L = te.x.legs,
@@ -9741,7 +9996,11 @@ if ('serviceWorker' in navigator) {
       sc = modalBody.scrollTop;
     if (a === 'gt') {
       x.goal.type = v;
-      if (v === 'period' && !x.goal.period) x.goal.period = 1;
+      if (v === 'period') {
+        x.goal.period = x.goal.period || 1;
+        delete x.link; // 授業は時間割とつながるので、予定とのつながりは使わない
+        if (!x.date && !x.days.length) x.days = [new Date().getDay()];
+      }
       teTop();
     } else if (a === 'gp') {
       x.goal.period = Number(v);
@@ -9753,10 +10012,17 @@ if ('serviceWorker' in navigator) {
       x.goal.label = v;
       teTop();
     } else if (a === 'wh') {
-      if (v === 'w') {
+      if (v !== 'l') delete x.link;
+      if (v === 'l') {
+        x.date = '';
+        x.link = x.link || { any: [] };
+      } else if (v === 'w') {
         x.date = '';
         if (!x.days.length) x.days = [new Date().getDay()];
       } else x.date = x.date || todayStr();
+      teTop();
+    } else if (a === 'la') {
+      x.link.at = v;
       teTop();
     } else if (a === 'dy') {
       const d = Number(v);
@@ -9808,11 +10074,17 @@ if ('serviceWorker' in navigator) {
       toast('削除しました');
       return;
     } else if (a === 'save') {
-      if (x.goal.type === 'time' && !x.goal.time && calcTrip(x).leave == null) {
+      const w = gid('lpIn') && gid('lpIn').value.trim(); // 「追加」を押し忘れた言葉も入れる
+      if (x.link && w) x.link.any.push({ kind: 'title', v: w });
+      if (x.link && !linkOk(x.link)) {
+        toast('どの予定がある日に出すかを選んでください');
+        return;
+      }
+      if (x.goal.type === 'time' && !x.link && !x.goal.time && calcTrip(x).leave == null) {
         toast('間に合わせる時刻か、発車時刻を入れてください');
         return;
       }
-      if (!x.date && !x.days.length) {
+      if (!x.date && !x.link && !x.days.length) {
         toast('曜日を選んでください');
         return;
       }
@@ -9832,7 +10104,7 @@ if ('serviceWorker' in navigator) {
         x.id = uid();
         te.cp.trips.push(x);
       }
-      cmTab = x.date ? 'date' : x.days.includes(Number(cmTab)) ? cmTab : String(x.days[0]);
+      cmTab = x.date ? 'date' : x.link ? 'link' : x.days.includes(Number(cmTab)) ? cmTab : String(x.days[0]);
       saveState();
       closeModal();
       renderCurrentPage();
@@ -11033,7 +11305,16 @@ if ('serviceWorker' in navigator) {
             P.y += 14;
           });
         };
-      CM_DAYS.forEach((d) => put(DOWN[d] + '曜日', srt(all.filter((t) => !t.date && t.days.includes(d)))));
+      CM_DAYS.forEach((d) =>
+        put(DOWN[d] + '曜日', srt(all.filter((t) => !t.date && !t.link && t.days.includes(d))))
+      );
+      const lk = srt(all.filter((t) => !t.date && t.link));
+      [...new Set(lk.map((t) => linkName(t.link)))].forEach((n) =>
+        put(
+          `${n}がある日`,
+          lk.filter((t) => linkName(t.link) === n)
+        )
+      );
       [...new Set(all.filter((t) => t.date && t.date >= todayStr()).map((t) => t.date))]
         .sort()
         .forEach((ds) => put(dayLabel(ds), srt(all.filter((t) => t.date === ds))));
