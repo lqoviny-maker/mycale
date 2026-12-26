@@ -1,7 +1,7 @@
 // マイカレ Service Worker
 // 通信できるときは、いつも最新のファイルを使う。オフラインのときは、保存しておいたファイルで開く。
 // 直して出すときは、ここの CACHE の番号と、index.html の ?v= を一緒に上げる。
-const CACHE = 'mycale-v13';
+const CACHE = 'mycale-v15';
 const FILES = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const FILES = [
   './apple-touch-icon.png',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-512.png',
 ];
 
 // 入れたとき：ファイルを保存しておく（無いファイルは飛ばす）
@@ -35,24 +36,84 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// 読みこみ：まず通信。電波が弱くて4秒返ってこないときや、オフラインのときは、保存しておいたファイルを使う
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const req = e.request,
+    u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin) return;
+  const page = req.mode === 'navigate';
+  const net = fetch(page ? new Request(u.href, { cache: 'no-cache' }) : req);
+  // 先に保存ファイルで返したあとも、届いた新しいファイルは次のために保存する
+  const saved = net
+    .then(async (res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        await (await caches.open(CACHE)).put(req, copy);
+      }
+    })
+    .catch(() => {});
+  e.waitUntil(saved);
   e.respondWith(
     (async () => {
-      const c = await caches.open(CACHE);
+      const c = await caches.open(CACHE),
+        exact = await c.match(req); // 同じ版（?v= まで同じ）のファイル
       try {
-        const res = await fetch(
-          e.request.mode === 'navigate' ? new Request(u.href, { cache: 'no-cache' }) : e.request
+        return (
+          (await (exact ? Promise.race([net, new Promise((ok) => setTimeout(ok, 4000))]) : net)) || exact
         );
-        if (res.ok) c.put(e.request, res.clone()).catch(() => {});
-        return res;
       } catch (err) {
-        const hit =
-          (await c.match(e.request, { ignoreSearch: true })) ||
-          (e.request.mode === 'navigate' ? await c.match('./index.html') : null);
-        return hit || Response.error();
+        return (
+          exact ||
+          (await c.match(req, { ignoreSearch: true })) ||
+          (page ? await c.match('./index.html') : null) ||
+          Response.error()
+        );
       }
     })()
+  );
+});
+
+// ===== 毎日20時の通知 =====
+// 届いた通知は暗号化されているので、この端末の鍵で元の文にもどしてから表示する
+const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+const pushKey = () =>
+  new Promise((ok, ng) => {
+    const q = indexedDB.open('mycale-push', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('k');
+    q.onerror = () => ng(q.error);
+    q.onsuccess = () => {
+      const g = q.result.transaction('k').objectStore('k').get('aes');
+      g.onsuccess = () => {
+        q.result.close();
+        ok(g.result);
+      };
+      g.onerror = () => ng(g.error);
+    };
+  });
+self.addEventListener('push', (e) => {
+  e.waitUntil(
+    (async () => {
+      let m = { t: '明日の予定があります', b: 'マイカレを開いて確認してください' };
+      try {
+        const p = e.data.json(),
+          d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p.iv) }, await pushKey(), unb64(p.c));
+        m = JSON.parse(new TextDecoder().decode(d));
+      } catch (err) {}
+      // 読めなかったときも、必ず何か表示する（表示しないとiPhoneに通知を止められる）
+      await self.registration.showNotification(m.t, {
+        body: m.b,
+        icon: './icon-192.png',
+        tag: 'mycale-tomorrow',
+      });
+    })()
+  );
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((w) => {
+      const c = w.find((x) => x.url.startsWith(self.registration.scope));
+      return c ? c.focus() : self.clients.openWindow('./');
+    })
   );
 });

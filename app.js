@@ -1,6 +1,48 @@
 // マイカレ 本体
+//
+// もくじ（「===== 名前」で検索すると、その場所へ飛べる）
+//   ・祝日
+//   ・アプリ本体
+//   ・どこでも使う道具
+//   ・毎日20時に「明日の予定」を通知する
+//   ・画面上の時計
+//   ・カレンダー
+//   ・授業・年収・バックアップの共通ヘルパー
+//   ・毎日やることリスト
+//   ・今日の画面
+//   ・時間割
+//   ・給料・年収の壁
+//   ・実際の出勤・退勤
+//   ・締め日・支給日
+//   ・収入の明細
+//   ・バイト以外の収入
+//   ・準備・買い物メモ
+//   ・リンク集
+//   ・目次ページのレイアウト
+//   ・設定
+//   ・勤務先・シフト
+//   ・シフト希望表
+//   ・表示の切り替え
+//   ・シフト登録
+//   ・時給の履歴・土日祝の時給
+//   ・給料の集計
+//   ・学期・休み・休講
+//   ・長期休暇
+//   ・単位・卒業要件
+//   ・長期休暇・大事な予定のカウントダウン
+//   ・授業の一覧から選ぶ
+//   ・時間割の共有
+//   ・カレンダーで日付を押したときの画面
+//   ・「今日」に出すものの編集
+//   ・バックアップをファイルで保存・復元
+//   ・使う人のタイプ・メニュー
+//   ・移動・通学
+//   ・時間割を写真から入力
+//   ・閲覧・書き出し
+//   ・年収の壁チェック
+//   ・着せ替え
 
-// ---- 祝日（祝日法のルールから計算・オフラインで動く） ----
+// ===== 祝日（祝日法のルールから計算・オフラインで動く） =====
 (function () {
   'use strict';
   // 祝日法のルールから計算（2020〜2099年）。通信不要なのでオフラインでも動く
@@ -85,7 +127,7 @@
   window.mykaleHoliday = holidayName;
 })();
 
-// ---- アプリ本体 ----
+// ===== アプリ本体 =====
 // Register Service Worker for offline PWA support (only on https/localhost)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -94,7 +136,12 @@ if ('serviceWorker' in navigator) {
 }
 
 (() => {
+  // ===== どこでも使う道具 =====
   const STORAGE_KEY = 'mycale_dokkyo_v2';
+  const gid = (id) => document.getElementById(id);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const DOWN = ['日', '月', '火', '水', '木', '金', '土'];
+  const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
   // 「もっと色を選ぶ」で出る色（標準の12色とあわせて48色）
   const MORE_COLORS = [
@@ -264,7 +311,10 @@ if ('serviceWorker' in navigator) {
   function siLimit() {
     const s = state.settings,
       w = s.selectedWalls || [],
-      young = w.includes('w150') !== w.includes('w130') ? w.includes('w150') : ['student1922', 'workingStudent'].includes(s.wallPreset);
+      young =
+        w.includes('w150') !== w.includes('w130')
+          ? w.includes('w150')
+          : ['student1922', 'workingStudent'].includes(s.wallPreset);
     return young ? 1500000 : 1300000;
   }
   const OLD_WALL_IDS = {
@@ -375,21 +425,47 @@ if ('serviceWorker' in navigator) {
       return false;
     }
   })();
+  const BROKEN_KEY = 'mycale_broken'; // 読みこめなかったデータの控え
+  let loadBroken = false;
   let state = loadState();
   function ttKey() {
     return state.settings.ttYear + '-' + state.settings.ttTerm;
   }
-  function loadState() {
-    const st = loadState0(),
-      mo = new Date().getMonth() + 1;
-    st.settings.ttYear = Number(st.settings.ttYear) || 2;
-    st.settings.ttTerm = st.settings.ttTerm || (mo >= 4 && mo <= 9 ? 'spring' : 'autumn');
-    const k = st.settings.ttYear + '-' + st.settings.ttTerm;
-    if (!st.ttSets || typeof st.ttSets !== 'object') st.ttSets = {};
-    if (!Object.keys(st.ttSets).length)
-      st.ttSets[k] = st.timetable && typeof st.timetable === 'object' ? st.timetable : {};
-    st.timetable = st.ttSets[k] || (st.ttSets[k] = {});
-    if (!Array.isArray(st.customPages)) st.customPages = [];
+  // 保存データ・バックアップを、今のアプリで使える形にそろえる（足りない項目はうめ、読めない項目は除く）
+  function normalizeState(src) {
+    const base = defaultState(),
+      ps = isObj(src.settings) ? src.settings : {},
+      st = { ...base, ...src };
+    Object.keys(base).forEach((k) => {
+      if (Array.isArray(base[k]) ? !Array.isArray(st[k]) : !isObj(st[k])) st[k] = base[k];
+      else if (Array.isArray(base[k])) st[k] = st[k].filter(isObj);
+    });
+    st.events = st.events
+      .filter((e) => /^\d{4}-\d\d-\d\d$/.test(e.date))
+      .map((e) => ({ ...e, id: e.id || uid(), title: String(e.title ?? '') }));
+    st.jobs = st.jobs.map((j) => ({ ...j, breakRule: j.breakRule || 'legal' }));
+    st.settings = {
+      ...base.settings,
+      ...ps,
+      selectedWalls: Array.isArray(ps.selectedWalls)
+        ? migrateWalls(ps.selectedWalls)
+        : base.settings.selectedWalls,
+      periodTimes: { ...DEFAULT_PERIOD_TIMES, ...(isObj(ps.periodTimes) ? ps.periodTimes : {}) },
+    };
+    delete st.settings.passcode; // 昔の版が、暗号化せずに持っていたパスコード
+
+    // 時間割（学年・学期ごと）
+    const mo = new Date().getMonth() + 1,
+      s = st.settings;
+    s.ttYear = Number(s.ttYear) || 2;
+    s.ttTerm = s.ttTerm || (mo >= 4 && mo <= 9 ? 'spring' : 'autumn');
+    const k = s.ttYear + '-' + s.ttTerm;
+    if (!isObj(st.ttSets)) st.ttSets = {};
+    if (!Object.keys(st.ttSets).length) st.ttSets[k] = st.timetable;
+    if (!isObj(st.ttSets[k])) st.ttSets[k] = {};
+    st.timetable = st.ttSets[k];
+
+    // 移動・通学のページは必ず1つ置く
     let cm =
       st.customPages.find((c) => c.fixed && c.layout === 'commute') ||
       st.customPages.find((c) => c.layout === 'commute');
@@ -400,52 +476,318 @@ if ('serviceWorker' in navigator) {
     cm.fixed = true;
     return st;
   }
-  function loadState0() {
+  function loadState() {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mycale_dokkyo_v1');
-      if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
-      const base = defaultState();
-
-      if (parsed.settings && 'passcode' in parsed.settings) {
-        delete parsed.settings.passcode;
+      raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('mycale_dokkyo_v1');
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (!isObj(d)) throw new Error('broken');
+        return normalizeState(d);
       }
-
-      const jobs = Array.isArray(parsed.jobs)
-        ? parsed.jobs.map((j) => ({ ...j, breakRule: j.breakRule || 'legal' }))
-        : [];
-
-      const selectedWalls =
-        parsed.settings && Array.isArray(parsed.settings.selectedWalls)
-          ? migrateWalls(parsed.settings.selectedWalls)
-          : [...base.settings.selectedWalls];
-
-      return {
-        ...base,
-        ...parsed,
-        jobs,
-        settings: {
-          ...base.settings,
-          ...(parsed.settings || {}),
-          selectedWalls,
-          periodTimes: {
-            ...DEFAULT_PERIOD_TIMES,
-            ...((parsed.settings && parsed.settings.periodTimes) || {}),
-          },
-        },
-      };
     } catch (e) {
-      return defaultState();
+      console.error(e);
+      // 読めなかったデータは、上書きで消えないように別の場所へ残しておく
+      if (raw)
+        try {
+          localStorage.setItem(BROKEN_KEY, raw);
+          loadBroken = true;
+        } catch {}
     }
+    return normalizeState({});
   }
   function saveState() {
     try {
       state.ttSets = state.ttSets || {};
       state.ttSets[ttKey()] = state.timetable;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const json = JSON.stringify(state);
+      try {
+        localStorage.setItem(STORAGE_KEY, json);
+      } catch {
+        // 容量が足りないときは、「復元の取り消し」用の控えを消してもう一度だけ試す
+        localStorage.removeItem('mycale_prerestore');
+        localStorage.setItem(STORAGE_KEY, json);
+      }
+      npLater();
     } catch (e) {
+      console.error(e);
       alert('保存に失敗しました。ストレージ容量を確認し、設定からバックアップを取ってください。');
     }
+  }
+
+  // ===== 毎日20時に「明日の予定」を通知する =====
+  // 予定を保存するたびに、日ごとの通知文を暗号化して自分の通知サーバー（Cloudflare）へ自動で送っておく。
+  // 20時にサーバーが通知を送り、sw.js が元の文にもどして表示する。鍵はこの端末の中だけにある。
+  const NP_KEY = 'mycale_push';
+  let np = {};
+  try {
+    np = JSON.parse(localStorage.getItem(NP_KEY)) || {};
+  } catch {}
+  const npSave = () => {
+    try {
+      localStorage.setItem(NP_KEY, JSON.stringify(np));
+    } catch {}
+  };
+  const npB64 = (buf) => {
+    let t = '';
+    new Uint8Array(buf).forEach((x) => (t += String.fromCharCode(x)));
+    return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const npCan = () =>
+    'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!window.indexedDB;
+  // 暗号の鍵（sw.js からも読めるよう IndexedDB に置く）
+  function npCryptKey() {
+    return new Promise((ok, ng) => {
+      const q = indexedDB.open('mycale-push', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('k');
+      q.onerror = () => ng(q.error);
+      q.onsuccess = () => {
+        const db = q.result,
+          g = db.transaction('k').objectStore('k').get('aes');
+        g.onerror = () => ng(g.error);
+        g.onsuccess = async () => {
+          if (g.result) {
+            db.close();
+            ok(g.result);
+            return;
+          }
+          try {
+            const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+                'encrypt',
+                'decrypt',
+              ]),
+              t = db.transaction('k', 'readwrite');
+            t.objectStore('k').put(k, 'aes');
+            t.oncomplete = () => {
+              db.close();
+              ok(k);
+            };
+            t.onerror = () => ng(t.error);
+          } catch (e) {
+            ng(e);
+          }
+        };
+      };
+    });
+  }
+  async function npEnc(k, o) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return {
+      iv: npB64(iv),
+      c: npB64(
+        await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(o)))
+      ),
+    };
+  }
+  // 明日から180日分の通知文（予定がある日だけ）
+  function npDays() {
+    const out = {},
+      a = new Date(),
+      W = DOWN;
+    const add = (n) => fmtDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() + n)),
+      from = add(1),
+      to = add(180),
+      set = new Set();
+    state.events.forEach((e) => {
+      if (e.done) return;
+      [e.date, e.targetDate].forEach((d) => d && d >= from && d <= to && set.add(d));
+    });
+    [...set].sort().forEach((d) => {
+      const L = getEventsForDate(d)
+        .filter((x) => !x.ev.done)
+        .map((x) => {
+          const e = x.ev,
+            t = e.startTime ? e.startTime + (e.endTime ? '〜' + e.endTime : '') : '終日';
+          return `${t} ${x.isTarget ? '🎯' : ''}${[...String(e.title || '予定')].slice(0, 30).join('')}`;
+        });
+      const w = new Date(d + 'T00:00:00');
+      out[d] = {
+        t: `明日の予定 ${L.length}件（${w.getMonth() + 1}/${w.getDate()} ${W[w.getDay()]}）`,
+        b: L.slice(0, 8).join('\n') + (L.length > 8 ? `\nほか${L.length - 8}件` : ''),
+      };
+    });
+    return out;
+  }
+  async function npPost(path, body, keep) {
+    const s = JSON.stringify(body),
+      r = await fetch(np.url + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: s,
+        keepalive: !!keep && s.length < 60000,
+      });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  }
+  async function npSub() {
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, ng) => setTimeout(() => ng(new Error('アプリの準備が終わっていません')), 10000)),
+    ]);
+    let s = await reg.pushManager.getSubscription();
+    if (s && np.sk !== np.key) {
+      await s.unsubscribe();
+      s = null;
+    }
+    if (!s) {
+      const k = np.key.replace(/-/g, '+').replace(/_/g, '/');
+      s = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: Uint8Array.from(atob(k), (c) => c.charCodeAt(0)),
+      });
+      np.sk = np.key;
+      npSave();
+    }
+    return s.toJSON();
+  }
+  let npT = 0,
+    npQ = Promise.resolve();
+  // 変わったときと、1日1回だけ送る
+  function npSync(force, keep) {
+    const run = async () => {
+      if (!np.on) return;
+      const plain = npDays(),
+        sig = JSON.stringify(plain);
+      if (!force && !np.err && np.sig === sig && np.day === todayStr()) return;
+      try {
+        if (Notification.permission !== 'granted') throw new Error('permission');
+        const sub = await npSub(),
+          k = await npCryptKey(),
+          days = {};
+        for (const d in plain) days[d] = await npEnc(k, plain[d]);
+        await npPost('/sync', { id: np.id, sub, days }, keep);
+        Object.assign(np, { sig, day: todayStr(), at: Date.now(), n: Object.keys(days).length, err: '' });
+      } catch (e) {
+        np.err = String((e && e.message) || e);
+      }
+      npSave();
+    };
+    return (npQ = npQ.then(run, run));
+  }
+  function npLater() {
+    if (!np.on) return;
+    clearTimeout(npT);
+    npT = setTimeout(() => npSync(), 1500);
+  }
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(npT);
+    if (np.on) npSync(false, document.hidden);
+  });
+  window.addEventListener('online', npLater);
+  const npErrText = () =>
+    np.err === 'permission'
+      ? 'iPhoneの「設定」→「通知」→「マイカレ」で、通知を許可してください。'
+      : navigator.onLine === false
+        ? '電波がないため、最新の予定をまだ送れていません。つながると自動で送り直します。'
+        : '通知サーバーに最新の予定を送れていません。アプリを開いたときに自動で送り直します。続くときは「🔔 通知」から設定し直してください。';
+  function openNotify(msg) {
+    const at = np.at ? new Date(np.at) : null,
+      note = msg ? `<div class="hm-bk warn" role="status">${esc(msg)}</div>` : '',
+      ics =
+        '<button type="button" class="sm-link" id="npIcs">iPhoneのカレンダーに手動で送る（前の方法）</button>';
+    let h;
+    if (!npCan())
+      h = `<p class="te-p">この開き方では通知を使えません。iPhoneでは、Safariの共有ボタンから「ホーム画面に追加」したマイカレを開いてください（iOS 16.4以上）。</p>${ics}`;
+    else if (!np.on)
+      h = `<p class="te-p" style="margin:0 0 10px">毎日20時に、明日の予定をまとめて通知します。最初に1回だけ設定すれば、あとはカレンダーに書くだけで届きます。</p>
+        <div class="form-group"><label class="form-label" for="npUrl">通知サーバーのURL</label><input id="npUrl" class="form-control" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://mycale-push.〇〇.workers.dev" value="${esc(np.url || '')}"></div>
+        <button type="button" class="btn btn-primary btn-block" id="npOn">20時の通知をオンにする</button>
+        <p class="te-p" style="margin:10px 0">予定は、この端末の中で暗号化してから送ります。サーバーで分かるのは「予定がある日付」だけです。</p>${ics}`;
+    else
+      h = `<div class="hm-bk ${np.err ? 'warn' : 'ok'}">${np.err ? '⚠️ ' + esc(npErrText()) : `✅ 毎日20時の通知はオンです`}</div>
+        <p class="te-p" style="margin:0 0 10px">予定を書く・直す・消すと、自動で通知に反映されます。予定がない日の前日は通知しません。${at ? `<br>最後に反映：${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}（予定がある日 ${np.n}日分）` : ''}</p>
+        <button type="button" class="btn btn-primary btn-block" id="npTest">今すぐテスト通知を送る</button>
+        <button type="button" class="btn btn-secondary btn-block" id="npOff" style="margin:8px 0">通知をオフにする</button>`;
+    openModal('🔔 明日の予定の通知', note + h);
+    const on = (id, f) => {
+      const b = gid(id);
+      if (b) b.onclick = () => f(b);
+    };
+    on('npIcs', () => openIcs());
+    on('npOn', async (b) => {
+      let u = gid('npUrl').value.trim();
+      if (u && !/^https?:/i.test(u)) u = 'https://' + u;
+      try {
+        u = new URL(u).origin;
+      } catch (e) {
+        openNotify('URLを確かめてください。「https://」から始まるものを貼り付けます。');
+        return;
+      }
+      // 通知の許可は、ボタンを押した直後でないと聞けない
+      const p = Notification.requestPermission();
+      b.disabled = true;
+      b.textContent = '設定しています…';
+      if ((await p) !== 'granted') {
+        np.url = u;
+        npSave();
+        openNotify(
+          '通知が許可されていません。iPhoneの「設定」→「通知」→「マイカレ」で許可してから、もう一度押してください。'
+        );
+        return;
+      }
+      try {
+        const j = await (await fetch(u + '/key')).json();
+        if (j.app !== 'mycale-push' || !j.key) throw 0;
+        np.key = j.key;
+      } catch (e) {
+        np.url = u;
+        npSave();
+        openNotify('通知サーバーにつながりません。URLが合っているか確かめてください。');
+        return;
+      }
+      Object.assign(np, {
+        url: u,
+        id: np.id || npB64(crypto.getRandomValues(new Uint8Array(24))),
+        on: true,
+      });
+      npSave();
+      await npSync(true);
+      if (np.err) {
+        const e = np.err;
+        np.on = false;
+        np.err = '';
+        npSave();
+        openNotify('設定できませんでした（' + e + '）。もう一度押してください。');
+        return;
+      }
+      openNotify();
+      if (currentPage === 'home') renderHome();
+    });
+    on('npTest', async (b) => {
+      b.disabled = true;
+      b.textContent = '送っています…';
+      await npSync(true);
+      let m = '';
+      if (np.err) m = 'テストを送れませんでした。';
+      else
+        try {
+          const d = npDays()[fmtDate(new Date(new Date().setDate(new Date().getDate() + 1)))] || {
+              t: 'テスト通知',
+              b: '通知は届いています。明日の予定はありません。',
+            },
+            r = await npPost('/test', { id: np.id, p: await npEnc(await npCryptKey(), d) });
+          m = r.ok
+            ? 'テストを送りました。数秒で届きます。届かないときは、iPhoneの「設定」→「通知」→「マイカレ」と、集中モードを確かめてください。'
+            : `通知を送れませんでした（${r.status} ${r.why}）。いったんオフにして、オンにし直してください。`;
+        } catch (e) {
+          m = 'テストを送れませんでした（' + ((e && e.message) || e) + '）。';
+        }
+      openNotify(m);
+    });
+    on('npOff', async (b) => {
+      b.disabled = true;
+      np.on = false;
+      np.err = '';
+      npSave();
+      try {
+        const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        if (s) await s.unsubscribe(); // 端末側で止めるので、サーバーにつながらなくても通知は来なくなる
+      } catch {}
+      await npPost('/off', { id: np.id }).catch(() => {});
+      openNotify('通知をオフにしました。');
+      if (currentPage === 'home') renderHome();
+    });
   }
 
   // Navigation State
@@ -470,7 +812,7 @@ if ('serviceWorker' in navigator) {
   let pinInput = '';
   function initLock() {
     if (!state.settings.passcodeHash) return;
-    document.getElementById('lockScreen').classList.add('open');
+    gid('lockScreen').classList.add('open');
     pinInput = '';
     updatePinDots();
   }
@@ -479,7 +821,7 @@ if ('serviceWorker' in navigator) {
       .querySelectorAll('#pinDots .pin-dot')
       .forEach((d, i) => d.classList.toggle('filled', i < pinInput.length));
   }
-  document.getElementById('keypad').addEventListener('click', async (e) => {
+  gid('keypad').addEventListener('click', async (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
     const key = btn.dataset.key;
@@ -491,21 +833,21 @@ if ('serviceWorker' in navigator) {
       const savedHash = state.settings.passcodeHash || '';
       const h = await hashPasscode(pinInput, savedHash.startsWith('fb_'));
       if (h === savedHash) {
-        document.getElementById('lockScreen').classList.remove('open');
+        gid('lockScreen').classList.remove('open');
       } else {
-        document.getElementById('lockMsg').textContent = 'パスコードが違います';
+        gid('lockMsg').textContent = 'パスコードが違います';
         pinInput = '';
         setTimeout(() => {
           updatePinDots();
-          document.getElementById('lockMsg').textContent = 'パスコードを入力してください';
+          gid('lockMsg').textContent = 'パスコードを入力してください';
         }, 500);
       }
     }
   });
 
   // Drawer & Navigation
-  const drawer = document.getElementById('drawer');
-  const drawerBackdrop = document.getElementById('drawerBackdrop');
+  const drawer = gid('drawer');
+  const drawerBackdrop = gid('drawerBackdrop');
   function openDrawer() {
     drawer.classList.add('open');
     drawerBackdrop.classList.add('open');
@@ -518,8 +860,8 @@ if ('serviceWorker' in navigator) {
     drawer.classList.remove('open');
     drawerBackdrop.classList.remove('open');
   }
-  document.getElementById('menuBtn').addEventListener('click', openDrawer);
-  document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+  gid('menuBtn').addEventListener('click', openDrawer);
+  gid('closeDrawerBtn').addEventListener('click', closeDrawer);
   drawerBackdrop.addEventListener('click', closeDrawer);
 
   function navigateTo(page, customId = null) {
@@ -527,7 +869,7 @@ if ('serviceWorker' in navigator) {
     currentPage = page;
     currentCustomPageId = customId;
     document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
-    document.getElementById(`page-${page}`).classList.add('active');
+    gid(`page-${page}`).classList.add('active');
 
     const badges = {
       home: '今日',
@@ -547,12 +889,12 @@ if ('serviceWorker' in navigator) {
       const cp = state.customPages.find((x) => x.id === customId);
       badgeText = cp ? cp.name : 'リスト';
     }
-    document.getElementById('currentPageBadge').textContent = badgeText;
+    gid('currentPageBadge').textContent = badgeText;
     closeDrawer();
     renderCurrentPage();
   }
 
-  document.getElementById('settingsBtn').addEventListener('click', () => navigateTo('settings'));
+  gid('settingsBtn').addEventListener('click', () => navigateTo('settings'));
 
   /* 目次などのマーク（同じ線の形＋項目ごとの淡い色） */
   const ICONS = {
@@ -631,10 +973,10 @@ if ('serviceWorker' in navigator) {
     ['viewBtn', 'view'],
     ['settingsBtn', 'settings'],
   ].forEach(([b, k]) => {
-    document.getElementById(b).innerHTML = icon(k);
+    gid(b).innerHTML = icon(k);
   });
   function renderDrawer() {
-    const nav = document.getElementById('drawerNav');
+    const nav = gid('drawerNav');
     const fixed = [
       { id: 'home', label: '🏠 今日' },
       { id: 'routine', label: '✅ 毎日やること' },
@@ -693,10 +1035,10 @@ if ('serviceWorker' in navigator) {
       };
     items.sort((a, b) => pos(a.k) - pos(b.k));
     const keep = (k) => k === 'home';
-    document.getElementById('drawerEditBtn').textContent = drawerEdit ? '完了' : '並べかえ・表示';
-    document.getElementById('drawerEditBtn').classList.toggle('on', drawerEdit);
+    gid('drawerEditBtn').textContent = drawerEdit ? '完了' : '並べかえ・表示';
+    gid('drawerEditBtn').classList.toggle('on', drawerEdit);
     document.querySelector('.drawer-footer').style.display = drawerEdit ? 'none' : '';
-    document.getElementById('drawer').classList.toggle('ed', drawerEdit);
+    gid('drawer').classList.toggle('ed', drawerEdit);
     if (drawerEdit) {
       nav.innerHTML =
         `<p class="dr-p">▲▼で並べかえ、スイッチで目次に出すかを決めます。かくしても、入力した内容は消えません。もう一度出したいときは、ここでスイッチをもどします。</p>` +
@@ -768,7 +1110,7 @@ if ('serviceWorker' in navigator) {
     });
   }
   let drawerEdit = false;
-  document.getElementById('drawerEditBtn').addEventListener('click', () => {
+  gid('drawerEditBtn').addEventListener('click', () => {
     drawerEdit = !drawerEdit;
     renderDrawer();
   });
@@ -806,8 +1148,7 @@ if ('serviceWorker' in navigator) {
       '<span class="pv-c">未着手</span> <span class="pv-c b">進行中</span> <span class="pv-c g">完了</span>',
     ],
   ];
-  const gid = (id) => document.getElementById(id);
-  document.getElementById('addCustomPageBtn').addEventListener('click', () => {
+  gid('addCustomPageBtn').addEventListener('click', () => {
     let lay = 'check';
     openModal(
       '新しいページを追加',
@@ -856,9 +1197,9 @@ if ('serviceWorker' in navigator) {
   }
 
   // Modal helpers
-  const modalBackdrop = document.getElementById('modalBackdrop');
-  const modalTitle = document.getElementById('modalTitle');
-  const modalBody = document.getElementById('modalBody');
+  const modalBackdrop = gid('modalBackdrop');
+  const modalTitle = gid('modalTitle');
+  const modalBody = gid('modalBody');
   function openModal(title, html) {
     modalTitle.textContent = title;
     modalBody.innerHTML = html;
@@ -869,7 +1210,7 @@ if ('serviceWorker' in navigator) {
     modalBackdrop.classList.remove('open');
     modalBody.innerHTML = '';
   }
-  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+  gid('modalCloseBtn').addEventListener('click', closeModal);
   modalBackdrop.addEventListener('click', (e) => {
     if (e.target === modalBackdrop) closeModal();
   });
@@ -912,7 +1253,7 @@ if ('serviceWorker' in navigator) {
             ? 'sheet'
             : 'wish'
           : currentPage;
-    let el = document.getElementById('pageHint');
+    let el = gid('pageHint');
     if (!el) {
       el = document.createElement('div');
       el.id = 'pageHint';
@@ -921,7 +1262,7 @@ if ('serviceWorker' in navigator) {
     if (helpKey !== k) helpOpen = false;
     helpKey = k;
     const can = isShown('hints') && !!PAGE_HINTS[k],
-      hb = document.getElementById('helpBtn');
+      hb = gid('helpBtn');
     hb.hidden = !can;
     hb.classList.toggle('on', can && helpOpen);
     hb.setAttribute('aria-expanded', String(can && helpOpen));
@@ -934,23 +1275,22 @@ if ('serviceWorker' in navigator) {
       drawHint();
     };
   }
-  // ---- 画面上の時計：iPhoneの時計を秒まで表示。画面を見ていないあいだは止める ----
+  // ===== 画面上の時計：iPhoneの時計を秒まで表示。画面を見ていないあいだは止める =====
   let clkTimer = 0,
     clkLast = '';
-  const clkW = ['日', '月', '火', '水', '木', '金', '土'];
+  const clkW = DOWN;
   function clkTick() {
     const d = new Date(),
       p = (n) => String(n).padStart(2, '0'),
       t = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     if (t === clkLast) return;
     clkLast = t;
-    document.getElementById('clkTime').textContent = t;
-    document.getElementById('clkDate').textContent =
-      `${d.getMonth() + 1}/${d.getDate()}（${clkW[d.getDay()]}）`;
+    gid('clkTime').textContent = t;
+    gid('clkDate').textContent = `${d.getMonth() + 1}/${d.getDate()}（${clkW[d.getDay()]}）`;
   }
   function applyClock() {
     const on = isShown('clock') && !document.hidden;
-    document.getElementById('clockBar').hidden = !isShown('clock');
+    gid('clockBar').hidden = !isShown('clock');
     document.documentElement.classList.toggle('clock-on', isShown('clock'));
     clearInterval(clkTimer);
     clkTimer = 0;
@@ -960,7 +1300,7 @@ if ('serviceWorker' in navigator) {
     }
   }
   document.addEventListener('visibilitychange', applyClock);
-  document.getElementById('clkHide').addEventListener('click', () => {
+  gid('clkHide').addEventListener('click', () => {
     state.settings.hidden = { ...(state.settings.hidden || {}), clock: true };
     saveState();
     applyClock();
@@ -968,7 +1308,7 @@ if ('serviceWorker' in navigator) {
   });
   applyClock();
 
-  document.getElementById('helpBtn').addEventListener('click', () => {
+  gid('helpBtn').addEventListener('click', () => {
     helpOpen = !helpOpen;
     drawHint();
     if (helpOpen) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -989,18 +1329,16 @@ if ('serviceWorker' in navigator) {
     else if (currentPage === 'settings') renderSettings();
   }
 
-  // =========================
-  // FEATURE 1: CALENDAR
-  // =========================
+  // ===== カレンダー =====
   function renderCalendarPage() {
-    document.getElementById('calShiftRow').style.display =
+    gid('calShiftRow').style.display =
       isShown('calShift') && menuOn('salary') && state.jobs.some((j) => j.status !== 'retired')
         ? 'flex'
         : 'none';
     renderReminders();
     gid('calCount').innerHTML = vacCard(true) + cdStrip();
-    document.getElementById('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
-    const grid = document.getElementById('calGrid');
+    gid('calMonthTitle').textContent = `${calYear}年 ${calMonth + 1}月`;
+    const grid = gid('calGrid');
     const firstDay = new Date(calYear, calMonth, 1).getDay();
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const prevDays = new Date(calYear, calMonth, 0).getDate();
@@ -1082,7 +1420,7 @@ if ('serviceWorker' in navigator) {
     return res;
   }
 
-  // ---- 授業・年収・バックアップの共通ヘルパー ----
+  // ===== 授業・年収・バックアップの共通ヘルパー =====
   function classesForDow(dow) {
     const pt = state.settings.periodTimes || DEFAULT_PERIOD_TIMES;
     return [1, 2, 3, 4, 5, 6]
@@ -1090,7 +1428,7 @@ if ('serviceWorker' in navigator) {
       .filter((x) => x.c && x.c.name);
   }
   function renderSelectedClasses() {
-    const el = document.getElementById('selectedDateClasses');
+    const el = gid('selectedDateClasses');
     if (!el) return;
     const cs = classesOn(selectedDate),
       nt = dayNote(selectedDate),
@@ -1235,7 +1573,7 @@ if ('serviceWorker' in navigator) {
     return lb && !isNaN(lb) ? Math.floor((Date.now() - lb.getTime()) / 86400000) : null;
   }
 
-  // ---- 毎日やることリスト ----
+  // ===== 毎日やることリスト =====
   const RT_BANDS = [
     ['morning', '🌅', '朝'],
     ['day', '☀️', '昼'],
@@ -1252,7 +1590,7 @@ if ('serviceWorker' in navigator) {
   ];
   let rtEdit = false,
     rtView = null; // rtView: 表示中の曜日（null＝今日）
-  const RT_W = ['日', '月', '火', '水', '木', '金', '土'],
+  const RT_W = DOWN,
     RT_ORDER = [1, 2, 3, 4, 5, 6, 0];
   // 曜日の指定（days がない＝毎日）
   const rtDays = (r) => {
@@ -1336,7 +1674,7 @@ if ('serviceWorker' in navigator) {
         .join('')}</div>`;
     });
     if (full && !editing && !preview) {
-      const W = ['日', '月', '火', '水', '木', '金', '土'];
+      const W = DOWN;
       h += `<div class="rt-week">${[6, 5, 4, 3, 2, 1, 0]
         .map((i) => {
           const d = rtDay(i),
@@ -1354,7 +1692,7 @@ if ('serviceWorker' in navigator) {
     else if (currentPage === 'routine') renderRoutinePage();
   }
   function renderRoutinePage() {
-    const el = document.getElementById('routineArea');
+    const el = gid('routineArea');
     if (!el) return;
     el.innerHTML = `<div class="card"><div class="rt-top"><div class="hm-date" style="font-size:18px;margin:0;white-space:nowrap">✅ 毎日やること</div>${rtList().length ? `<div class="rt-tools"><button type="button" class="btn btn-secondary btn-sm" data-rt="edit">${rtEdit ? '✔ 完了' : '✏️ 編集'}</button><button type="button" class="btn btn-primary btn-sm" data-rt="add">＋ 追加</button></div>` : ''}</div>${rtEdit && rtList().length ? '<div class="hm-sub" style="margin:0 0 8px">直したい項目をタップしてください</div>' : ''}${routineHtml(true)}</div><div class="hm-sub" style="padding:0 4px">「タスク」とは別のリストです。毎日でも、決まった曜日だけでも登録できます。日付が変わると、その日の曜日のリストに自動で切り替わり、チェックも最初に戻ります。</div>`;
     el.onclick = (e) => {
@@ -1471,11 +1809,11 @@ if ('serviceWorker' in navigator) {
     );
     document.querySelectorAll('[data-emo]').forEach((b) =>
       b.addEventListener('click', () => {
-        document.getElementById('rtIcon').value = b.dataset.emo;
+        gid('rtIcon').value = b.dataset.emo;
       })
     );
-    document.getElementById('rtSave').onclick = () => {
-      const name = document.getElementById('rtName').value.trim();
+    gid('rtSave').onclick = () => {
+      const name = gid('rtName').value.trim();
       if (!name) {
         alert('やることを入力してください');
         return;
@@ -1485,8 +1823,8 @@ if ('serviceWorker' in navigator) {
       const d = {
         name,
         days,
-        icon: document.getElementById('rtIcon').value.trim() || '✅',
-        band: document.getElementById('rtBand').value,
+        icon: gid('rtIcon').value.trim() || '✅',
+        band: gid('rtBand').value,
       };
       if (r) Object.assign(r, d);
       else rtList().push({ id: uid(), created: todayStr(), ...d });
@@ -1495,7 +1833,7 @@ if ('serviceWorker' in navigator) {
       rtRerender();
     };
     if (r)
-      document.getElementById('rtDel').onclick = () => {
+      gid('rtDel').onclick = () => {
         state.routines = rtList().filter((x) => x.id !== r.id);
         saveState();
         closeModal();
@@ -1503,14 +1841,14 @@ if ('serviceWorker' in navigator) {
       };
   }
 
-  // ---- 今日の画面 ----
+  // ===== 今日の画面 =====
   function renderHome() {
-    const el = document.getElementById('homeArea');
+    const el = gid('homeArea');
     if (!el) return;
     const now = new Date(),
       tS = fmtDate(now),
       dow = now.getDay(),
-      W = ['日', '月', '火', '水', '木', '金', '土'];
+      W = DOWN;
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const lim = Number(state.settings.reminderDays ?? 3),
       parts = [];
@@ -1519,6 +1857,11 @@ if ('serviceWorker' in navigator) {
     h.push(
       `<div class="hm-date">${now.getMonth() + 1}月${now.getDate()}日（${W[dow]}）</div><div class="hm-sub row"><span>今日やることのまとめです</span><button class="hm-more" data-hm="edit">表示を編集 ›</button></div>`
     );
+
+    if (np.on && np.err)
+      h.push(
+        `<div class="hm-bk warn">🔔 ${esc(npErrText())}<br><button class="btn btn-secondary btn-sm" data-hm="notify">通知の設定を開く</button></div>`
+      );
 
     hk = 'vac';
     h.push(vacCard(false));
@@ -1664,7 +2007,13 @@ if ('serviceWorker' in navigator) {
     h.push(evCard('今日の予定', getEventsForDate(tS), '今日の予定はありません'));
 
     hk = 'tomorrow';
-    h.push(evCard(`明日の予定<small class="text-muted">${mdw(tm1)}</small>`, getEventsForDate(tm1), '明日の予定はありません'));
+    h.push(
+      evCard(
+        `明日の予定<small class="text-muted">${mdw(tm1)}</small>`,
+        getEventsForDate(tm1),
+        '明日の予定はありません'
+      )
+    );
 
     hk = 'task';
     const todayD = new Date(tS + 'T00:00:00'),
@@ -1827,6 +2176,10 @@ if ('serviceWorker' in navigator) {
         rtClick(t, true);
         return;
       }
+      if (d.hm === 'notify') {
+        openNotify();
+        return;
+      }
       if (d.hm === 'edit') {
         openHomeEdit();
         return;
@@ -1895,8 +2248,8 @@ if ('serviceWorker' in navigator) {
           '今月の目標金額',
           `<div class="form-group"><label class="form-label">1か月に稼ぎたい金額（円）</label><input type="number" inputmode="numeric" id="goalIn" class="form-control" value="${state.settings.monthGoal || ''}" placeholder="例: 80000"></div><p class="text-muted" style="margin-bottom:10px">空欄で保存すると目標なしになります。</p><button class="btn btn-primary btn-block" id="goalSave">保存</button>`
         );
-        document.getElementById('goalSave').addEventListener('click', () => {
-          state.settings.monthGoal = Math.max(0, Number(document.getElementById('goalIn').value) || 0);
+        gid('goalSave').addEventListener('click', () => {
+          state.settings.monthGoal = Math.max(0, Number(gid('goalIn').value) || 0);
           saveState();
           closeModal();
           renderHome();
@@ -1925,7 +2278,7 @@ if ('serviceWorker' in navigator) {
 
   let soonAll = false;
   function renderReminders() {
-    const banner = document.getElementById('reminderBanner');
+    const banner = gid('reminderBanner');
     const daysLimit = Number(state.settings.reminderDays ?? 3);
     const now = new Date();
     now.setHours(0, 0, 0, 0);
@@ -2024,7 +2377,7 @@ if ('serviceWorker' in navigator) {
   }
 
   function renderSelectedDateList() {
-    const st = document.getElementById('selectedDateTitle'),
+    const st = gid('selectedDateTitle'),
       hn = window.mykaleHoliday(selectedDate);
     st.textContent = `${mdw(selectedDate)}の予定・ToDo`;
     if (hn) {
@@ -2033,9 +2386,9 @@ if ('serviceWorker' in navigator) {
       chip.textContent = '🎌 ' + hn;
       st.appendChild(chip);
     }
-    const list = document.getElementById('selectedDateList');
+    const list = gid('selectedDateList');
     const items = getEventsForDate(selectedDate);
-    document.getElementById('selectedDateCount').textContent = `${items.length}件`;
+    gid('selectedDateCount').textContent = `${items.length}件`;
     renderSelectedClasses();
     if (!items.length) {
       list.innerHTML = `<div class="empty-state">この日の予定はありません</div>`;
@@ -2098,7 +2451,7 @@ if ('serviceWorker' in navigator) {
     });
   }
 
-  document.getElementById('calPrevBtn').addEventListener('click', () => {
+  gid('calPrevBtn').addEventListener('click', () => {
     calMonth--;
     if (calMonth < 0) {
       calMonth = 11;
@@ -2106,7 +2459,7 @@ if ('serviceWorker' in navigator) {
     }
     renderCalendarPage();
   });
-  document.getElementById('calNextBtn').addEventListener('click', () => {
+  gid('calNextBtn').addEventListener('click', () => {
     calMonth++;
     if (calMonth > 11) {
       calMonth = 0;
@@ -2114,20 +2467,20 @@ if ('serviceWorker' in navigator) {
     }
     renderCalendarPage();
   });
-  document.getElementById('calTodayBtn').addEventListener('click', () => {
+  gid('calTodayBtn').addEventListener('click', () => {
     const n = new Date();
     calYear = n.getFullYear();
     calMonth = n.getMonth();
     selectedDate = todayStr();
     renderCalendarPage();
   });
-  document.getElementById('openAddEventBtn').addEventListener('click', () => openEventModal(null));
+  gid('openAddEventBtn').addEventListener('click', () => openEventModal(null));
 
   function initMultiPicker() {
-    const box = document.getElementById('evMulti'),
-      hid = document.getElementById('evExtraDates');
+    const box = gid('evMulti'),
+      hid = gid('evExtraDates');
     if (!box || !hid) return;
-    const baseEl = document.getElementById('evDate');
+    const baseEl = gid('evDate');
     const sel = new Set();
     const b0 = new Date((baseEl.value || selectedDate) + 'T00:00:00');
     let cy = b0.getFullYear(),
@@ -2138,7 +2491,7 @@ if ('serviceWorker' in navigator) {
         bd = baseEl.value;
       let h =
         `<div class="mp-head"><button type="button" data-mp="-1">◀</button><b>${cy}年${cm + 1}月</b><button type="button" data-mp="1">▶</button></div><div class="mp-grid">` +
-        ['日', '月', '火', '水', '木', '金', '土'].map((d) => `<div class="mp-w">${d}</div>`).join('') +
+        DOWN.map((d) => `<div class="mp-w">${d}</div>`).join('') +
         '<div></div>'.repeat(f);
       for (let d = 1; d <= n; d++) {
         const k = fmtDate(new Date(cy, cm, d));
@@ -2268,26 +2621,25 @@ if ('serviceWorker' in navigator) {
     openModal(ev ? '予定を編集' : cdNew ? '大事な予定を追加' : '予定・ToDo・シフトを追加', html);
     // 実際の勤務の欄（既存のシフトだけ）。勤務先がないときはかくす
     let evAct = null;
-    if (ev && document.getElementById('evActW')) {
+    if (ev && gid('evActW')) {
       const tmpEv = () => ({
           ...ev,
-          startTime: document.getElementById('evStart').value,
-          endTime: document.getElementById('evEnd').value,
+          startTime: gid('evStart').value,
+          endTime: gid('evEnd').value,
         }),
-        jobNow = () => jobById(document.getElementById('evJobId').value);
-      evAct = actBind(document.getElementById('evActW'), tmpEv, jobNow);
-      const vis = () => (document.getElementById('evActW').style.display = jobNow() ? '' : 'none');
+        jobNow = () => jobById(gid('evJobId').value);
+      evAct = actBind(gid('evActW'), tmpEv, jobNow);
+      const vis = () => (gid('evActW').style.display = jobNow() ? '' : 'none');
       vis();
-      document.getElementById('evJobId').addEventListener('change', vis);
+      gid('evJobId').addEventListener('change', vis);
     }
     initMultiPicker();
     bindCd(ev);
-    const toShift = document.getElementById('evToShift');
-    if (toShift)
-      toShift.addEventListener('click', () => openShiftOn(document.getElementById('evDate').value));
+    const toShift = gid('evToShift');
+    if (toShift) toShift.addEventListener('click', () => openShiftOn(gid('evDate').value));
 
     let chosenColor = selColor;
-    const catSel = document.getElementById('evCategory');
+    const catSel = gid('evCategory');
     catSel.addEventListener('change', () => {
       if (catSel.value === 'バイト') setEvColor('#ef4444');
       else if (catSel.value === '部活') setEvColor('#8b5cf6');
@@ -2307,7 +2659,7 @@ if ('serviceWorker' in navigator) {
 
     state.eventTemplates = Array.isArray(state.eventTemplates) ? state.eventTemplates : [];
     const drawTpl = () => {
-      const box = document.getElementById('evTplList');
+      const box = gid('evTplList');
       box.innerHTML = state.eventTemplates.length
         ? state.eventTemplates
             .map(
@@ -2318,7 +2670,7 @@ if ('serviceWorker' in navigator) {
         : '<span style="font-size:12px;color:var(--text-sub)">まだありません。入力後、下の「テンプレートに保存」で登録できます。</span>';
     };
     drawTpl();
-    document.getElementById('evTplList').addEventListener('click', (e) => {
+    gid('evTplList').addEventListener('click', (e) => {
       const use = e.target.closest('[data-tpl]'),
         del = e.target.closest('[data-tpl-del]');
       if (del) {
@@ -2330,29 +2682,29 @@ if ('serviceWorker' in navigator) {
       if (!use) return;
       const t = state.eventTemplates.find((x) => x.id === use.dataset.tpl);
       if (!t) return;
-      document.getElementById('evTitle').value = t.title;
-      document.getElementById('evStart').value = t.startTime || '';
-      document.getElementById('evEnd').value = t.endTime || '';
-      document.getElementById('evCategory').value = t.category;
-      document.getElementById('evJobId').value = state.jobs.some((j) => j.id === t.jobId) ? t.jobId : '';
+      gid('evTitle').value = t.title;
+      gid('evStart').value = t.startTime || '';
+      gid('evEnd').value = t.endTime || '';
+      gid('evCategory').value = t.category;
+      gid('evJobId').value = state.jobs.some((j) => j.id === t.jobId) ? t.jobId : '';
       setEvColor(t.color || chosenColor);
     });
-    document.getElementById('saveTplBtn').addEventListener('click', () => {
-      const title = document.getElementById('evTitle').value.trim();
+    gid('saveTplBtn').addEventListener('click', () => {
+      const title = gid('evTitle').value.trim();
       if (!title) {
         alert('タイトルを入力してから保存してください');
         return;
       }
-      const st = document.getElementById('evStart').value,
-        en = document.getElementById('evEnd').value;
+      const st = gid('evStart').value,
+        en = gid('evEnd').value;
       state.eventTemplates.push({
         id: uid(),
         name: title + (st ? ' ' + st + (en ? '〜' + en : '') : ''),
         title,
         startTime: st,
         endTime: en,
-        category: document.getElementById('evCategory').value,
-        jobId: document.getElementById('evJobId').value,
+        category: gid('evCategory').value,
+        jobId: gid('evJobId').value,
         color: chosenColor,
       });
       if (state.eventTemplates.length > 12) state.eventTemplates.shift();
@@ -2360,18 +2712,18 @@ if ('serviceWorker' in navigator) {
       drawTpl();
     });
 
-    document.getElementById('saveEvBtn').addEventListener('click', () => {
-      const title = document.getElementById('evTitle').value.trim();
-      const baseDate = document.getElementById('evDate').value;
+    gid('saveEvBtn').addEventListener('click', () => {
+      const title = gid('evTitle').value.trim();
+      const baseDate = gid('evDate').value;
       if (!title || !baseDate) {
         alert('タイトルと日付を入力してください');
         return;
       }
-      const targetDate = document.getElementById('evTargetDate').value;
-      const startTime = document.getElementById('evStart').value;
-      const endTime = document.getElementById('evEnd').value;
-      const category = document.getElementById('evCategory').value;
-      const jobId = document.getElementById('evJobId').value;
+      const targetDate = gid('evTargetDate').value;
+      const startTime = gid('evStart').value;
+      const endTime = gid('evEnd').value;
+      const category = gid('evCategory').value;
+      const jobId = gid('evJobId').value;
 
       if (category === 'バイト' && !jobId) {
         if (!confirm('勤務先が未選択のため、給料計算には反映されません。このまま保存しますか？')) return;
@@ -2398,7 +2750,7 @@ if ('serviceWorker' in navigator) {
         });
       } else {
         const dates = new Set([baseDate]);
-        const weekly = Math.max(1, Math.min(52, Number(document.getElementById('evWeekly').value || 1)));
+        const weekly = Math.max(1, Math.min(52, Number(gid('evWeekly').value || 1)));
         const weeklyList = [];
         for (let i = 1; i < weekly; i++) {
           const dn = new Date(baseDate + 'T00:00:00');
@@ -2411,14 +2763,14 @@ if ('serviceWorker' in navigator) {
           }
           weeklyList.push({ date: fmtDate(dn), target: tg });
         }
-        const repeat = Math.max(1, Math.min(31, Number(document.getElementById('evRepeatDays').value || 1)));
+        const repeat = Math.max(1, Math.min(31, Number(gid('evRepeatDays').value || 1)));
         const d0 = new Date(baseDate + 'T00:00:00');
         for (let i = 1; i < repeat; i++) {
           const dn = new Date(d0);
           dn.setDate(d0.getDate() + i);
           dates.add(fmtDate(dn));
         }
-        (document.getElementById('evExtraDates').value || '').split(',').forEach((s) => {
+        (gid('evExtraDates').value || '').split(',').forEach((s) => {
           const tr = s.trim();
           if (/^\d{4}-\d{2}-\d{2}$/.test(tr)) dates.add(tr);
         });
@@ -2496,7 +2848,8 @@ if ('serviceWorker' in navigator) {
   function icsAlarm(lead, minutesOfDay, allDay, title) {
     if (lead === 'none') return [];
     let trig;
-    if (lead === 'eve') trig = '-PT' + (minutesOfDay + 4 * 60) + 'M'; // 前日20時＝当日0時の4時間前
+    if (lead === 'eve')
+      trig = '-PT' + (minutesOfDay + 4 * 60) + 'M'; // 前日20時＝当日0時の4時間前
     else if (allDay)
       trig = lead === 'day' ? '-PT15H' : 'PT9H'; // 終日: 前日21時でなく前日9時/当日9時
     else if (lead === 'day') trig = '-PT' + (minutesOfDay + 15 * 60) + 'M';
@@ -2607,7 +2960,9 @@ if ('serviceWorker' in navigator) {
     lines.push('END:VCALENDAR');
     return { text: lines.join('\r\n'), count };
   }
-  document.getElementById('exportIcsBtn').addEventListener('click', () => {
+  gid('exportIcsBtn').addEventListener('click', () => openNotify());
+  gid('npOpen').addEventListener('click', () => openNotify());
+  function openIcs() {
     const st = state.settings;
     const lead = (st.icsEve && st.icsLead) || 'eve', // はじめは前日20時。選び直したら、それを覚える
       train = st.icsTrain !== false;
@@ -2621,10 +2976,10 @@ if ('serviceWorker' in navigator) {
       <button class="btn btn-primary btn-block" id="icsGo">カレンダーに送る</button>
       <p class="text-muted" style="margin-top:10px">送ったあと、表示される画面で「カレンダーに追加」を押してください。</p>`
     );
-    document.getElementById('icsGo').addEventListener('click', async () => {
+    gid('icsGo').addEventListener('click', async () => {
       const opt = {
-        lead: document.getElementById('icsLead').value,
-        train: document.getElementById('icsTrain').checked,
+        lead: gid('icsLead').value,
+        train: gid('icsTrain').checked,
       };
       st.icsLead = opt.lead;
       st.icsEve = true;
@@ -2632,7 +2987,7 @@ if ('serviceWorker' in navigator) {
       saveState();
       const r = buildIcs(opt);
       if (!r.count) {
-        document.getElementById('icsGo').textContent = '送れる予定がありません（今日以降の未完了の予定なし）';
+        gid('icsGo').textContent = '送れる予定がありません（今日以降の未完了の予定なし）';
         return;
       }
       const file = new File([r.text], 'mycale_schedule.ics', { type: 'text/calendar' });
@@ -2655,22 +3010,20 @@ if ('serviceWorker' in navigator) {
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       closeModal();
     });
-  });
+  }
 
-  // =========================
-  // FEATURE 2: TIMETABLE
-  // =========================
-  document.getElementById('toggleSatBtn').addEventListener('click', () => {
+  // ===== 時間割 =====
+  gid('toggleSatBtn').addEventListener('click', () => {
     state.settings.showSat = !state.settings.showSat;
     saveState();
     renderTimetable();
   });
-  document.getElementById('toggle6thBtn').addEventListener('click', () => {
+  gid('toggle6thBtn').addEventListener('click', () => {
     state.settings.show6th = !state.settings.show6th;
     saveState();
     renderTimetable();
   });
-  document.getElementById('editPeriodTimesBtn').addEventListener('click', () => {
+  gid('editPeriodTimesBtn').addEventListener('click', () => {
     const pt = state.settings.periodTimes || DEFAULT_PERIOD_TIMES;
     const html =
       [1, 2, 3, 4, 5, 6]
@@ -2684,11 +3037,10 @@ if ('serviceWorker' in navigator) {
         )
         .join('') + `<button class="btn btn-primary btn-block" id="savePtBtn">保存する</button>`;
     openModal('時限の時刻を編集', html);
-    document.getElementById('savePtBtn').addEventListener('click', () => {
+    gid('savePtBtn').addEventListener('click', () => {
       state.settings.periodTimes = {};
       for (let p = 1; p <= 6; p++) {
-        state.settings.periodTimes[p] =
-          document.getElementById(`pt_${p}`).value.trim() || DEFAULT_PERIOD_TIMES[p];
+        state.settings.periodTimes[p] = gid(`pt_${p}`).value.trim() || DEFAULT_PERIOD_TIMES[p];
       }
       saveState();
       closeModal();
@@ -2704,7 +3056,7 @@ if ('serviceWorker' in navigator) {
     }
     gid('ttClassBtn').style.display =
       cat() && cat().courses.some((c) => c.g && c.g.startsWith(state.settings.ttYear + '年')) ? '' : 'none';
-    const sel = document.getElementById('ttSelector'),
+    const sel = gid('ttSelector'),
       ty = state.settings.ttYear,
       tt = state.settings.ttTerm;
     sel.innerHTML =
@@ -2728,10 +3080,8 @@ if ('serviceWorker' in navigator) {
       saveState();
       renderTimetable();
     };
-    document.getElementById('toggleSatBtn').textContent =
-      `土曜: ${state.settings.showSat ? '表示中' : '非表示'}`;
-    document.getElementById('toggle6thBtn').textContent =
-      `6限: ${state.settings.show6th ? '表示中' : '非表示'}`;
+    gid('toggleSatBtn').textContent = `土曜: ${state.settings.showSat ? '表示中' : '非表示'}`;
+    gid('toggle6thBtn').textContent = `6限: ${state.settings.show6th ? '表示中' : '非表示'}`;
     const pt = state.settings.periodTimes || DEFAULT_PERIOD_TIMES;
 
     const days = state.settings.showSat ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
@@ -2769,7 +3119,7 @@ if ('serviceWorker' in navigator) {
       html += `</tr>`;
     }
     html += `</tbody>`;
-    const table = document.getElementById('ttTable');
+    const table = gid('ttTable');
     table.innerHTML = html;
     table.querySelectorAll('[data-tt-key]').forEach((td) => {
       td.addEventListener('click', () => {
@@ -2826,15 +3176,15 @@ if ('serviceWorker' in navigator) {
       });
     });
 
-    document.getElementById('saveClsBtn').addEventListener('click', () => {
-      const name = document.getElementById('clsName').value.trim();
+    gid('saveClsBtn').addEventListener('click', () => {
+      const name = gid('clsName').value.trim();
       if (!name) {
         alert('講義名を入力してください');
         return;
       }
-      const teacher = document.getElementById('clsTeacher').value.trim();
-      const room = document.getElementById('clsRoom').value.trim();
-      const maxAbsences = Math.max(1, Math.min(15, Number(document.getElementById('clsMaxAbs').value || 5)));
+      const teacher = gid('clsTeacher').value.trim();
+      const room = gid('clsRoom').value.trim();
+      const maxAbsences = Math.max(1, Math.min(15, Number(gid('clsMaxAbs').value || 5)));
       const code = gid('clsCode').value;
       if (existing) Object.assign(existing, { code, name, teacher, room, color: chosen, maxAbsences });
       else
@@ -2995,7 +3345,7 @@ if ('serviceWorker' in navigator) {
     modalBody
       .querySelectorAll('[data-tab]')
       .forEach((b) => b.addEventListener('click', () => openClassDetailModal(key, b.dataset.tab)));
-    document.getElementById('editClsInfoBtn').addEventListener('click', () => openEditClassModal(key));
+    gid('editClsInfoBtn').addEventListener('click', () => openEditClassModal(key));
     const ccb = gid('clsCreditBtn');
     if (ccb)
       ccb.addEventListener('click', () =>
@@ -3004,7 +3354,7 @@ if ('serviceWorker' in navigator) {
             newTake(cls.name, ttKey())
         )
       );
-    document.getElementById('delClsBtn').addEventListener('click', () => {
+    gid('delClsBtn').addEventListener('click', () => {
       if (!confirm('この授業と出欠記録を削除しますか？')) return;
       delete state.timetable[key];
       saveState();
@@ -3019,8 +3369,8 @@ if ('serviceWorker' in navigator) {
           box.addEventListener('click', () => openAttPickerModal(key, Number(box.dataset.attNum)))
         );
     } else if (activeTab === 'todo') {
-      document.getElementById('addClsTodoBtn').addEventListener('click', () => {
-        const text = document.getElementById('clsTodoInput').value.trim();
+      gid('addClsTodoBtn').addEventListener('click', () => {
+        const text = gid('clsTodoInput').value.trim();
         if (!text) return;
         cls.todos.unshift({ id: uid(), text, done: false });
         saveState();
@@ -3044,8 +3394,8 @@ if ('serviceWorker' in navigator) {
         })
       );
     } else if (activeTab === 'memo') {
-      document.getElementById('addClsMemoBtn').addEventListener('click', () => {
-        const text = document.getElementById('clsMemoInput').value.trim();
+      gid('addClsMemoBtn').addEventListener('click', () => {
+        const text = gid('clsMemoInput').value.trim();
         if (!text) return;
         cls.memos.unshift({ id: uid(), text, date: todayStr() });
         saveState();
@@ -3099,7 +3449,7 @@ if ('serviceWorker' in navigator) {
       </div>
     `;
     openModal(`第${num}回 の出欠を記録`, html);
-    const dIn = document.getElementById('attDateInput');
+    const dIn = gid('attDateInput');
     const hint = () => {
       const v = dIn.value,
         hol = v && window.mykaleHoliday(v);
@@ -3107,9 +3457,7 @@ if ('serviceWorker' in navigator) {
         !rec.date && guess && v === guess
           ? `第${prev}回（${mdw(cls.attendance[prev].date)}）の${num - prev === 1 ? '1週間後' : `${num - prev}週間後`}を入れました。`
           : '';
-      document.getElementById('attHint').textContent = (
-        why + (hol ? ` この日は祝日（${hol}）です。` : '')
-      ).trim();
+      gid('attHint').textContent = (why + (hol ? ` この日は祝日（${hol}）です。` : '')).trim();
     };
     hint();
     dIn.addEventListener('change', hint);
@@ -3132,9 +3480,7 @@ if ('serviceWorker' in navigator) {
     );
   }
 
-  // =========================
-  // FEATURE 3: SALARY & WALLS
-  // =========================
+  // ===== 給料・年収の壁 =====
   function calcShiftPay(startStr, endStr, job, date) {
     const [sh, sm] = startStr.split(':').map(Number);
     const [eh, em] = endStr.split(':').map(Number);
@@ -3273,7 +3619,7 @@ if ('serviceWorker' in navigator) {
     };
   }
 
-  // ---- 実際の出勤・退勤（ev.act = { in, out } または { absent: true }） ----
+  // ===== 実際の出勤・退勤（ev.act = { in, out } または { absent: true }） =====
   const toMin = (t) => {
       const [h, m] = t.split(':').map(Number);
       return h * 60 + m;
@@ -3339,7 +3685,7 @@ if ('serviceWorker' in navigator) {
     return L.join('・') || (f.in && f.out ? '予定どおり' : '');
   }
 
-  // ---- 締め日・支給日。1回の支給ごとに「いつからいつまでの勤務が、いつ支給されるか」を決める ----
+  // ===== 締め日・支給日。1回の支給ごとに「いつからいつまでの勤務が、いつ支給されるか」を決める =====
   const dNum = (ds) => Math.round(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 864e5),
     nDate = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
   const lastOf = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate(),
@@ -3413,7 +3759,7 @@ if ('serviceWorker' in navigator) {
   let hrMode = 'w',
     hrOff = 0;
   function renderHoursCard(totalAll) {
-    const el = document.getElementById('hoursCard');
+    const el = gid('hoursCard');
     if (!el) return;
     const fmtH = (h) => {
       const m = Math.round(Math.abs(h) * 60);
@@ -3503,7 +3849,7 @@ if ('serviceWorker' in navigator) {
       .querySelectorAll('#page-salary [data-sp]')
       .forEach((d) => (d.style.display = d.dataset.sp === k ? '' : 'none'));
   }
-  document.getElementById('salTabs').addEventListener('click', (e) => {
+  gid('salTabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-st]');
     if (b) showSalTab(b.dataset.st);
   });
@@ -3513,17 +3859,17 @@ if ('serviceWorker' in navigator) {
     if (!salOpened) {
       // すでに入力がある人には、最初から開いて見せる
       salOpened = true;
-      document.getElementById('otherWrap').open = (state.otherIncomes || []).length > 0;
-      document.getElementById('manualWrap').open = state.manualIncomes.length > 0;
+      gid('otherWrap').open = (state.otherIncomes || []).length > 0;
+      gid('manualWrap').open = state.manualIncomes.length > 0;
     }
     renderShiftQuick();
     renderActual();
-    document.getElementById('wallTitle').textContent = `ほかの壁もまとめて見る（${salaryYear}年分）`;
-    document.getElementById('wallRule').textContent = wallDefsForYear(salaryYear)
+    gid('wallTitle').textContent = `ほかの壁もまとめて見る（${salaryYear}年分）`;
+    gid('wallRule').textContent = wallDefsForYear(salaryYear)
       ? `${WALL_DATA_CHECKED.slice(0, 4)}年${Number(WALL_DATA_CHECKED.slice(5, 7))}月時点の制度で計算しています${salaryYear > Number(WALL_DATA_CHECKED.slice(0, 4)) ? `（${salaryYear}年分も同じ制度として計算）` : ''}。制度は毎年変わることがあるので、年が変わったら確認してください。`
       : '';
 
-    const yearSel = document.getElementById('salaryYearSelect');
+    const yearSel = gid('salaryYearSelect');
     const curY = new Date().getFullYear();
     yearSel.innerHTML = Array.from({ length: 52 }, (_, i) => curY - 1 + i)
       .map((y) => `<option value="${y}" ${y === salaryYear ? 'selected' : ''}>${y}年</option>`)
@@ -3559,11 +3905,11 @@ if ('serviceWorker' in navigator) {
     const totalTrans = transByM.slice(1).reduce((a, b) => a + b, 0);
     const totalAll = totalWage + totalTrans;
 
-    document.getElementById('annualTotalIncome').textContent = yen(totalAll + oth.rest);
-    document.getElementById('annualBreakdown').textContent =
+    gid('annualTotalIncome').textContent = yen(totalAll + oth.rest);
+    gid('annualBreakdown').textContent =
       `給与(税判定) ${yen(totalWage)} ＋ 交通費 ${yen(totalTrans)}${oth.L.some((x) => x.tx !== 'wage') ? ` ＋ バイト以外 ${yen(oth.rest)}` : ''}`;
 
-    const allGrid = document.getElementById('allMonthsGrid');
+    const allGrid = gid('allMonthsGrid');
     allGrid.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
       .map((m) => {
         const sum = wagesByM[m] + transByM[m] + othByM[m];
@@ -3578,7 +3924,7 @@ if ('serviceWorker' in navigator) {
       const b = e.target.closest('[data-inc]');
       if (b) openIncome({ m: Number(b.dataset.inc) });
     };
-    document.getElementById('incOpen').onclick = () => openIncome({});
+    gid('incOpen').onclick = () => openIncome({});
 
     document.querySelectorAll('#wallPresets .chip').forEach((ch) => {
       ch.classList.toggle('active', ch.dataset.preset === state.settings.wallPreset);
@@ -3591,7 +3937,7 @@ if ('serviceWorker' in navigator) {
       };
     });
 
-    const cbArea = document.getElementById('wallCheckboxArea');
+    const cbArea = gid('wallCheckboxArea');
     cbArea.innerHTML = (wallDefsForYear(salaryYear) || [])
       .map(
         (w) => `
@@ -3626,7 +3972,7 @@ if ('serviceWorker' in navigator) {
   }
   // バイト画面の一番上：今月・今年・次の壁まで
   function renderSalSum(totalWage, totalAll) {
-    const el = document.getElementById('salSum');
+    const el = gid('salSum');
     if (!el) return;
     const Y = salaryYear,
       td = todayStr(),
@@ -3664,7 +4010,7 @@ if ('serviceWorker' in navigator) {
     };
   }
   function renderWallsOnly(totalWage, totalAll) {
-    const list = document.getElementById('wallsDisplayList');
+    const list = gid('wallsDisplayList');
     const defs = wallDefsForYear(salaryYear);
     if (!defs) {
       list.innerHTML = '<div class="empty-state">この年の制度は未確認です。国税庁などでご確認ください</div>';
@@ -3702,13 +4048,13 @@ if ('serviceWorker' in navigator) {
       `<p class="text-muted" style="margin-top:8px;">※金額は${WALL_DATA_CHECKED}時点の目安です。最新情報は国税庁・お住まいの自治体・健康保険組合等でご確認ください。</p>`;
   }
 
-  document.getElementById('toggleWallConfigBtn').addEventListener('click', () => {
-    const a = document.getElementById('wallCheckboxArea');
+  gid('toggleWallConfigBtn').addEventListener('click', () => {
+    const a = gid('wallCheckboxArea');
     a.style.display = a.style.display === 'none' ? 'block' : 'none';
   });
 
   function renderJobsList() {
-    const el = document.getElementById('jobsList');
+    const el = gid('jobsList');
     if (!state.jobs.length) {
       el.innerHTML = `<div class="empty-state">勤務先が未登録です</div>`;
       return;
@@ -3735,7 +4081,7 @@ if ('serviceWorker' in navigator) {
     );
   }
 
-  document.getElementById('openAddJobBtn').addEventListener('click', () => openJobModal(null));
+  gid('openAddJobBtn').addEventListener('click', () => openJobModal(null));
   function openJobModal(editId) {
     const j = editId ? state.jobs.find((x) => x.id === editId) : null;
     const jobCol = (j && j.color) || freeJobColor();
@@ -3856,14 +4202,14 @@ if ('serviceWorker' in navigator) {
     bindRates(j);
     document.querySelectorAll('#jobColors [data-jc]').forEach((b) =>
       b.addEventListener('click', () => {
-        document.getElementById('jobColorVal').value = b.dataset.jc;
+        gid('jobColorVal').value = b.dataset.jc;
         document
           .querySelectorAll('#jobColors [data-jc]')
           .forEach((x) => x.classList.toggle('selected', x === b));
       })
     );
     const payForm = () => {
-      const g = (id) => document.getElementById(id).value,
+      const g = (id) => gid(id).value,
         d = (v, a, b, z) => Math.max(a, Math.min(b, Math.round(Number(v)) || z));
       return {
         payCycle: Number(g('jobCycle')),
@@ -3877,7 +4223,7 @@ if ('serviceWorker' in navigator) {
       };
     };
     const upd = () => {
-      const g = (id) => document.getElementById(id),
+      const g = (id) => gid(id),
         t = { id: j ? j.id : '-', ...payForm() },
         c = t.payCycle > 0;
       g('jobMonthly').style.display = c ? 'none' : '';
@@ -3903,13 +4249,13 @@ if ('serviceWorker' in navigator) {
       'jobPayTiming',
       'jobPayDay',
     ].forEach((id) => {
-      const e = document.getElementById(id);
+      const e = gid(id);
       e.addEventListener('input', upd);
       e.addEventListener('change', upd);
     });
     upd();
-    document.getElementById('saveJobBtn').addEventListener('click', () => {
-      const name = document.getElementById('jobName').value.trim();
+    gid('saveJobBtn').addEventListener('click', () => {
+      const name = gid('jobName').value.trim();
       if (!name) {
         alert('勤務先名を入力してください');
         return;
@@ -3925,28 +4271,28 @@ if ('serviceWorker' in navigator) {
       }
       const data = {
         name,
-        status: document.getElementById('jobStatus').value,
+        status: gid('jobStatus').value,
         rates: readRates(),
         hourlyRate: rateOn({ rates: readRates() }, todayStr()),
-        holPrem: Number(document.getElementById('jobHolPrem').value || 0),
-        holPremType: document.getElementById('jobHolType').value,
+        holPrem: Number(gid('jobHolPrem').value || 0),
+        holPremType: gid('jobHolType').value,
         holDays: Object.fromEntries(
           [...document.querySelectorAll('[data-hp]')].map((x) => [x.dataset.hp, x.checked])
         ),
-        breakRule: document.getElementById('jobBreakRule').value,
-        otUnit: Number(document.getElementById('jobOtUnit').value) || 1,
-        earlyPaid: document.getElementById('jobEarly').value === '1',
-        ot8: document.getElementById('jobOt8').checked,
-        nightBonusRate: Number(document.getElementById('jobNight').value || 25),
-        nightFrom: Number(document.getElementById('jobNightFrom').value || 22),
-        nightTo: Number(document.getElementById('jobNightTo').value || 5),
-        allowAmt: Number(document.getElementById('jobAllowAmt').value || 0),
-        allowFrom: Number(document.getElementById('jobAllowFrom').value || 17),
-        allowTo: Number(document.getElementById('jobAllowTo').value || 22),
-        transport: Number(document.getElementById('jobTrans').value || 0),
+        breakRule: gid('jobBreakRule').value,
+        otUnit: Number(gid('jobOtUnit').value) || 1,
+        earlyPaid: gid('jobEarly').value === '1',
+        ot8: gid('jobOt8').checked,
+        nightBonusRate: Number(gid('jobNight').value || 25),
+        nightFrom: Number(gid('jobNightFrom').value || 22),
+        nightTo: Number(gid('jobNightTo').value || 5),
+        allowAmt: Number(gid('jobAllowAmt').value || 0),
+        allowFrom: Number(gid('jobAllowFrom').value || 17),
+        allowTo: Number(gid('jobAllowTo').value || 22),
+        transport: Number(gid('jobTrans').value || 0),
         ...pf,
-        color: document.getElementById('jobColorVal').value,
-        notify: document.getElementById('jobNotify').value,
+        color: gid('jobColorVal').value,
+        notify: gid('jobNotify').value,
       };
       if (j && j.color && j.color !== data.color) {
         // 勤務先の色を変えたら、同じ色だった登録済み・下書きシフトもそろえる
@@ -3966,7 +4312,7 @@ if ('serviceWorker' in navigator) {
     });
   }
 
-  // ---- 収入の明細（支給日ごと） ----
+  // ===== 収入の明細（支給日ごと） =====
   const mdS = (ds) => `${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))}`;
   function openIncome(o) {
     let m = o.m || 0,
@@ -4150,10 +4496,10 @@ if ('serviceWorker' in navigator) {
     };
   }
 
-  // ---- バイト以外の収入 ----
+  // ===== バイト以外の収入 =====
   let oiAll = false;
   function renderOther() {
-    const el = document.getElementById('otherCard');
+    const el = gid('otherCard');
     if (!el) return;
     const o = otherSum(salaryYear),
       L = o.L.slice().sort((a, b) => b.date.localeCompare(a.date)),
@@ -4295,7 +4641,7 @@ if ('serviceWorker' in navigator) {
   }
 
   function renderManualIncomeList() {
-    const el = document.getElementById('manualIncomeList');
+    const el = gid('manualIncomeList');
     const items = state.manualIncomes.filter((mi) => Number(mi.year) === salaryYear);
     if (!items.length) {
       el.innerHTML = `<div class="empty-state">手入力データはありません</div>`;
@@ -4323,7 +4669,7 @@ if ('serviceWorker' in navigator) {
     );
   }
 
-  document.getElementById('openAddManualIncomeBtn').addEventListener('click', () => {
+  gid('openAddManualIncomeBtn').addEventListener('click', () => {
     const html = `
       <div class="form-row">
         <div class="form-group">
@@ -4346,18 +4692,18 @@ if ('serviceWorker' in navigator) {
       <button class="btn btn-primary btn-block" id="saveMiBtn">追加する</button>
     `;
     openModal('過去月給料を手入力', html);
-    document.getElementById('saveMiBtn').addEventListener('click', () => {
-      const amount = Number(document.getElementById('miAmount').value || 0);
+    gid('saveMiBtn').addEventListener('click', () => {
+      const amount = Number(gid('miAmount').value || 0);
       if (!amount) {
         alert('金額を入力してください');
         return;
       }
       state.manualIncomes.push({
         id: uid(),
-        year: Number(document.getElementById('miYear').value),
-        month: Number(document.getElementById('miMonth').value),
+        year: Number(gid('miYear').value),
+        month: Number(gid('miMonth').value),
         amount,
-        memo: document.getElementById('miMemo').value.trim(),
+        memo: gid('miMemo').value.trim(),
       });
       saveState();
       closeModal();
@@ -4365,9 +4711,7 @@ if ('serviceWorker' in navigator) {
     });
   });
 
-  // =========================
-  // FEATURE 4: SHOPPING
-  // =========================
+  // ===== 準備・買い物メモ =====
   const SHOP_CATS = [
     ['buy', '🛒', '買い物'],
     ['bag', '🎒', '持ち物'],
@@ -4376,25 +4720,25 @@ if ('serviceWorker' in navigator) {
   ];
   let shopFilter = 'all';
   const shopCat = (it) => SHOP_CATS.find((c) => c[0] === it.cat) || SHOP_CATS[3];
-  document.getElementById('shopCatInput').innerHTML = SHOP_CATS.map(
+  gid('shopCatInput').innerHTML = SHOP_CATS.map(
     (c) => `<option value="${c[0]}">${c[1]} ${c[2]}</option>`
   ).join('');
-  document.getElementById('addShopBtn').addEventListener('click', () => {
-    const title = document.getElementById('shopTitleInput').value.trim();
+  gid('addShopBtn').addEventListener('click', () => {
+    const title = gid('shopTitleInput').value.trim();
     if (!title) return;
-    const date = document.getElementById('shopDateInput').value;
+    const date = gid('shopDateInput').value;
     state.shopping.unshift({
       id: uid(),
       title,
       date,
-      cat: document.getElementById('shopCatInput').value,
+      cat: gid('shopCatInput').value,
       done: false,
     });
-    document.getElementById('shopTitleInput').value = '';
+    gid('shopTitleInput').value = '';
     saveState();
     renderShopping();
   });
-  document.getElementById('shClearBtn').addEventListener('click', () => {
+  gid('shClearBtn').addEventListener('click', () => {
     const n = state.shopping.filter((x) => x.done).length;
     if (!n) return;
     if (!confirm('完了済みの' + n + '件を削除しますか？')) return;
@@ -4407,9 +4751,9 @@ if ('serviceWorker' in navigator) {
     const todayS = fmtDate(new Date()),
       lim = fmtDate(new Date(Date.now() + 3 * 86400000));
     const open = state.shopping.filter((x) => !x.done);
-    document.getElementById('shStats').innerHTML =
+    gid('shStats').innerHTML =
       `<div class="sh-stat">未完了<b>${open.length}</b></div><div class="sh-stat w">期限3日以内<b>${open.filter((x) => x.date && x.date <= lim).length}</b></div><div class="sh-stat g">完了済み<b>${state.shopping.length - open.length}</b></div>`;
-    const chips = document.getElementById('shChips');
+    const chips = gid('shChips');
     chips.innerHTML = [['all', 'すべて']]
       .concat(SHOP_CATS.map((c) => [c[0], c[2]]))
       .map(([k, l]) => `<button class="sh-chip ${shopFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`)
@@ -4421,7 +4765,7 @@ if ('serviceWorker' in navigator) {
         renderShopping();
       }
     };
-    const el = document.getElementById('shopList');
+    const el = gid('shopList');
     const list = state.shopping
       .filter((x) => shopFilter === 'all' || shopCat(x)[0] === shopFilter)
       .sort(
@@ -4467,12 +4811,10 @@ if ('serviceWorker' in navigator) {
     );
   }
 
-  // =========================
-  // FEATURE 5: LINKS (URL validated)
-  // =========================
+  // ===== リンク集 =====
   function renderLinks() {
-    const grid = document.getElementById('linksGrid'),
-      guide = document.getElementById('linkGuide');
+    const grid = gid('linksGrid'),
+      guide = gid('linkGuide');
     if (!state.links.length) guide.open = true; // まだ1件もない人には、使い方を開いて見せる
     grid.innerHTML = state.links
       .map((l) => {
@@ -4501,7 +4843,7 @@ if ('serviceWorker' in navigator) {
       })
     );
   }
-  document.getElementById('openAddLinkBtn').addEventListener('click', () => openLinkModal(null));
+  gid('openAddLinkBtn').addEventListener('click', () => openLinkModal(null));
   function openLinkModal(editId) {
     const l = editId ? state.links.find((x) => x.id === editId) : null;
     const html = `
@@ -4517,9 +4859,9 @@ if ('serviceWorker' in navigator) {
       <button class="btn btn-primary btn-block" id="saveLnkBtn">保存する</button>
     `;
     openModal(l ? 'リンクを編集' : 'リンクを追加', html);
-    document.getElementById('saveLnkBtn').addEventListener('click', () => {
-      const title = document.getElementById('lnkTitle').value.trim();
-      let url = document.getElementById('lnkUrl').value.trim();
+    gid('saveLnkBtn').addEventListener('click', () => {
+      const title = gid('lnkTitle').value.trim();
+      let url = gid('lnkUrl').value.trim();
       if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url; // 「example.com」だけでも保存できるように
       if (!title) {
         alert('名前を入力してください');
@@ -4533,14 +4875,14 @@ if ('serviceWorker' in navigator) {
         l.title = title;
         l.url = url;
       } else state.links.push({ id: uid(), title, url });
-      if (!l && state.links.length === 1) document.getElementById('linkGuide').open = false;
+      if (!l && state.links.length === 1) gid('linkGuide').open = false;
       saveState();
       closeModal();
       renderLinks();
     });
   }
 
-  // ---- 目次ページのレイアウト ----
+  // ===== 目次ページのレイアウト =====
   const t2m = (x) => {
     const m = /^(\d{1,2}):(\d{2})/.exec(x || '');
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -4807,15 +5149,13 @@ if ('serviceWorker' in navigator) {
       navigateTo('calendar');
       return;
     }
-    const area = document.getElementById('customLayoutArea'),
+    const area = gid('customLayoutArea'),
       lay = cp.layout || 'check';
     area.onclick = area.oninput = area.onchange = null;
     renderLayout(cp, lay, area);
   }
 
-  // =========================
-  // FEATURE 6: SETTINGS (Summary + 2x2 Bento Tiles + Switchable Panel)
-  // =========================
+  // ===== 設定 =====
   function updateSettingsTabUI() {
     document.querySelectorAll('#settingsTiles .bento-tile').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.settingTab === currentSettingTab);
@@ -4825,7 +5165,7 @@ if ('serviceWorker' in navigator) {
     });
   }
 
-  document.getElementById('settingsTiles').addEventListener('click', (e) => {
+  gid('settingsTiles').addEventListener('click', (e) => {
     const tile = e.target.closest('.bento-tile');
     if (!tile) return;
     currentSettingTab = tile.dataset.settingTab;
@@ -4839,19 +5179,17 @@ if ('serviceWorker' in navigator) {
     const days = Number(state.settings.reminderDays ?? 3);
     const hasLock = Boolean(state.settings.passcodeHash);
 
-    document.getElementById('settingsSummarySub').textContent =
+    gid('settingsSummarySub').textContent =
       `${colorName} / 通知${days}日前 / ロック${hasLock ? 'ON' : 'OFF'}`;
-    document.getElementById('tileColorVal').textContent = colorName;
-    document.getElementById('tileNotifyVal').textContent = `${days}日前から`;
-    document.getElementById('tileLockVal').textContent = hasLock ? '設定済み' : '未設定';
-    document.getElementById('passcodeStatusText').textContent = hasLock
-      ? '現在：設定済み（4桁ロック有効）'
-      : '現在：未設定';
+    gid('tileColorVal').textContent = colorName;
+    gid('tileNotifyVal').textContent = `${days}日前から`;
+    gid('tileLockVal').textContent = hasLock ? '設定済み' : '未設定';
+    gid('passcodeStatusText').textContent = hasLock ? '現在：設定済み（4桁ロック有効）' : '現在：未設定';
 
-    drawViewOpts(document.getElementById('viewOptBox'));
+    drawViewOpts(gid('viewOptBox'));
     drawMenuPanel();
     applyMenu();
-    const grid = document.getElementById('themeColorGrid');
+    const grid = gid('themeColorGrid');
     const cg = colorDots(curHex, 'data-theme', { deep: true });
     grid.innerHTML = cg.html;
     grid.classList.toggle('more', cg.open);
@@ -4867,7 +5205,7 @@ if ('serviceWorker' in navigator) {
       })
     );
 
-    const rSel = document.getElementById('reminderDaysSelect');
+    const rSel = gid('reminderDaysSelect');
     rSel.innerHTML = Array.from({ length: 14 }, (_, i) => i + 1)
       .map(
         (n) => `
@@ -4884,7 +5222,7 @@ if ('serviceWorker' in navigator) {
     updateSettingsTabUI();
   }
 
-  document.getElementById('setPasscodeBtn').addEventListener('click', async () => {
+  gid('setPasscodeBtn').addEventListener('click', async () => {
     const pin = prompt('新しい4桁の数字パスコードを入力してください');
     if (pin === null) return;
     if (!/^\d{4}$/.test(pin)) {
@@ -4896,7 +5234,7 @@ if ('serviceWorker' in navigator) {
     renderSettings();
     alert('パスコードを設定しました');
   });
-  document.getElementById('clearPasscodeBtn').addEventListener('click', () => {
+  gid('clearPasscodeBtn').addEventListener('click', () => {
     if (!state.settings.passcodeHash) return;
     if (!confirm('パスコードロックを解除しますか？')) return;
     state.settings.passcodeHash = '';
@@ -4905,7 +5243,7 @@ if ('serviceWorker' in navigator) {
   });
 
   function buildBackupJson() {
-    const copy = JSON.parse(JSON.stringify(state));
+    const copy = clone(state);
     if (copy.settings) {
       copy.settings.passcodeHash = '';
       delete copy.settings.passcode;
@@ -4914,7 +5252,7 @@ if ('serviceWorker' in navigator) {
   }
 
   function updateBackupInfo() {
-    const el = document.getElementById('backupInfo');
+    const el = gid('backupInfo');
     if (!el) return;
     const a = backupAgeDays();
     el.innerHTML =
@@ -4925,8 +5263,21 @@ if ('serviceWorker' in navigator) {
           : `✅ 最後に書き出した日：${a === 0 ? '今日' : a + '日前'}`) +
       (localStorage.getItem('mycale_prerestore')
         ? '<br><button type="button" class="btn btn-secondary btn-sm" id="undoRestoreBtn" style="margin-top:6px">直前の復元を取り消す</button>'
+        : '') +
+      (localStorage.getItem(BROKEN_KEY)
+        ? '<br><button type="button" class="btn btn-secondary btn-sm" id="brokenBtn" style="margin-top:6px">読みこめなかったデータを書き出す</button>'
         : '');
-    const u = document.getElementById('undoRestoreBtn');
+    const br = gid('brokenBtn');
+    if (br)
+      br.onclick = () => {
+        const a = document.createElement('a'),
+          url = URL.createObjectURL(new Blob([localStorage.getItem(BROKEN_KEY)], { type: 'text/plain' }));
+        a.href = url;
+        a.download = `マイカレ_読みこめなかったデータ_${todayStr()}.txt`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      };
+    const u = gid('undoRestoreBtn');
     if (u)
       u.onclick = () => {
         if (!confirm('復元する前のデータに戻しますか？（今のデータは上書きされます）')) return;
@@ -4944,7 +5295,7 @@ if ('serviceWorker' in navigator) {
   function restoreFrom(raw) {
     try {
       const parsed = JSON.parse(raw);
-      if (typeof parsed !== 'object' || !parsed) throw new Error();
+      if (!isObj(parsed) || !('settings' in parsed || 'events' in parsed)) throw new Error();
       const arrs = [
         'events',
         'jobs',
@@ -4971,51 +5322,13 @@ if ('serviceWorker' in navigator) {
         throw new Error();
       }
 
-      if (parsed.settings && 'passcode' in parsed.settings) {
-        delete parsed.settings.passcode;
-      }
-
       try {
         localStorage.setItem('mycale_prerestore', JSON.stringify(state));
-      } catch (e) {}
-      const base = defaultState();
-      const currentPassHash = state.settings.passcodeHash;
-      const jobs = Array.isArray(parsed.jobs)
-        ? parsed.jobs.map((j) => ({ ...j, breakRule: j.breakRule || 'legal' }))
-        : [];
-
-      state = {
-        ...base,
-        ...parsed,
-        jobs,
-        settings: {
-          ...base.settings,
-          ...(parsed.settings || {}),
-          selectedWalls:
-            parsed.settings && Array.isArray(parsed.settings.selectedWalls)
-              ? migrateWalls(parsed.settings.selectedWalls)
-              : [...base.settings.selectedWalls],
-          passcodeHash: (parsed.settings && parsed.settings.passcodeHash) || currentPassHash || '',
-          periodTimes: {
-            ...DEFAULT_PERIOD_TIMES,
-            ...((parsed.settings && parsed.settings.periodTimes) || {}),
-          },
-        },
-      };
-      // 古いバックアップでも時間割・学年学期が壊れないよう整える
-      state.settings.ttYear = Number(state.settings.ttYear) || 2;
-      state.settings.ttTerm = state.settings.ttTerm || 'autumn';
-      if (!state.ttSets || typeof state.ttSets !== 'object') state.ttSets = {};
-      const tk = ttKey();
-      if (state.ttSets[tk] && typeof state.ttSets[tk] === 'object') state.timetable = state.ttSets[tk];
-      else {
-        state.timetable = state.timetable && typeof state.timetable === 'object' ? state.timetable : {};
-        state.ttSets[tk] = state.timetable;
-      }
-      if (!Array.isArray(state.customPages)) state.customPages = [];
-      if (!Array.isArray(state.routines)) state.routines = [];
-      if (!state.routineLog || typeof state.routineLog !== 'object' || Array.isArray(state.routineLog))
-        state.routineLog = {};
+      } catch {}
+      const pass = state.settings.passcodeHash,
+        next = normalizeState(parsed);
+      next.settings.passcodeHash = next.settings.passcodeHash || pass || '';
+      state = next;
       bdSel.value = String(state.settings.backupDays ?? 7);
       saveState();
       applyTheme();
@@ -5029,7 +5342,7 @@ if ('serviceWorker' in navigator) {
     }
   }
   // Init
-  const bdSel = document.getElementById('backupDaysSel');
+  const bdSel = gid('backupDaysSel');
   bdSel.value = String(state.settings.backupDays ?? 7);
   bdSel.addEventListener('change', () => {
     state.settings.backupDays = Number(bdSel.value);
@@ -5057,7 +5370,6 @@ if ('serviceWorker' in navigator) {
     ['60', '1時間前'],
     ['day', '前日の朝9時'],
   ];
-  const DOWN = ['日', '月', '火', '水', '木', '金', '土'];
   let jv = { view: 'wish', jobId: null, tab: 'wish', wk: null, ym: '', msg: '' };
   const hhmm2m = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
   function jobDefaults(j) {
@@ -5258,7 +5570,7 @@ if ('serviceWorker' in navigator) {
       <div class="jv-h" style="margin-top:14px">営業時間（曜日ごと）</div><p class="text-muted">中休みなどは「休憩」で複数追加できます。定休日の曜日は設定をオフにしてください。</p>${rows}`;
   }
   function renderJobsPage() {
-    const el = document.getElementById('jobsArea');
+    const el = gid('jobsArea');
     if (!el) return;
     const j = jobById(jv.jobId);
     if (!j) {
@@ -5375,7 +5687,7 @@ if ('serviceWorker' in navigator) {
       ${drafts.length ? `<div class="jv-bar"><button class="btn btn-primary btn-block" data-a="regAll">📅 下書き${drafts.length}件をカレンダーに登録</button></div>` : ''}
       <button class="jv-fab" data-a="addShift" aria-label="シフトを追加">＋</button>`;
   }
-  // ---- シフト希望表（提出用） ----
+  // ===== シフト希望表（提出用） =====
   function sheetData(j) {
     j.wishSheet = j.wishSheet || {};
     return (j.wishSheet[jv.sheetYm] = j.wishSheet[jv.sheetYm] || {});
@@ -5471,12 +5783,12 @@ if ('serviceWorker' in navigator) {
       if (currentPage !== 'settings') renderCurrentPage();
     };
   }
-  document.getElementById('calViewBtn').addEventListener('click', () => {
+  gid('calViewBtn').addEventListener('click', () => {
     openModal(
       '表示の切り替え',
       '<p class="text-muted">オフにしても、登録したデータは消えません。設定の「表示」からも変えられます。</p><div id="voBox"></div>'
     );
-    drawViewOpts(document.getElementById('voBox'));
+    drawViewOpts(gid('voBox'));
   });
 
   // ===== シフト登録（時間テンプレート＋予定を見ながら日付を選ぶ） =====
@@ -5621,13 +5933,13 @@ if ('serviceWorker' in navigator) {
       <div id="smSave"></div><div id="smCol"></div><div id="smCal"></div><div id="smDay"></div><div id="smBar" class="sm-bar"></div></div>`
     );
     modalBody.scrollTop = 0;
-    const root = document.getElementById('smRoot');
+    const root = gid('smRoot');
     root.addEventListener('click', (e) => {
       const t = e.target.closest('[data-s]');
       if (t) smAction(t);
     });
     ['smS', 'smE'].forEach((id) =>
-      document.getElementById(id).addEventListener('input', (e) => {
+      gid(id).addEventListener('input', (e) => {
         sm[id === 'smS' ? 'start' : 'end'] = e.target.value;
         smDraw();
       })
@@ -5645,7 +5957,7 @@ if ('serviceWorker' in navigator) {
     if (!sm.edit) sm.color = t.color || j.color || JOB_COLORS[0];
   }
   function smSaveRow(open) {
-    document.getElementById('smSave').innerHTML = open
+    gid('smSave').innerHTML = open
       ? `<div class="sm-save"><input type="text" id="smName" class="form-control" maxlength="12" placeholder="名前（例：早番）"><button type="button" class="btn btn-primary" data-s="tplSave">保存</button></div>`
       : `<button type="button" class="sm-link" data-s="tplOpen">⭐ この時間をテンプレートに保存</button>`;
   }
@@ -5655,13 +5967,13 @@ if ('serviceWorker' in navigator) {
       tp = shiftTplsOf(j),
       ok = sm.start && sm.end,
       own = tp.some((t) => t.kind === 'own');
-    document.getElementById('smTop').innerHTML =
+    gid('smTop').innerHTML =
       (js.length > 1 && !sm.edit
         ? `<div class="jv-chips sm-jobs">${js.map((x) => `<button type="button" class="${x.id === j.id ? 'on' : ''}" data-s="job" data-id="${x.id}"><i class="jb-dot" style="background:${x.color || '#3b82f6'}"></i> ${esc(x.name)}</button>`).join('')}</div>`
         : `<div class="sm-one"><i class="jb-dot" style="background:${j.color || '#3b82f6'}"></i> <b>${esc(j.name)}</b></div>`) +
       `<div class="sm-h"><span>① 時間（タップで入力）</span>${own ? `<button type="button" class="sm-link" data-s="tplDel">${sm.del ? '完了' : '編集'}</button>` : ''}</div>
       <div class="sm-tpls">${tp.map((t, i) => (sm.del && t.kind === 'own' ? `<button type="button" class="del" data-s="tplRm" data-id="${t.id}" aria-label="${esc(t.name)}を削除"><small>${esc(t.name)}</small><b>× 削除</b></button>` : `<button type="button" class="${t.start === sm.start && t.end === sm.end ? 'on' : ''}" data-s="tpl" data-i="${i}"><small>${t.color ? `<i class="sm-c" style="background:${t.color}"></i>` : ''}${esc(t.name)}</small><b>${t.start}〜${t.end}</b></button>`)).join('')}</div>`;
-    document.getElementById('smCol').innerHTML =
+    gid('smCol').innerHTML =
       `<button type="button" class="sm-colb" data-s="pal" aria-expanded="${sm.pal}"><i style="background:${sm.color}"></i><span>シフトの色</span><b>${sm.pal ? '閉じる' : '変更 ›'}</b></button>` +
       (sm.pal
         ? `<div style="margin-bottom:10px">${colorGrid('smPal', sm.color, 'data-c', { base: JOB_COLORS.map((h) => ({ hex: h, name: h })) }).replace(/data-c=/g, 'data-s="col" data-c=')}</div>
@@ -5702,7 +6014,7 @@ if ('serviceWorker' in navigator) {
           ''
         )}${its.length > 2 ? `<small>+${its.length - 2}</small>` : cl && its.length < 2 ? `<small>授業${cl}</small>` : ''}</button>`;
     }
-    document.getElementById('smCal').innerHTML =
+    gid('smCal').innerHTML =
       `<div class="sm-h"><span>② 日付${sm.edit ? '' : '（何日でも選べます）'}</span></div>
       <div class="sm-nav"><button type="button" data-s="mv" data-d="-1" aria-label="前の月">◀</button><b>${Y}年${M}月</b><button type="button" data-s="mv" data-d="1" aria-label="次の月">▶</button></div><div class="sm-grid">${c}</div>${sm.edit ? '' : '<p class="text-muted sm-tip">曜日をタップすると、その曜日をまとめて選べます</p>'}`;
     // その日の予定・重なり
@@ -5714,7 +6026,7 @@ if ('serviceWorker' in navigator) {
               dayEventHits(ds, sm.start, sm.end, skip).length || dayClassHits(ds, sm.start, sm.end).length
           )
       : [];
-    document.getElementById('smDay').innerHTML =
+    gid('smDay').innerHTML =
       (sm.focus
         ? `<div class="sm-day"><div class="sm-dt">${dayLabel(sm.focus)}の予定</div>${dayAgendaHtml(sm.focus, skip)}</div>`
         : '') +
@@ -5734,7 +6046,7 @@ if ('serviceWorker' in navigator) {
       p = ok ? calcShiftPay(sm.start, sm.end, j, [...sm.dates].sort()[0]) : null,
       sum = ok ? [...sm.dates].reduce((q, x) => q + calcShiftPay(sm.start, sm.end, j, x).total, 0) : 0,
       can = n && ok && sm.start !== sm.end;
-    document.getElementById('smBar').innerHTML =
+    gid('smBar').innerHTML =
       `<div class="sm-sum">${p ? `<b>${n}日</b>・1日${Math.round(p.workHours * 100) / 100}h・見込み<b>${yen(sum)}</b>` : '時間を入力してください'}</div>
       <div class="sm-btns">${sm.edit ? '' : `<button type="button" class="btn btn-secondary" data-s="draft" ${can ? '' : 'disabled'}>下書き</button>`}<button type="button" class="btn btn-primary" data-s="reg" ${can ? '' : 'disabled'}>${sm.edit ? '保存する' : n ? `${n}日ぶんを登録` : '日付を選んでください'}</button></div>`;
   }
@@ -5742,8 +6054,8 @@ if ('serviceWorker' in navigator) {
     const a = t.dataset.s,
       j = jobById(sm.jobId);
     const setT = () => {
-      document.getElementById('smS').value = sm.start;
-      document.getElementById('smE').value = sm.end;
+      gid('smS').value = sm.start;
+      gid('smE').value = sm.end;
     };
     if (a === 'job') {
       sm.jobId = t.dataset.id;
@@ -5769,13 +6081,13 @@ if ('serviceWorker' in navigator) {
       smDraw();
     } else if (a === 'tplOpen') {
       smSaveRow(true);
-      document.getElementById('smName').focus();
+      gid('smName').focus();
     } else if (a === 'tplSave') {
       if (!sm.start || !sm.end) {
         toast('時間を入力してください');
         return;
       }
-      const name = document.getElementById('smName').value.trim() || 'シフト';
+      const name = gid('smName').value.trim() || 'シフト';
       j.shiftTpls = (j.shiftTpls || []).filter(
         (x) => !(x.name === name && x.start === sm.start && x.end === sm.end)
       );
@@ -5922,8 +6234,8 @@ if ('serviceWorker' in navigator) {
   }
   // バイト画面のいちばん上に出す「シフト」カード
   function renderShiftQuick() {
-    const el = document.getElementById('shiftQuick'),
-      fab = document.getElementById('salaryFab');
+    const el = gid('shiftQuick'),
+      fab = gid('salaryFab');
     if (!el) return;
     const js = activeJobs(),
       ym = todayStr().slice(0, 7);
@@ -5947,7 +6259,7 @@ if ('serviceWorker' in navigator) {
             .join('')
         : '<div class="text-muted">勤務先を登録すると、ここからすぐにシフトを入れられます。</div>');
   }
-  document.getElementById('shiftQuick').addEventListener('click', (e) => {
+  gid('shiftQuick').addEventListener('click', (e) => {
     const t = e.target.closest('[data-q]');
     if (!t) return;
     const q = t.dataset.q,
@@ -5958,9 +6270,9 @@ if ('serviceWorker' in navigator) {
       window.scrollTo(0, 0);
     }
   });
-  document.getElementById('salaryFab').addEventListener('click', () => openShift());
-  document.getElementById('calShiftBtn').addEventListener('click', () => openShiftOn(selectedDate));
-  document.getElementById('calTableBtn').addEventListener('click', () => goShiftTable(selectedDate));
+  gid('salaryFab').addEventListener('click', () => openShift());
+  gid('calShiftBtn').addEventListener('click', () => openShiftOn(selectedDate));
+  gid('calTableBtn').addEventListener('click', () => goShiftTable(selectedDate));
   function setPath(o, path, val) {
     const k = path.split('.');
     let c = o;
@@ -6022,7 +6334,7 @@ if ('serviceWorker' in navigator) {
       re();
     } else if (a === 'applyHours') {
       const src = wk.hours[d];
-      for (let x = 0; x < 7; x++) wk.hours[x] = JSON.parse(JSON.stringify(src));
+      for (let x = 0; x < 7; x++) wk.hours[x] = clone(src);
       re();
     } else if (a === 'save' || a === 'make') {
       Object.assign(
@@ -6130,7 +6442,7 @@ if ('serviceWorker' in navigator) {
         }, 1500);
       };
       const fb = () => {
-        const ta = document.getElementById('sheetOut');
+        const ta = gid('sheetOut');
         ta.removeAttribute('readonly');
         ta.select();
         try {
@@ -6219,7 +6531,7 @@ if ('serviceWorker' in navigator) {
     return path.split('.').reduce((c, k) => c[k], o);
   }
   (function initJobsPage() {
-    const el = document.getElementById('jobsArea');
+    const el = gid('jobsArea');
     if (!el) return;
     el.addEventListener('click', (e) => {
       const t = e.target.closest('[data-a]');
@@ -6229,10 +6541,10 @@ if ('serviceWorker' in navigator) {
       const j = jobById(jv.jobId);
       if (!j || jv.view !== 'wish' || jv.tab !== 'wish') return;
       const x = wishEstimate(j, jv.wk),
-        v = document.getElementById('jvEst');
+        v = gid('jvEst');
       if (v) {
         v.textContent = yen(x.income);
-        document.getElementById('jvEstS').textContent =
+        gid('jvEstS').textContent =
           `月${x.days}日・1日約${Math.round(x.avgH * 10) / 10}h・深夜／手当込みで計算。実際は予定・空き枠により変わります。`;
       }
     };
@@ -6245,7 +6557,7 @@ if ('serviceWorker' in navigator) {
         if (x) {
           x[f] = t.value;
           saveState();
-          document.getElementById('sheetOut').value = sheetText(j0);
+          gid('sheetOut').value = sheetText(j0);
         }
         return;
       }
@@ -6841,7 +7153,6 @@ if ('serviceWorker' in navigator) {
     ],
     '合格・不合格': [GP('合格', '', true, '', 'p1'), GP('不合格', '', false, '', 'f1')],
   };
-  const clone = (x) => JSON.parse(JSON.stringify(x));
   function crData() {
     const c = (state.credits = state.credits && typeof state.credits === 'object' ? state.credits : {});
     if (!Array.isArray(c.takes)) c.takes = [];
@@ -9056,9 +9367,9 @@ if ('serviceWorker' in navigator) {
         renderCommute(cp, area);
       } else if (a === 'add') openTrip(cp, null);
       else if (a === 'edit') openTrip(cp, t);
-      else if (a === 'copy') openTrip(cp, null, { ...JSON.parse(JSON.stringify(t)), id: '' });
+      else if (a === 'copy') openTrip(cp, null, { ...clone(t), id: '' });
       else if (a === 'back') {
-        const x = JSON.parse(JSON.stringify(t));
+        const x = clone(t);
         x.id = '';
         x.goal = { type: 'time', label: '帰宅', time: '', place: '', period: x.goal.period };
         x.wake = x.leave = x.prep = '';
@@ -9071,7 +9382,7 @@ if ('serviceWorker' in navigator) {
   let te = null;
   function openTrip(cp, t, preset) {
     const base = t
-      ? JSON.parse(JSON.stringify(t))
+      ? clone(t)
       : preset || {
           id: '',
           days: cmTab === 'date' ? [] : [Number(cmTab)],
@@ -9948,7 +10259,7 @@ if ('serviceWorker' in navigator) {
       toast(`${n}コマを時間割に登録しました`);
     };
   }
-  document.getElementById('ttPhotoBtn').addEventListener('click', openTtPhoto);
+  gid('ttPhotoBtn').addEventListener('click', openTtPhoto);
 
   // ===== 閲覧・書き出し（見るだけの画面／PDF・画像で保存） =====
   const PW = 794,
@@ -10620,7 +10931,7 @@ if ('serviceWorker' in navigator) {
     window.scrollTo(0, 0);
   }
   function renderViewPage() {
-    const el = document.getElementById('viewArea'),
+    const el = gid('viewArea'),
       ks = vwKinds();
     if (!ks.some((k) => k[0] === vw.kind)) vw.kind = 'cal';
     vw.ym = vw.ym || todayStr().slice(0, 7);
@@ -10656,7 +10967,7 @@ if ('serviceWorker' in navigator) {
   async function vwDraw(cp) {
     const seq = ++vw.seq,
       k = vw.kind,
-      box = document.getElementById('vwPages');
+      box = gid('vwPages');
     try {
       const pages = cp
           ? vwCustom(cp)
@@ -10696,7 +11007,7 @@ if ('serviceWorker' in navigator) {
       box.innerHTML = vw.urls
         .map((u, i) => `<img src="${u}" alt="${esc(label)} ${i + 1}ページ目" data-z="${i}">`)
         .join('');
-      document.getElementById('vwImg').disabled = document.getElementById('vwPdf').disabled = false;
+      gid('vwImg').disabled = gid('vwPdf').disabled = false;
     } catch (err) {
       if (seq === vw.seq)
         box.innerHTML = '<div class="empty-state">表示を作れませんでした。もう一度開いてください。</div>';
@@ -10775,7 +11086,7 @@ if ('serviceWorker' in navigator) {
     else down();
   }
   (function initView() {
-    const el = document.getElementById('viewArea');
+    const el = gid('viewArea');
     el.addEventListener('change', (e) => {
       const t = e.target;
       if (t.id === 'vwKind') vw.kind = t.value;
@@ -10808,7 +11119,7 @@ if ('serviceWorker' in navigator) {
         z.querySelector('button').onclick = () => z.remove();
       }
     });
-    document.getElementById('viewBtn').addEventListener('click', openView);
+    gid('viewBtn').addEventListener('click', openView);
   })();
 
   // ===== 年収の壁チェック（ひとつの壁に絞って見る） =====
@@ -10835,7 +11146,7 @@ if ('serviceWorker' in navigator) {
     return M;
   }
   function renderWallFocus() {
-    const el = document.getElementById('wallFocus');
+    const el = gid('wallFocus');
     if (!el) return;
     const defs = wallDefsForYear(salaryYear),
       nav = `<div class="wf-nav"><button data-wf="prev">◀</button><b>${salaryYear}年</b><button data-wf="next">▶</button></div>`;
@@ -10923,7 +11234,7 @@ if ('serviceWorker' in navigator) {
                 draw();
               })
           );
-          document.getElementById('pkOk').onclick = () => {
+          gid('pkOk').onclick = () => {
             S.focusWall = sel;
             S.focusTrans = x.basis === 'si';
             saveState();
@@ -11061,7 +11372,7 @@ if ('serviceWorker' in navigator) {
     m.content = t.v['--bg'] || '#f3f4f6';
   }
   function renderThemeGrid() {
-    const g = document.getElementById('themeGrid');
+    const g = gid('themeGrid');
     if (!g) return;
     const cur = state.settings.skin || 'default';
     const all = [['auto', { n: '季節おまかせ', e: '🗓️', v: THEMES[seasonTheme()].v }]].concat(
@@ -11089,12 +11400,34 @@ if ('serviceWorker' in navigator) {
   renderThemeGrid();
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-  } catch (e) {}
+  } catch {}
   applyTheme();
   initLock();
   applyMenu();
   renderCurrentPage();
-  if (!checkShareLink() && FIRST_RUN) openSetup(true);
+  if (loadBroken)
+    alert(
+      '保存データを読みこめませんでした。読めなかったデータは消さずに残してあります。設定の「データ移行」から、バックアップで復元するか、そのデータを書き出してください。'
+    );
+  else if (!checkShareLink() && FIRST_RUN) openSetup(true);
+  npLater();
+
+  // アプリを開いたまま日付が変わったら、「今日」を進める（前の日のまま予定を入れてしまうのを防ぐ）
+  let dayNow = todayStr();
+  function checkDay() {
+    const t = todayStr();
+    if (t === dayNow || document.hidden) return;
+    const old = dayNow;
+    dayNow = t;
+    if (selectedDate === old && !modalBackdrop.classList.contains('open')) selectedDate = t;
+    if (calYear === Number(old.slice(0, 4)) && calMonth === Number(old.slice(5, 7)) - 1) {
+      calYear = Number(t.slice(0, 4));
+      calMonth = Number(t.slice(5, 7)) - 1;
+    }
+    if (['home', 'routine', 'calendar'].includes(currentPage)) renderCurrentPage();
+  }
+  setInterval(checkDay, 20000);
+  document.addEventListener('visibilitychange', checkDay);
 })();
 
 // 最後まで読みこめた印（index.html が確認する）

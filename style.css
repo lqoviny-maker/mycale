@@ -312,32 +312,6 @@ body {
 }
 
 /* Reminder Banner */
-.reminder-banner {
-  background: #fff7ed;
-  border: 1px solid #fdba74;
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 12px;
-}
-.reminder-title {
-  font-size: 13px;
-  font-weight: 800;
-  color: #c2410c;
-  margin-bottom: 6px;
-}
-.reminder-item {
-  font-size: 13px;
-  color: #7c2d12;
-  padding: 4px 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 1px dashed #fed7aa;
-}
-.reminder-overdue {
-  color: #dc2626;
-  font-weight: 800;
-}
 
 /* Calendar */
 .cal-header {
@@ -539,14 +513,7 @@ body {
   vertical-align: middle !important;
   cursor: default !important;
 }
-.tt-period-num {
-  font-size: 14px;
-  font-weight: 800;
-}
-.tt-period-time {
-  font-size: 9px;
-  color: var(--text-sub);
-}
+
 .tt-class-card {
   height: 100%;
   border-radius: 8px;
@@ -967,10 +934,7 @@ body {
   border-radius: 6px;
   font-weight: 700;
 }
-.badge-active {
-  background: #dcfce7;
-  color: #166534;
-}
+
 .badge-retired {
   background: #e5e7eb;
   color: #4b5563;
@@ -1215,15 +1179,6 @@ body {
   color: var(--text-sub);
   font-size: 12px;
 }
-.cp-row {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.cp-row input {
-  flex: 1;
-  min-width: 0;
-}
 
 .form-control[type='time'],
 .form-control[type='date'] {
@@ -1381,38 +1336,6 @@ body {
 }
 .cp-col .cp-card {
   background: var(--card);
-}
-.cp-trip {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
-  margin-bottom: 10px;
-}
-.cp-big {
-  background: var(--primary-light);
-  border-radius: 10px;
-  padding: 8px;
-  text-align: center;
-  font-size: 13px;
-}
-.cp-big b {
-  font-size: 24px;
-}
-.cp-leg {
-  background: var(--bg);
-  border-radius: 8px;
-  padding: 8px;
-  margin: 4px 0;
-  font-size: 14px;
-}
-.cp-tr {
-  font-size: 12px;
-  color: var(--text-sub);
-  padding: 2px 8px;
-}
-.cp-goal {
-  font-weight: 700;
-  margin: 6px 0;
 }
 
 .sh-hero {
@@ -2434,35 +2357,7 @@ u.o {
 .wf-pace > div:not(:first-child) {
   text-align: right;
 }
-.wf-r {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-.wf-r > span {
-  flex: 1;
-  display: flex;
-  gap: 4px;
-}
-.wf-r > b:first-child {
-  width: 34px;
-}
-.wf-b {
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 3px 9px;
-}
-.wf-b.p {
-  background: var(--primary-light);
-  color: var(--primary);
-}
-.wf-b.s {
-  background: #fef3c7;
-  color: #b45309;
-}
+
 .hm-date::after {
   content: var(--deco, '');
   margin-left: 8px;
@@ -3512,16 +3407,7 @@ html[data-skin='night'] .inc-r small.ok {
   font-size: 13px;
   text-decoration: underline;
 }
-.dr-h {
-  display: block;
-  width: 100%;
-  border: 0;
-  background: none;
-  color: var(--text-sub);
-  font-size: 13px;
-  padding: 10px 14px;
-  text-align: left;
-}
+
 /* 時間割の淡い色・色の選択 */
 .tt-table td {
   height: 104px;
@@ -5170,24 +5056,7 @@ html[data-skin='night'] .tt-pills .tt-warn-danger {
   color: var(--primary);
   font-size: 13px;
 }
-.sm-pal {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
-  justify-items: center;
-}
-.sm-pal button {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 0;
-}
-.sm-pal button.on {
-  box-shadow:
-    0 0 0 2px var(--card),
-    0 0 0 5px var(--text);
-}
+
 .sm-base {
   display: flex;
   align-items: center;
@@ -5709,12 +5578,7 @@ u.e {
   color: var(--primary);
   font-weight: 800;
 }
-.rt-acts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 14px;
-}
+
 .rt-top {
   display: flex;
   align-items: center;
@@ -5784,21 +5648,7 @@ u.e {
 .rt-day.off .rt-dbar {
   opacity: 0.35;
 }
-.cm-det {
-  margin: 12px 0 0;
-  padding: 6px 10px;
-  font-size: 13px;
-  color: var(--text-sub);
-}
-.cm-help {
-  margin: 4px 0;
-  padding-left: 1.5em;
-  line-height: 1.6;
-}
-.cm-note {
-  font-size: 12px;
-  line-height: 1.5;
-}
+
 .rt-or {
   font-size: 13px;
   color: var(--text-sub, #6b7280);
