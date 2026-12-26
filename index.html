@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>マイカレ - 予定・時間割・バイトの手帳</title>
-<link rel="stylesheet" href="./style.css?v=20261227b">
+<link rel="stylesheet" href="./style.css?v=20261227c">
 </head>
 <body>
 
@@ -329,9 +329,9 @@
         <div class="bento-panel-title">🔔 事前リマインダー通知バナー</div>
         <p class="bento-panel-desc">何日前の予定・目標日から表示するかを選択できます（14日前までの期限切れも表示／バイトは除く）。</p>
         <select id="reminderDaysSelect" class="form-control"></select>
-        <div class="bento-panel-title" style="margin-top:18px">🔔 スマホへの通知（毎日20時）</div>
-        <p class="bento-panel-desc">カレンダーに書いた明日の予定を、アプリを閉じていても20時に知らせます。</p>
-        <button type="button" class="btn btn-secondary btn-block" id="npOpen">20時の通知を設定する</button>
+        <div class="bento-panel-title" style="margin-top:18px">🔔 スマホへの通知</div>
+        <p class="bento-panel-desc">カレンダーに書いた予定を、アプリを閉じていても決めた時刻に知らせます。</p>
+        <button type="button" class="btn btn-secondary btn-block" id="npOpen">通知と時刻を設定する</button>
       </div>
 
       <!-- Panel 3: ロック -->
@@ -404,7 +404,7 @@
   <p>GitHubに <b>index.html・app.js・style.css・sw.js</b> の4つがそろっているか確認してください。データは消えていません。</p>
   <p>そろっている場合は、少し待ってから開き直してください。</p>
 </div>
-<script src="./app.js?v=20261227b"></script>
+<script src="./app.js?v=20261227c"></script>
 <script>if (!window.mycaleOK) document.getElementById('loadErr').hidden = false;</script>
 </body>
 </html>

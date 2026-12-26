@@ -1,7 +1,7 @@
 // マイカレ Service Worker
 // 通信できるときは、いつも最新のファイルを使う。オフラインのときは、保存しておいたファイルで開く。
 // 直して出すときは、ここの CACHE の番号と、index.html の ?v= を一緒に上げる。
-const CACHE = 'mycale-v15';
+const CACHE = 'mycale-v16';
 const FILES = [
   './',
   './index.html',
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// ===== 毎日20時の通知 =====
+// ===== 予定の通知 =====
 // 届いた通知は暗号化されているので、この端末の鍵で元の文にもどしてから表示する
 const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const pushKey = () =>
@@ -93,7 +93,7 @@ const pushKey = () =>
 self.addEventListener('push', (e) => {
   e.waitUntil(
     (async () => {
-      let m = { t: '明日の予定があります', b: 'マイカレを開いて確認してください' };
+      let m = { t: '予定があります', b: 'マイカレを開いて確認してください' };
       try {
         const p = e.data.json(),
           d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p.iv) }, await pushKey(), unb64(p.c));
@@ -103,7 +103,7 @@ self.addEventListener('push', (e) => {
       await self.registration.showNotification(m.t, {
         body: m.b,
         icon: './icon-192.png',
-        tag: 'mycale-tomorrow',
+        tag: 'mycale-' + (m.g || 'plan'),
       });
     })()
   );

@@ -4,7 +4,7 @@
 //   ・祝日
 //   ・アプリ本体
 //   ・どこでも使う道具
-//   ・毎日20時に「明日の予定」を通知する
+//   ・予定の通知
 //   ・画面上の時計
 //   ・カレンダー
 //   ・授業・年収・バックアップの共通ヘルパー
@@ -515,9 +515,9 @@ if ('serviceWorker' in navigator) {
     }
   }
 
-  // ===== 毎日20時に「明日の予定」を通知する =====
-  // 予定を保存するたびに、日ごとの通知文を暗号化して自分の通知サーバー（Cloudflare）へ自動で送っておく。
-  // 20時にサーバーが通知を送り、sw.js が元の文にもどして表示する。鍵はこの端末の中だけにある。
+  // ===== 予定の通知（決めた時刻に、明日・今日の予定をまとめて知らせる） =====
+  // 予定を保存するたびに、「いつ・何を出すか」を暗号化して自分の通知サーバー（Cloudflare）へ自動で送っておく。
+  // その時刻にサーバーが通知を送り、sw.js が元の文にもどして表示する。鍵はこの端末の中だけにある。
   const NP_KEY = 'mycale_push';
   let np = {};
   try {
@@ -579,34 +579,53 @@ if ('serviceWorker' in navigator) {
       ),
     };
   }
-  // 明日から180日分の通知文（予定がある日だけ）
-  function npDays() {
-    const out = {},
+  // 通知する時刻。day: 1＝前の日に「明日の予定」、0＝当日に「今日の予定」
+  const NP_MAX = 5;
+  const npSlots = () => {
+    if (!Array.isArray(np.slots) || !np.slots.length) np.slots = [{ day: 1, t: '20:00' }];
+    return np.slots;
+  };
+  const npSlotText = (x) => `${x.day ? '前の日' : '当日'}の${x.t}`;
+  // その日の通知文。予定がなければ null
+  function npMsg(d, day) {
+    const L = getEventsForDate(d)
+      .filter((x) => !x.ev.done)
+      .map((x) => {
+        const e = x.ev,
+          t = e.startTime ? e.startTime + (e.endTime ? '〜' + e.endTime : '') : '終日';
+        return `${t} ${x.isTarget ? '🎯' : ''}${[...String(e.title || '予定')].slice(0, 30).join('')}`;
+      });
+    if (!L.length) return null;
+    return {
+      t: `${day ? '明日' : '今日'}の予定 ${L.length}件（${Number(d.slice(5, 7))}/${Number(d.slice(8))} ${DOWN[new Date(d + 'T00:00:00').getDay()]}）`,
+      b: L.slice(0, 8).join('\n') + (L.length > 8 ? `\nほか${L.length - 8}件` : ''),
+      g: day ? 'tomorrow' : 'today',
+    };
+  }
+  // これから出す通知の一覧（180日先まで、近い順に400件まで）
+  function npItems() {
+    const now = Date.now(),
+      from = todayStr(),
       a = new Date(),
-      W = DOWN;
-    const add = (n) => fmtDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() + n)),
-      from = add(1),
-      to = add(180),
-      set = new Set();
+      to = fmtDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() + 180)),
+      days = new Set(),
+      out = {};
     state.events.forEach((e) => {
       if (e.done) return;
-      [e.date, e.targetDate].forEach((d) => d && d >= from && d <= to && set.add(d));
+      [e.date, e.targetDate].forEach((d) => d && d >= from && d <= to && days.add(d));
     });
-    [...set].sort().forEach((d) => {
-      const L = getEventsForDate(d)
-        .filter((x) => !x.ev.done)
-        .map((x) => {
-          const e = x.ev,
-            t = e.startTime ? e.startTime + (e.endTime ? '〜' + e.endTime : '') : '終日';
-          return `${t} ${x.isTarget ? '🎯' : ''}${[...String(e.title || '予定')].slice(0, 30).join('')}`;
-        });
-      const w = new Date(d + 'T00:00:00');
-      out[d] = {
-        t: `明日の予定 ${L.length}件（${w.getMonth() + 1}/${w.getDate()} ${W[w.getDay()]}）`,
-        b: L.slice(0, 8).join('\n') + (L.length > 8 ? `\nほか${L.length - 8}件` : ''),
-      };
-    });
-    return out;
+    days.forEach((d) =>
+      npSlots().forEach((x) => {
+        const [y, m, dd] = d.split('-').map(Number),
+          [h, mi] = x.t.split(':').map(Number),
+          at = new Date(y, m - 1, dd - x.day, h, mi).getTime(),
+          msg = at > now && npMsg(d, x.day);
+        if (msg) out[`${at}-${x.day}`] = { k: `${at}-${x.day}`, at, msg };
+      })
+    );
+    return Object.values(out)
+      .sort((p, q) => p.at - q.at)
+      .slice(0, 400);
   }
   async function npPost(path, body, keep) {
     const s = JSON.stringify(body),
@@ -647,17 +666,25 @@ if ('serviceWorker' in navigator) {
   function npSync(force, keep) {
     const run = async () => {
       if (!np.on) return;
-      const plain = npDays(),
+      const plain = npItems(),
         sig = JSON.stringify(plain);
       if (!force && !np.err && np.sig === sig && np.day === todayStr()) return;
       try {
         if (Notification.permission !== 'granted') throw new Error('permission');
         const sub = await npSub(),
           k = await npCryptKey(),
-          days = {};
-        for (const d in plain) days[d] = await npEnc(k, plain[d]);
-        await npPost('/sync', { id: np.id, sub, days }, keep);
-        Object.assign(np, { sig, day: todayStr(), at: Date.now(), n: Object.keys(days).length, err: '' });
+          items = [];
+        for (const x of plain) items.push({ k: x.k, at: x.at, ...(await npEnc(k, x.msg)) });
+        const res = await npPost('/sync', { id: np.id, sub, items }, keep);
+        if (res.v !== 2) throw new Error('old server');
+        Object.assign(np, {
+          sig,
+          day: todayStr(),
+          at: Date.now(),
+          n: items.length,
+          next: plain.length ? plain[0].at : 0,
+          err: '',
+        });
       } catch (e) {
         np.err = String((e && e.message) || e);
       }
@@ -678,9 +705,11 @@ if ('serviceWorker' in navigator) {
   const npErrText = () =>
     np.err === 'permission'
       ? 'iPhoneの「設定」→「通知」→「マイカレ」で、通知を許可してください。'
-      : navigator.onLine === false
-        ? '電波がないため、最新の予定をまだ送れていません。つながると自動で送り直します。'
-        : '通知サーバーに最新の予定を送れていません。アプリを開いたときに自動で送り直します。続くときは「🔔 通知」から設定し直してください。';
+      : np.err === 'old server'
+        ? '通知サーバーが古い版です。GitHubの worker.js と wrangler.toml を新しいものに上書きしてください。'
+        : navigator.onLine === false
+          ? '電波がないため、最新の予定をまだ送れていません。つながると自動で送り直します。'
+          : '通知サーバーに最新の予定を送れていません。アプリを開いたときに自動で送り直します。続くときは「🔔 通知」から設定し直してください。';
   function openNotify(msg) {
     const at = np.at ? new Date(np.at) : null,
       note = msg ? `<div class="hm-bk warn" role="status">${esc(msg)}</div>` : '',
@@ -690,21 +719,78 @@ if ('serviceWorker' in navigator) {
     if (!npCan())
       h = `<p class="te-p">この開き方では通知を使えません。iPhoneでは、Safariの共有ボタンから「ホーム画面に追加」したマイカレを開いてください（iOS 16.4以上）。</p>${ics}`;
     else if (!np.on)
-      h = `<p class="te-p" style="margin:0 0 10px">毎日20時に、明日の予定をまとめて通知します。最初に1回だけ設定すれば、あとはカレンダーに書くだけで届きます。</p>
+      h = `<p class="te-p" style="margin:0 0 10px">決めた時刻に、予定をまとめて通知します（はじめは、前の日の20時）。時刻はあとから変えたり増やしたりできます。最初に1回だけ設定すれば、あとはカレンダーに書くだけで届きます。</p>
         <div class="form-group"><label class="form-label" for="npUrl">通知サーバーのURL</label><input id="npUrl" class="form-control" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://mycale-push.〇〇.workers.dev" value="${esc(np.url || '')}"></div>
-        <button type="button" class="btn btn-primary btn-block" id="npOn">20時の通知をオンにする</button>
-        <p class="te-p" style="margin:10px 0">予定は、この端末の中で暗号化してから送ります。サーバーで分かるのは「予定がある日付」だけです。</p>${ics}`;
-    else
-      h = `<div class="hm-bk ${np.err ? 'warn' : 'ok'}">${np.err ? '⚠️ ' + esc(npErrText()) : `✅ 毎日20時の通知はオンです`}</div>
-        <p class="te-p" style="margin:0 0 10px">予定を書く・直す・消すと、自動で通知に反映されます。予定がない日の前日は通知しません。${at ? `<br>最後に反映：${at.getMonth() + 1}/${at.getDate()} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}（予定がある日 ${np.n}日分）` : ''}</p>
+        <button type="button" class="btn btn-primary btn-block" id="npOn">通知をオンにする</button>
+        <p class="te-p" style="margin:10px 0">予定は、この端末の中で暗号化してから送ります。サーバーで分かるのは「いつ通知するか」だけです。</p>${ics}`;
+    else {
+      const p2 = (n) => String(n).padStart(2, '0'),
+        when = (ms) => {
+          const d = new Date(ms);
+          return `${mdw(fmtDate(d))}${p2(d.getHours())}:${p2(d.getMinutes())}`;
+        };
+      h = `<div class="hm-bk ${np.err ? 'warn' : 'ok'}">${np.err ? '⚠️ ' + esc(npErrText()) : `✅ 通知はオンです${np.next > Date.now() ? `<br>次の通知：${when(np.next)}` : ''}`}</div>
+        <span class="form-label">通知する時刻</span>
+        ${npSlots()
+          .map(
+            (x, i) =>
+              `<div class="np-s"><select class="form-control" data-np-day="${i}" aria-label="知らせる内容"><option value="1" ${x.day ? 'selected' : ''}>前の日（明日の予定）</option><option value="0" ${x.day ? '' : 'selected'}>当日（今日の予定）</option></select><input type="time" class="form-control" data-np-t="${i}" value="${x.t}" aria-label="時刻"><button type="button" class="jv-x" data-np-del="${i}" aria-label="この時刻を消す" ${npSlots().length > 1 ? '' : 'disabled'}>✕</button></div>`
+          )
+          .join('')}
+        ${npSlots().length < NP_MAX ? '<button type="button" class="sm-link" id="npAdd">＋ 時刻を追加</button>' : ''}
+        <p class="te-p" style="margin:6px 0 10px">時刻や予定を変えると、自動で反映されます。予定がない日は通知しません。${at ? `<br>最後に反映：${when(np.at)}` : ''}</p>
         <button type="button" class="btn btn-primary btn-block" id="npTest">今すぐテスト通知を送る</button>
         <button type="button" class="btn btn-secondary btn-block" id="npOff" style="margin:8px 0">通知をオフにする</button>`;
-    openModal('🔔 明日の予定の通知', note + h);
+    }
+    openModal('🔔 予定の通知', note + h);
+    // 時刻の変更。画面を書き直してから、サーバーへ反映する
+    const slotChanged = async (redraw) => {
+      npSave();
+      if (redraw) openNotify();
+      await npSync();
+      if (gid('npTest') && !(document.activeElement && document.activeElement.dataset.npT)) openNotify();
+    };
+    modalBody.querySelectorAll('[data-np-day]').forEach((x) =>
+      x.addEventListener('change', () => {
+        np.slots[x.dataset.npDay].day = Number(x.value);
+        slotChanged();
+      })
+    );
+    modalBody.querySelectorAll('[data-np-t]').forEach((x) => {
+      x.addEventListener('change', () => {
+        if (!/^\d\d:\d\d$/.test(x.value)) return;
+        np.slots[x.dataset.npT].t = x.value;
+        npSave();
+        npLater(); // 選んでいる途中の時刻は送らず、落ち着いてから反映する
+      });
+      x.addEventListener('blur', () => {
+        if (!x.value) x.value = np.slots[x.dataset.npT].t;
+        slotChanged();
+      });
+    });
+    modalBody.querySelectorAll('[data-np-del]').forEach((x) =>
+      x.addEventListener('click', () => {
+        np.slots.splice(Number(x.dataset.npDel), 1);
+        slotChanged(true);
+      })
+    );
     const on = (id, f) => {
       const b = gid(id);
       if (b) b.onclick = () => f(b);
     };
     on('npIcs', () => openIcs());
+    on('npAdd', () => {
+      const has = (day, t) => npSlots().some((x) => x.day === day && x.t === t),
+        next = [
+          [0, '07:00'],
+          [1, '20:00'],
+          [1, '21:00'],
+          [0, '12:00'],
+          [1, '18:00'],
+        ].find((x) => !has(...x)) || [0, '08:00'];
+      np.slots.push({ day: next[0], t: next[1] });
+      slotChanged(true);
+    });
     on('npOn', async (b) => {
       let u = gid('npUrl').value.trim();
       if (u && !/^https?:/i.test(u)) u = 'https://' + u;
@@ -744,11 +830,14 @@ if ('serviceWorker' in navigator) {
       npSave();
       await npSync(true);
       if (np.err) {
-        const e = np.err;
+        const e =
+          np.err === 'old server'
+            ? npErrText()
+            : '設定できませんでした（' + np.err + '）。もう一度押してください。';
         np.on = false;
         np.err = '';
         npSave();
-        openNotify('設定できませんでした（' + e + '）。もう一度押してください。');
+        openNotify(e);
         return;
       }
       openNotify();
@@ -762,9 +851,11 @@ if ('serviceWorker' in navigator) {
       if (np.err) m = 'テストを送れませんでした。';
       else
         try {
-          const d = npDays()[fmtDate(new Date(new Date().setDate(new Date().getDate() + 1)))] || {
+          const a = new Date(),
+            d = npMsg(fmtDate(new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1)), 1) || {
               t: 'テスト通知',
               b: '通知は届いています。明日の予定はありません。',
+              g: 'test',
             },
             r = await npPost('/test', { id: np.id, p: await npEnc(await npCryptKey(), d) });
           m = r.ok
