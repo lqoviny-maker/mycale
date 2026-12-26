@@ -6,6 +6,7 @@
 //   ・どこでも使う道具
 //   ・予定の通知
 //   ・画面上の時計
+//   ・画面の下のバーと、スワイプで開く目次
 //   ・カレンダー
 //   ・授業・年収・バックアップの共通ヘルパー
 //   ・毎日やることリスト
@@ -951,12 +952,117 @@ if ('serviceWorker' in navigator) {
     drawer.classList.remove('open');
     drawerBackdrop.classList.remove('open');
   }
-  gid('menuBtn').addEventListener('click', openDrawer);
   gid('closeDrawerBtn').addEventListener('click', closeDrawer);
   drawerBackdrop.addEventListener('click', closeDrawer);
+  gid('drawerSetBtn').addEventListener('click', () => navigateTo('settings'));
+
+  // ===== 画面の下のバーと、スワイプで開く目次 =====
+  const TAB_NAMES = {
+    timetable: '時間割',
+    salary: 'バイト',
+    routine: '毎日',
+    shopping: '準備',
+    commute: '移動',
+    credits: '単位',
+    links: 'リンク',
+  };
+  const TAB_FIXED = [
+    ['home', '今日'],
+    ['calendar', 'カレンダー'],
+    ['menu', '目次'],
+  ];
+  // 左の2つは、目次に出しているページから選ぶ（時間割・バイトを使わない人には、次のページが入る）
+  function drawTabs() {
+    const free = Object.keys(TAB_NAMES)
+        .filter((k) => menuOn(k))
+        .slice(0, 2)
+        .map((k) => [k, k === 'salary' && utype() === 'work' ? 'シフト' : TAB_NAMES[k]]),
+      cm = cmPage(),
+      now =
+        currentPage === 'jobs'
+          ? 'salary'
+          : currentPage === 'custom' && cm && cm.id === currentCustomPageId
+            ? 'commute'
+            : currentPage;
+    gid('tabBar').innerHTML = [...free, ...TAB_FIXED.filter(([k]) => k !== 'calendar' || menuOn(k))]
+      .map(
+        ([k, l]) =>
+          `<button type="button" data-tab="${k}" ${k === 'menu' ? 'id="menuBtn"' : ''} ${k === now ? 'class="on" aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`
+      )
+      .join('');
+    gid('addFab').hidden = !(['home', 'calendar'].includes(currentPage) && isShown('addFab'));
+  }
+  gid('tabBar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    const k = b.dataset.tab;
+    if (k === 'menu') openDrawer();
+    else if (k === currentPage) {
+      // 開いている画面のボタンをもう一度押したら、一番上へ。カレンダーは今月にもどる
+      if (k === 'calendar') gid('calTodayBtn').click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (k === 'commute') navigateTo('custom', cmPage().id);
+    else navigateTo(k);
+  });
+  gid('addFab').addEventListener('click', () => {
+    if (currentPage === 'home') selectedDate = todayStr();
+    openEventModal(null);
+  });
+
+  // 左へスワイプで目次を開き、右へスワイプで閉じる
+  (() => {
+    let s = null;
+    const busy = () =>
+      document.querySelector('.modal-backdrop.open, #daySheet.open, .lock-screen.open, .vw-zoom');
+    // 横にスクロールできる場所や入力欄では、そちらの操作を優先する
+    const own = (el) => {
+      for (; el && el !== document.body; el = el.parentElement) {
+        if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return true;
+        if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX))
+          return true;
+      }
+      return false;
+    };
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        const t = e.touches[0];
+        s =
+          e.touches.length === 1 && !busy() && !own(e.target)
+            ? { x: t.clientX, y: t.clientY, at: Date.now() }
+            : null;
+      },
+      { passive: true }
+    );
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!s) return;
+        if (e.touches.length !== 1) {
+          s = null;
+          return;
+        }
+        const dx = e.touches[0].clientX - s.x,
+          dy = Math.abs(e.touches[0].clientY - s.y),
+          open = drawer.classList.contains('open');
+        // たてに動かしているとき・ゆっくりなぞっているときは、スワイプとみなさない
+        if ((dy > 24 && dy > Math.abs(dx)) || Date.now() - s.at > 800) s = null;
+        else if (Math.abs(dx) > 55 && Math.abs(dx) > dy * 1.8) {
+          if (dx < 0 && !open) openDrawer();
+          else if (dx > 0 && open) closeDrawer();
+          s = null;
+        }
+      },
+      { passive: true }
+    );
+    ['touchend', 'touchcancel'].forEach((n) =>
+      document.addEventListener(n, () => (s = null), { passive: true })
+    );
+  })();
 
   function navigateTo(page, customId = null) {
     closeDay();
+    if (page !== currentPage || customId !== currentCustomPageId) window.scrollTo(0, 0); // 前の画面のスクロール位置を残さない
     currentPage = page;
     currentCustomPageId = customId;
     document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
@@ -1060,7 +1166,6 @@ if ('serviceWorker' in navigator) {
   }
   const noMark = (t) => t.replace(/^\S+\s/, '');
   [
-    ['menuBtn', 'menu'],
     ['viewBtn', 'view'],
     ['settingsBtn', 'settings'],
   ].forEach(([b, k]) => {
@@ -1406,6 +1511,7 @@ if ('serviceWorker' in navigator) {
   });
   function renderCurrentPage() {
     drawHint();
+    drawTabs();
     if (currentPage === 'home') renderHome();
     else if (currentPage === 'routine') renderRoutinePage();
     else if (currentPage === 'calendar') renderCalendarPage();
@@ -5848,12 +5954,13 @@ if ('serviceWorker' in navigator) {
   const VIEW_OPTS = [
     ['clock', '画面上の時計'],
     ['hints', '画面上の「？」（使い方の説明）'],
-    ['soon', 'カレンダーの上の「もうすぐの予定」'],
+    ['soon', 'カレンダーの下の「もうすぐの予定」'],
     ['vac', '長期休暇の表示（残り日数とカレンダーの帯）'],
     ['count', '大事な予定の「あと何日」'],
     ['calShift', 'カレンダーの「シフトを登録・シフト表」ボタン'],
     ['calJobs', 'カレンダーに出るバイトのシフト'],
     ['ttTeacher', '時間割のマス目の講師名'],
+    ['addFab', '「今日」とカレンダーの右下の＋ボタン'],
     ['homeShift', '「今日」の「シフト登録」ボタン'],
     ['salaryQuick', 'バイト画面のシフト欄'],
     ['salaryFab', 'バイト画面の右下の＋ボタン'],
@@ -9183,7 +9290,8 @@ if ('serviceWorker' in navigator) {
   }
   function applyMenu() {
     gid('ttCreditBtn').style.display = menuOn('credits') ? '' : 'none';
-    gid('viewBtn').style.display = menuOn('view') ? '' : 'none';
+    gid('viewBtn').style.visibility = menuOn('view') ? '' : 'hidden'; // 場所は残して、題名をまん中に保つ
+    drawTabs();
     const v = gid('tileMenuVal');
     if (v) v.textContent = state.settings.userType ? USER_TYPES[utype()][1] : '未設定';
   }
